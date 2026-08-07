@@ -1,0 +1,52 @@
+.kairo-urlbar {
+  -webkit-app-region: no-drag;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--kairo-space-2);
+  height: 34px;
+  padding: 0 var(--kairo-space-3);
+  background: var(--kairo-surface);
+  border: 1px solid var(--kairo-border);
+  border-radius: var(--kairo-radius-md);
+  transition:
+    border-color var(--kairo-duration-fast) var(--kairo-ease),
+    box-shadow var(--kairo-duration-fast) var(--kairo-ease);
+}
+
+.kairo-urlbar:focus-within {
+  border-color: var(--kairo-accent);
+  box-shadow: 0 0 0 3px var(--kairo-accent-dim);
+}
+
+.kairo-urlbar__lock {
+  color: var(--kairo-text-faint);
+  flex-shrink: 0;
+}
+
+.kairo-urlbar__lock--insecure {
+  color: #e0a344;
+}
+
+.kairo-urlbar__input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 13px;
+  color: var(--kairo-text);
+}
+
+.kairo-urlbar__input::placeholder {
+  color: var(--kairo-text-faint);
+}
+
+.kairo-urlbar__star {
+  display: flex;
+  color: var(--kairo-text-faint);
+  flex-shrink: 0;
+}
+
+.kairo-urlbar__star--active {
+  color: var(--kairo-accent);
+}

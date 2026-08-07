@@ -1,0 +1,37 @@
+:root {
+  --kairo-bg: #0a0a0f;
+  --kairo-surface: #121218;
+  --kairo-surface-raised: #191922;
+  --kairo-surface-glass: rgba(24, 24, 32, 0.72);
+  --kairo-border: rgba(255, 255, 255, 0.08);
+  --kairo-border-strong: rgba(255, 255, 255, 0.14);
+
+  --kairo-text: #eef0f8;
+  --kairo-text-muted: #9497a8;
+  --kairo-text-faint: #64667a;
+
+  --kairo-accent: #7c9cff;
+  --kairo-accent-dim: rgba(124, 156, 255, 0.16);
+  --kairo-accent-glow: rgba(124, 156, 255, 0.35);
+
+  --kairo-radius-sm: 6px;
+  --kairo-radius-md: 10px;
+  --kairo-radius-lg: 16px;
+
+  --kairo-space-1: 4px;
+  --kairo-space-2: 8px;
+  --kairo-space-3: 12px;
+  --kairo-space-4: 16px;
+  --kairo-space-6: 24px;
+  --kairo-space-8: 32px;
+
+  --kairo-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --kairo-duration-fast: 120ms;
+  --kairo-duration: 200ms;
+
+  --kairo-font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+  --kairo-font-mono: 'SF Mono', 'JetBrains Mono', ui-monospace, monospace;
+
+  --kairo-toolbar-height: 88px;
+}

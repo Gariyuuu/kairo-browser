@@ -1,0 +1,35 @@
+.kairo-toolbar {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: var(--kairo-space-3);
+  padding: 0 var(--kairo-space-4);
+}
+
+.kairo-toolbar__nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.kairo-toolbar__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--kairo-radius-sm);
+  color: var(--kairo-text-muted);
+  transition: background var(--kairo-duration-fast) var(--kairo-ease);
+}
+
+.kairo-toolbar__btn:hover:not(:disabled) {
+  background: var(--kairo-surface-raised);
+  color: var(--kairo-text);
+}
+
+.kairo-toolbar__btn:disabled {
+  color: var(--kairo-text-faint);
+  opacity: 0.4;
+  cursor: default;
+}

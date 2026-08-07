@@ -1,0 +1,7 @@
+.kairo-shell {
+  height: var(--kairo-toolbar-height);
+  display: flex;
+  flex-direction: column;
+  background: var(--kairo-surface);
+  border-bottom: 1px solid var(--kairo-border);
+}

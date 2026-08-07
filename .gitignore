@@ -1,0 +1,15 @@
+node_modules
+out
+dist
+*.tsbuildinfo
+dist-electron
+release
+*.log
+.DS_Store
+.env
+.env.local
+*.pem
+kairo.db
+kairo.db-journal
+kairo.db-wal
+kairo.db-shm

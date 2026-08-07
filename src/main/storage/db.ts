@@ -1,0 +1,69 @@
+import { app } from 'electron'
+import { join } from 'node:path'
+import Database from 'better-sqlite3'
+
+let db: Database.Database | null = null
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  url TEXT NOT NULL,
+  title TEXT NOT NULL DEFAULT '',
+  favicon TEXT,
+  visited_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_history_visited_at ON history(visited_at DESC);
+
+CREATE TABLE IF NOT EXISTS bookmarks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  url TEXT NOT NULL,
+  title TEXT NOT NULL DEFAULT '',
+  favicon TEXT,
+  folder TEXT,
+  created_at INTEGER NOT NULL,
+  UNIQUE(url)
+);
+
+CREATE TABLE IF NOT EXISTS downloads (
+  id TEXT PRIMARY KEY,
+  filename TEXT NOT NULL,
+  path TEXT NOT NULL,
+  url TEXT NOT NULL,
+  source_url TEXT NOT NULL,
+  status TEXT NOT NULL,
+  received_bytes INTEGER NOT NULL DEFAULT 0,
+  total_bytes INTEGER NOT NULL DEFAULT 0,
+  started_at INTEGER NOT NULL,
+  completed_at INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS session_tabs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  window_id TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  url TEXT NOT NULL,
+  title TEXT NOT NULL DEFAULT '',
+  is_active INTEGER NOT NULL DEFAULT 0,
+  pinned INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+`
+
+export function getDb(): Database.Database {
+  if (db) return db
+  const dbPath = join(app.getPath('userData'), 'kairo.db')
+  db = new Database(dbPath)
+  db.pragma('journal_mode = WAL')
+  db.pragma('foreign_keys = ON')
+  db.exec(SCHEMA)
+  return db
+}
+
+export function closeDb(): void {
+  db?.close()
+  db = null
+}

@@ -1,0 +1,30 @@
+.kairo-download {
+  align-items: center;
+}
+
+.kairo-download__info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.kairo-download__meta {
+  font-size: 11.5px;
+  color: var(--kairo-text-faint);
+}
+
+.kairo-download__bar {
+  height: 3px;
+  border-radius: 999px;
+  background: var(--kairo-border);
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.kairo-download__bar-fill {
+  height: 100%;
+  background: var(--kairo-accent);
+  transition: width var(--kairo-duration) var(--kairo-ease);
+}

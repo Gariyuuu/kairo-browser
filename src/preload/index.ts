@@ -1,0 +1,100 @@
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import type { KairoApi } from './api'
+import type { CreateTabOptions, TabState } from '@shared/types/tabs'
+import type {
+  BookmarkEntry,
+  DownloadEntry,
+  HistoryEntry,
+  KairoSettings
+} from '@shared/types/storage'
+
+/**
+ * Chrome-shell preload. Only ever attached to the top-level browser window,
+ * which renders Kairo's own UI and never navigates to remote content — so
+ * the full API is safe to expose unconditionally here.
+ *
+ * This file is deliberately self-contained at runtime (no local runtime
+ * imports, only 'electron') and its implementation is duplicated in tab.ts
+ * rather than shared through a third module. Electron's sandboxed preload
+ * loader (sandbox: true) has a restricted require() that can only resolve
+ * 'electron' and Node builtins — a shared chunk between two preload entry
+ * points in one Rollup build (which importing a common runtime module here
+ * would produce) fails at runtime with "module not found". IPC channel
+ * names are inlined as literals for the same reason; see
+ * shared/constants/ipc.ts for the canonical list main/renderer code uses.
+ * `KairoApi` (type-only, erased at build time — no runtime cost) keeps this
+ * duplicate structurally verified against ./api.ts, the single typed source
+ * of truth.
+ */
+function buildKairoApi(): KairoApi {
+  return {
+    tabs: {
+      create: (options?: CreateTabOptions): Promise<string> =>
+        ipcRenderer.invoke('tabs:create', options ?? {}),
+      close: (id: string): Promise<void> => ipcRenderer.invoke('tabs:close', id),
+      activate: (id: string): Promise<void> => ipcRenderer.invoke('tabs:activate', id),
+      navigate: (id: string, url: string): Promise<void> =>
+        ipcRenderer.invoke('tabs:navigate', id, url),
+      goBack: (id: string): Promise<void> => ipcRenderer.invoke('tabs:go-back', id),
+      goForward: (id: string): Promise<void> => ipcRenderer.invoke('tabs:go-forward', id),
+      reload: (id: string): Promise<void> => ipcRenderer.invoke('tabs:reload', id),
+      stop: (id: string): Promise<void> => ipcRenderer.invoke('tabs:stop', id),
+      getAll: (): Promise<TabState[]> => ipcRenderer.invoke('tabs:get-all'),
+      onStateChanged: (callback: (tabs: TabState[]) => void): (() => void) => {
+        const listener = (_e: IpcRendererEvent, tabs: TabState[]): void => callback(tabs)
+        ipcRenderer.on('tabs:state-changed', listener)
+        return () => ipcRenderer.removeListener('tabs:state-changed', listener)
+      }
+    },
+    window: {
+      minimize: (): Promise<void> => ipcRenderer.invoke('window:minimize'),
+      maximize: (): Promise<void> => ipcRenderer.invoke('window:maximize'),
+      close: (): Promise<void> => ipcRenderer.invoke('window:close')
+    },
+    history: {
+      getRecent: (limit?: number): Promise<HistoryEntry[]> =>
+        ipcRenderer.invoke('history:get-recent', limit),
+      search: (query: string): Promise<HistoryEntry[]> =>
+        ipcRenderer.invoke('history:search', query),
+      clear: (): Promise<void> => ipcRenderer.invoke('history:clear'),
+      deleteEntry: (id: number): Promise<void> => ipcRenderer.invoke('history:delete-entry', id)
+    },
+    bookmarks: {
+      getAll: (): Promise<BookmarkEntry[]> => ipcRenderer.invoke('bookmarks:get-all'),
+      add: (url: string, title: string, favicon: string | null): Promise<BookmarkEntry> =>
+        ipcRenderer.invoke('bookmarks:add', url, title, favicon),
+      remove: (url: string): Promise<void> => ipcRenderer.invoke('bookmarks:remove', url),
+      isBookmarked: (url: string): Promise<boolean> =>
+        ipcRenderer.invoke('bookmarks:is-bookmarked', url)
+    },
+    downloads: {
+      getAll: (): Promise<DownloadEntry[]> => ipcRenderer.invoke('downloads:get-all'),
+      open: (path: string): Promise<void> => ipcRenderer.invoke('downloads:open', path),
+      showInFolder: (path: string): Promise<void> =>
+        ipcRenderer.invoke('downloads:show-in-folder', path),
+      onStateChanged: (callback: (downloads: DownloadEntry[]) => void): (() => void) => {
+        const listener = (_e: IpcRendererEvent, downloads: DownloadEntry[]): void =>
+          callback(downloads)
+        ipcRenderer.on('downloads:state-changed', listener)
+        return () => ipcRenderer.removeListener('downloads:state-changed', listener)
+      }
+    },
+    settings: {
+      get: (): Promise<KairoSettings> => ipcRenderer.invoke('settings:get'),
+      set: <K extends keyof KairoSettings>(key: K, value: KairoSettings[K]): Promise<void> =>
+        ipcRenderer.invoke('settings:set', key, value)
+    },
+    shell: {
+      openExternal: (url: string): Promise<void> => ipcRenderer.invoke('shell:open-external', url)
+    },
+    shortcuts: {
+      onFocusUrlBar: (callback: () => void): (() => void) => {
+        const listener = (): void => callback()
+        ipcRenderer.on('shortcut:focus-url-bar', listener)
+        return () => ipcRenderer.removeListener('shortcut:focus-url-bar', listener)
+      }
+    }
+  }
+}
+
+contextBridge.exposeInMainWorld('kairo', buildKairoApi())

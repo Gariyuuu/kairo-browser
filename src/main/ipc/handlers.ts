@@ -1,0 +1,81 @@
+import { ipcMain, shell } from 'electron'
+import { IpcChannel } from '@shared/constants/ipc'
+import type { CreateTabOptions } from '@shared/types/tabs'
+import type { KairoSettings } from '@shared/types/storage'
+import type { KairoWindow } from '@main/browser/windowManager'
+import * as history from '@main/storage/history'
+import * as bookmarks from '@main/storage/bookmarks'
+import * as downloads from '@main/storage/downloads'
+import * as settings from '@main/storage/settings'
+import { openDownload, showDownloadInFolder } from '@main/downloads/downloadManager'
+
+const ALLOWED_EXTERNAL_PROTOCOLS = new Set(['http:', 'https:', 'mailto:'])
+
+export function registerIpcHandlers({ win, tabs }: KairoWindow): void {
+  // Tabs
+  ipcMain.handle(IpcChannel.TabsCreate, (_e, options: CreateTabOptions) => tabs.create(options))
+  ipcMain.handle(IpcChannel.TabsClose, (_e, id: string) => tabs.close(id))
+  ipcMain.handle(IpcChannel.TabsActivate, (_e, id: string) => tabs.activate(id))
+  ipcMain.handle(IpcChannel.TabsNavigate, (_e, id: string, url: string) => tabs.navigate(id, url))
+  ipcMain.handle(IpcChannel.TabsGoBack, (_e, id: string) => tabs.goBack(id))
+  ipcMain.handle(IpcChannel.TabsGoForward, (_e, id: string) => tabs.goForward(id))
+  ipcMain.handle(IpcChannel.TabsReload, (_e, id: string) => tabs.reload(id))
+  ipcMain.handle(IpcChannel.TabsStop, (_e, id: string) => tabs.stop(id))
+  ipcMain.handle(IpcChannel.TabsGetAll, () => tabs.getAll())
+
+  // Window chrome
+  ipcMain.handle(IpcChannel.WindowMinimize, () => win.minimize())
+  ipcMain.handle(IpcChannel.WindowMaximize, () => {
+    if (win.isMaximized()) win.unmaximize()
+    else win.maximize()
+  })
+  ipcMain.handle(IpcChannel.WindowClose, () => win.close())
+
+  // History
+  ipcMain.handle(IpcChannel.HistoryGetRecent, (_e, limit?: number) =>
+    history.getRecentHistory(limit)
+  )
+  ipcMain.handle(IpcChannel.HistorySearch, (_e, query: string) => history.searchHistory(query))
+  ipcMain.handle(IpcChannel.HistoryClear, () => history.clearHistory())
+  ipcMain.handle(IpcChannel.HistoryDeleteEntry, (_e, id: number) => history.deleteHistoryEntry(id))
+
+  // Bookmarks
+  ipcMain.handle(IpcChannel.BookmarksGetAll, () => bookmarks.getAllBookmarks())
+  ipcMain.handle(
+    IpcChannel.BookmarksAdd,
+    (_e, url: string, title: string, favicon: string | null) =>
+      bookmarks.addBookmark(url, title, favicon)
+  )
+  ipcMain.handle(IpcChannel.BookmarksRemove, (_e, url: string) => bookmarks.removeBookmark(url))
+  ipcMain.handle(IpcChannel.BookmarksIsBookmarked, (_e, url: string) =>
+    bookmarks.isBookmarked(url)
+  )
+
+  // Downloads
+  ipcMain.handle(IpcChannel.DownloadsGetAll, () => downloads.getAllDownloads())
+  ipcMain.handle(IpcChannel.DownloadsOpen, (_e, path: string) => openDownload(path))
+  ipcMain.handle(IpcChannel.DownloadsShowInFolder, (_e, path: string) =>
+    showDownloadInFolder(path)
+  )
+
+  // Settings
+  ipcMain.handle(IpcChannel.SettingsGet, () => settings.getSettings())
+  ipcMain.handle(
+    IpcChannel.SettingsSet,
+    <K extends keyof KairoSettings>(_e: unknown, key: K, value: KairoSettings[K]) =>
+      settings.setSetting(key, value)
+  )
+
+  // External links (explicit user action only)
+  ipcMain.handle(IpcChannel.ShellOpenExternal, (_e, url: string) => {
+    let parsed: URL
+    try {
+      parsed = new URL(url)
+    } catch {
+      return
+    }
+    if (ALLOWED_EXTERNAL_PROTOCOLS.has(parsed.protocol)) {
+      void shell.openExternal(url)
+    }
+  })
+}
