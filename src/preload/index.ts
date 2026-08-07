@@ -40,6 +40,10 @@ function buildKairoApi(): KairoApi {
       reload: (id: string): Promise<void> => ipcRenderer.invoke('tabs:reload', id),
       stop: (id: string): Promise<void> => ipcRenderer.invoke('tabs:stop', id),
       getAll: (): Promise<TabState[]> => ipcRenderer.invoke('tabs:get-all'),
+      duplicate: (id: string): Promise<string | null> => ipcRenderer.invoke('tabs:duplicate', id),
+      closeOthers: (id: string): Promise<void> => ipcRenderer.invoke('tabs:close-others', id),
+      reorder: (orderedIds: string[]): Promise<void> =>
+        ipcRenderer.invoke('tabs:reorder', orderedIds),
       onStateChanged: (callback: (tabs: TabState[]) => void): (() => void) => {
         const listener = (_e: IpcRendererEvent, tabs: TabState[]): void => callback(tabs)
         ipcRenderer.on('tabs:state-changed', listener)
@@ -82,7 +86,13 @@ function buildKairoApi(): KairoApi {
     settings: {
       get: (): Promise<KairoSettings> => ipcRenderer.invoke('settings:get'),
       set: <K extends keyof KairoSettings>(key: K, value: KairoSettings[K]): Promise<void> =>
-        ipcRenderer.invoke('settings:set', key, value)
+        ipcRenderer.invoke('settings:set', key, value),
+      onChanged: (callback: (settings: KairoSettings) => void): (() => void) => {
+        const listener = (_e: IpcRendererEvent, settings: KairoSettings): void =>
+          callback(settings)
+        ipcRenderer.on('settings:changed', listener)
+        return () => ipcRenderer.removeListener('settings:changed', listener)
+      }
     },
     shell: {
       openExternal: (url: string): Promise<void> => ipcRenderer.invoke('shell:open-external', url)

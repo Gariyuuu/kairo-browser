@@ -27,6 +27,12 @@ export function buildKairoApi() {
       reload: (id: string): Promise<void> => ipcRenderer.invoke(IpcChannel.TabsReload, id),
       stop: (id: string): Promise<void> => ipcRenderer.invoke(IpcChannel.TabsStop, id),
       getAll: (): Promise<TabState[]> => ipcRenderer.invoke(IpcChannel.TabsGetAll),
+      duplicate: (id: string): Promise<string | null> =>
+        ipcRenderer.invoke(IpcChannel.TabsDuplicate, id),
+      closeOthers: (id: string): Promise<void> =>
+        ipcRenderer.invoke(IpcChannel.TabsCloseOthers, id),
+      reorder: (orderedIds: string[]): Promise<void> =>
+        ipcRenderer.invoke(IpcChannel.TabsReorder, orderedIds),
       onStateChanged: (callback: (tabs: TabState[]) => void): (() => void) => {
         const listener = (_e: Electron.IpcRendererEvent, tabs: TabState[]): void => callback(tabs)
         ipcRenderer.on(IpcChannel.TabsStateChanged, listener)
@@ -70,7 +76,13 @@ export function buildKairoApi() {
     settings: {
       get: (): Promise<KairoSettings> => ipcRenderer.invoke(IpcChannel.SettingsGet),
       set: <K extends keyof KairoSettings>(key: K, value: KairoSettings[K]): Promise<void> =>
-        ipcRenderer.invoke(IpcChannel.SettingsSet, key, value)
+        ipcRenderer.invoke(IpcChannel.SettingsSet, key, value),
+      onChanged: (callback: (settings: KairoSettings) => void): (() => void) => {
+        const listener = (_e: Electron.IpcRendererEvent, settings: KairoSettings): void =>
+          callback(settings)
+        ipcRenderer.on(IpcChannel.SettingsChanged, listener)
+        return () => ipcRenderer.removeListener(IpcChannel.SettingsChanged, listener)
+      }
     },
     shell: {
       openExternal: (url: string): Promise<void> =>

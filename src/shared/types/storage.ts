@@ -37,6 +37,15 @@ export interface SessionTab {
   pinned: boolean
 }
 
+export const ACCENT_PRESETS = [
+  '#7C9CFF', // periwinkle (default)
+  '#8B7CFF', // violet
+  '#5FD4C4', // teal
+  '#FF7C9C', // rose
+  '#FFB86B', // amber
+  '#6BE0A6' // mint
+] as const
+
 export interface KairoSettings {
   theme: 'dark' | 'oled' | 'light' | 'system'
   accent: string
@@ -44,13 +53,15 @@ export interface KairoSettings {
   homeUrl: string
   tabLayout: 'horizontal' | 'vertical'
   restoreSessionOnLaunch: boolean
+  sidebarCollapsed: boolean
 }
 
 export const DEFAULT_SETTINGS: KairoSettings = {
   theme: 'dark',
-  accent: '#7C9CFF',
+  accent: ACCENT_PRESETS[0],
   defaultSearchEngine: 'google',
   homeUrl: 'kairo://home',
   tabLayout: 'horizontal',
-  restoreSessionOnLaunch: true
+  restoreSessionOnLaunch: true,
+  sidebarCollapsed: false
 }

@@ -1,8 +1,10 @@
 import { ipcMain, shell } from 'electron'
 import { IpcChannel } from '@shared/constants/ipc'
+import { SIDEBAR_WIDTH_COLLAPSED, SIDEBAR_WIDTH_EXPANDED } from '@shared/constants/layout'
 import type { CreateTabOptions } from '@shared/types/tabs'
 import type { KairoSettings } from '@shared/types/storage'
 import type { KairoWindow } from '@main/browser/windowManager'
+import { broadcastSettings } from '@main/browser/broadcast'
 import * as history from '@main/storage/history'
 import * as bookmarks from '@main/storage/bookmarks'
 import * as downloads from '@main/storage/downloads'
@@ -11,7 +13,9 @@ import { openDownload, showDownloadInFolder } from '@main/downloads/downloadMana
 
 const ALLOWED_EXTERNAL_PROTOCOLS = new Set(['http:', 'https:', 'mailto:'])
 
-export function registerIpcHandlers({ win, tabs }: KairoWindow): void {
+export function registerIpcHandlers(kairoWindow: KairoWindow): void {
+  const { win, tabs } = kairoWindow
+
   // Tabs
   ipcMain.handle(IpcChannel.TabsCreate, (_e, options: CreateTabOptions) => tabs.create(options))
   ipcMain.handle(IpcChannel.TabsClose, (_e, id: string) => tabs.close(id))
@@ -22,6 +26,9 @@ export function registerIpcHandlers({ win, tabs }: KairoWindow): void {
   ipcMain.handle(IpcChannel.TabsReload, (_e, id: string) => tabs.reload(id))
   ipcMain.handle(IpcChannel.TabsStop, (_e, id: string) => tabs.stop(id))
   ipcMain.handle(IpcChannel.TabsGetAll, () => tabs.getAll())
+  ipcMain.handle(IpcChannel.TabsDuplicate, (_e, id: string) => tabs.duplicate(id))
+  ipcMain.handle(IpcChannel.TabsCloseOthers, (_e, id: string) => tabs.closeOthers(id))
+  ipcMain.handle(IpcChannel.TabsReorder, (_e, orderedIds: string[]) => tabs.reorder(orderedIds))
 
   // Window chrome
   ipcMain.handle(IpcChannel.WindowMinimize, () => win.minimize())
@@ -62,8 +69,14 @@ export function registerIpcHandlers({ win, tabs }: KairoWindow): void {
   ipcMain.handle(IpcChannel.SettingsGet, () => settings.getSettings())
   ipcMain.handle(
     IpcChannel.SettingsSet,
-    <K extends keyof KairoSettings>(_e: unknown, key: K, value: KairoSettings[K]) =>
+    <K extends keyof KairoSettings>(_e: unknown, key: K, value: KairoSettings[K]) => {
       settings.setSetting(key, value)
+      const next = settings.getSettings()
+      if (key === 'sidebarCollapsed') {
+        tabs.setLeftInset(next.sidebarCollapsed ? SIDEBAR_WIDTH_COLLAPSED : SIDEBAR_WIDTH_EXPANDED)
+      }
+      broadcastSettings(kairoWindow, next)
+    }
   )
 
   // External links (explicit user action only)

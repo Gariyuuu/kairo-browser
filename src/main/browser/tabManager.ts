@@ -1,12 +1,11 @@
-import { BrowserWindow, WebContentsView, shell } from 'electron'
+import { BrowserWindow, Menu, WebContentsView, clipboard, shell } from 'electron'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { IpcChannel } from '@shared/constants/ipc'
+import { TOOLBAR_HEIGHT } from '@shared/constants/layout'
 import type { CreateTabOptions, TabState } from '@shared/types/tabs'
 import { isNavigationAllowed, resolveOmniboxInput } from './navigation'
 import { recordVisit } from '@main/storage/history'
-
-const TOOLBAR_HEIGHT = 88
 
 interface Tab {
   id: string
@@ -19,6 +18,7 @@ export class TabManager {
   private readonly tabs: Tab[] = []
   private activeId: string | null = null
   private readonly closedStack: string[] = []
+  private leftInset = 0
 
   constructor(win: BrowserWindow) {
     this.win = win
@@ -31,11 +31,22 @@ export class TabManager {
 
   private bounds(): Electron.Rectangle {
     const [width = 0, height = 0] = this.win.getContentSize()
-    return { x: 0, y: TOOLBAR_HEIGHT, width, height: Math.max(0, height - TOOLBAR_HEIGHT) }
+    return {
+      x: this.leftInset,
+      y: TOOLBAR_HEIGHT,
+      width: Math.max(0, width - this.leftInset),
+      height: Math.max(0, height - TOOLBAR_HEIGHT)
+    }
   }
 
   private updateActiveBounds(): void {
     this.active?.view.setBounds(this.bounds())
+  }
+
+  /** Called when the chrome's sidebar width changes, so tab content reflows around it. */
+  setLeftInset(px: number): void {
+    this.leftInset = Math.max(0, px)
+    this.updateActiveBounds()
   }
 
   create(options: CreateTabOptions = {}): string {
@@ -64,6 +75,8 @@ export class TabManager {
     wc.on('will-navigate', (event, url) => {
       if (!isNavigationAllowed(url)) event.preventDefault()
     })
+
+    wc.on('context-menu', (_event, params) => this.showPageContextMenu(id, params))
 
     wc.on('page-title-updated', () => this.broadcastState())
     wc.on('page-favicon-updated', (_event, favicons) => {
@@ -95,6 +108,12 @@ export class TabManager {
     return id
   }
 
+  duplicate(id: string): string | null {
+    const tab = this.tabs.find((t) => t.id === id)
+    if (!tab || tab.view.webContents.isDestroyed()) return null
+    return this.create({ url: tab.view.webContents.getURL(), activate: true })
+  }
+
   activate(id: string): void {
     const next = this.tabs.find((t) => t.id === id)
     if (!next) return
@@ -116,7 +135,7 @@ export class TabManager {
     if (!tab) return
 
     const url = tab.view.webContents.isDestroyed() ? '' : tab.view.webContents.getURL()
-    if (url && url !== 'kairo://home') {
+    if (url && url !== 'kairo://home' && url !== 'kairo://home/') {
       this.closedStack.push(url)
       if (this.closedStack.length > 20) this.closedStack.shift()
     }
@@ -129,6 +148,22 @@ export class TabManager {
     }
 
     tab.view.webContents.close()
+    this.broadcastState()
+  }
+
+  closeOthers(id: string): void {
+    this.tabs
+      .filter((t) => t.id !== id)
+      .map((t) => t.id)
+      .forEach((otherId) => this.close(otherId))
+  }
+
+  reorder(orderedIds: string[]): void {
+    const byId = new Map(this.tabs.map((t) => [t.id, t]))
+    const reordered = orderedIds.map((tid) => byId.get(tid)).filter((t): t is Tab => !!t)
+    const untouched = this.tabs.filter((t) => !orderedIds.includes(t.id))
+    this.tabs.length = 0
+    this.tabs.push(...reordered, ...untouched)
     this.broadcastState()
   }
 
@@ -179,6 +214,51 @@ export class TabManager {
       title: t.view.webContents.getTitle(),
       isActive: t.id === this.activeId
     }))
+  }
+
+  /** Every tab's WebContents, for broadcasting app-wide events (e.g. theme changes). */
+  allWebContents(): Electron.WebContents[] {
+    return this.tabs.map((t) => t.view.webContents)
+  }
+
+  private showPageContextMenu(id: string, params: Electron.ContextMenuParams): void {
+    const tab = this.tabs.find((t) => t.id === id)
+    if (!tab) return
+    const wc = tab.view.webContents
+
+    const template: Electron.MenuItemConstructorOptions[] = [
+      { label: 'Back', enabled: wc.navigationHistory.canGoBack(), click: () => this.goBack(id) },
+      {
+        label: 'Forward',
+        enabled: wc.navigationHistory.canGoForward(),
+        click: () => this.goForward(id)
+      },
+      { label: 'Reload', click: () => this.reload(id) },
+      { type: 'separator' }
+    ]
+
+    if (params.linkURL) {
+      template.push(
+        { label: 'Open Link in New Tab', click: () => this.create({ url: params.linkURL, activate: true }) },
+        { label: 'Copy Link', click: () => clipboard.writeText(params.linkURL) },
+        { type: 'separator' }
+      )
+    }
+
+    if (params.selectionText) {
+      template.push(
+        { label: 'Copy', click: () => clipboard.writeText(params.selectionText) },
+        { type: 'separator' }
+      )
+    }
+
+    template.push(
+      { label: 'Copy Page URL', click: () => clipboard.writeText(wc.getURL()) },
+      { type: 'separator' },
+      { label: 'Inspect Element', click: () => wc.inspectElement(params.x, params.y) }
+    )
+
+    Menu.buildFromTemplate(template).popup({ window: this.win })
   }
 
   private broadcastState(): void {

@@ -5,11 +5,9 @@ interface TabsStore {
   tabs: TabState[]
   activeTab: TabState | null
   initialized: boolean
-  closedStack: string[]
   init: () => Promise<void>
   createTab: (url?: string) => Promise<void>
   closeTab: (id: string) => Promise<void>
-  reopenClosedTab: () => Promise<void>
   activateTab: (id: string) => Promise<void>
   navigate: (id: string, url: string) => Promise<void>
   goBack: (id: string) => Promise<void>
@@ -22,7 +20,6 @@ export const useTabsStore = create<TabsStore>((set, get) => ({
   tabs: [],
   activeTab: null,
   initialized: false,
-  closedStack: [],
 
   init: async () => {
     if (get().initialized || !window.kairo) return
@@ -37,18 +34,7 @@ export const useTabsStore = create<TabsStore>((set, get) => ({
     await window.kairo?.tabs.create({ url, activate: true })
   },
   closeTab: async (id) => {
-    const closing = get().tabs.find((t) => t.id === id)
     await window.kairo?.tabs.close(id)
-    if (closing && closing.url && closing.url !== 'kairo://home') {
-      set({ closedStack: [...get().closedStack, closing.url] })
-    }
-  },
-  reopenClosedTab: async () => {
-    const stack = get().closedStack
-    const url = stack[stack.length - 1]
-    if (!url) return
-    set({ closedStack: stack.slice(0, -1) })
-    await window.kairo?.tabs.create({ url, activate: true })
   },
   activateTab: async (id) => {
     await window.kairo?.tabs.activate(id)

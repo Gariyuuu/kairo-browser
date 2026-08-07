@@ -2,13 +2,17 @@ import { app, BrowserWindow, session } from 'electron'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
 import { createMainWindow, type KairoWindow } from '@main/browser/windowManager'
 import { installApplicationMenu } from '@main/browser/menu'
-import { registerInternalSchemeHandler, registerInternalSchemePrivileges } from '@main/browser/internalProtocol'
+import {
+  registerInternalSchemeHandler,
+  registerInternalSchemePrivileges
+} from '@main/browser/internalProtocol'
 import { registerIpcHandlers } from '@main/ipc/handlers'
 import { registerPermissionHandlers } from '@main/security/permissions'
 import { registerDownloadHandling } from '@main/downloads/downloadManager'
 import { getSettings } from '@main/storage/settings'
 import { loadSessionTabs, saveSessionTabs } from '@main/storage/sessions'
 import { closeDb } from '@main/storage/db'
+import { SIDEBAR_WIDTH_COLLAPSED, SIDEBAR_WIDTH_EXPANDED } from '@shared/constants/layout'
 
 registerInternalSchemePrivileges()
 
@@ -23,6 +27,10 @@ function persistSession(): void {
 
 function bootstrapTabs(kw: KairoWindow): void {
   const settings = getSettings()
+  kw.tabs.setLeftInset(
+    settings.sidebarCollapsed ? SIDEBAR_WIDTH_COLLAPSED : SIDEBAR_WIDTH_EXPANDED
+  )
+
   const restored = settings.restoreSessionOnLaunch ? loadSessionTabs() : []
 
   if (restored.length === 0) {
@@ -33,6 +41,15 @@ function bootstrapTabs(kw: KairoWindow): void {
   restored.forEach((tab) => {
     kw.tabs.create({ url: tab.url, activate: tab.isActive })
   })
+}
+
+function launchWindow(): void {
+  kairoWindow = createMainWindow()
+  registerDownloadHandling(session.defaultSession, kairoWindow.win)
+  registerIpcHandlers(kairoWindow)
+  installApplicationMenu(kairoWindow.win, kairoWindow.tabs)
+  bootstrapTabs(kairoWindow)
+  kairoWindow.win.on('close', persistSession)
 }
 
 process.on('uncaughtException', (err) => console.error('[kairo] uncaughtException', err))
@@ -46,23 +63,10 @@ app.whenReady().then(() => {
   registerInternalSchemeHandler()
   registerPermissionHandlers(session.defaultSession)
 
-  kairoWindow = createMainWindow()
-  registerDownloadHandling(session.defaultSession, kairoWindow.win)
-  registerIpcHandlers(kairoWindow)
-  installApplicationMenu(kairoWindow.win, kairoWindow.tabs)
-  bootstrapTabs(kairoWindow)
-
-  kairoWindow.win.on('close', persistSession)
+  launchWindow()
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      kairoWindow = createMainWindow()
-      registerDownloadHandling(session.defaultSession, kairoWindow.win)
-      registerIpcHandlers(kairoWindow)
-      installApplicationMenu(kairoWindow.win, kairoWindow.tabs)
-      bootstrapTabs(kairoWindow)
-      kairoWindow.win.on('close', persistSession)
-    }
+    if (BrowserWindow.getAllWindows().length === 0) launchWindow()
   })
 })
 

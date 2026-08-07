@@ -13,6 +13,9 @@ export const IpcChannel = {
   TabsReload: 'tabs:reload',
   TabsStop: 'tabs:stop',
   TabsGetAll: 'tabs:get-all',
+  TabsDuplicate: 'tabs:duplicate',
+  TabsCloseOthers: 'tabs:close-others',
+  TabsReorder: 'tabs:reorder',
 
   // Tab state pushed main -> renderer
   TabsStateChanged: 'tabs:state-changed',
@@ -43,6 +46,7 @@ export const IpcChannel = {
   // Settings
   SettingsGet: 'settings:get',
   SettingsSet: 'settings:set',
+  SettingsChanged: 'settings:changed',
 
   // External
   ShellOpenExternal: 'shell:open-external',

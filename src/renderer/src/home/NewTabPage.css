@@ -2,8 +2,16 @@
   height: 100vh;
   overflow-y: auto;
   background:
-    radial-gradient(circle at 20% -10%, rgba(124, 156, 255, 0.12), transparent 45%),
-    radial-gradient(circle at 85% 0%, rgba(124, 156, 255, 0.06), transparent 40%),
+    radial-gradient(
+      circle at 20% -10%,
+      color-mix(in srgb, var(--kairo-accent) 12%, transparent),
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 85% 0%,
+      color-mix(in srgb, var(--kairo-accent) 6%, transparent),
+      transparent 40%
+    ),
     var(--kairo-bg);
   display: flex;
   flex-direction: column;

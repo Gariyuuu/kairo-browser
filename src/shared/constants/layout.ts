@@ -1,0 +1,3 @@
+export const SIDEBAR_WIDTH_EXPANDED = 220
+export const SIDEBAR_WIDTH_COLLAPSED = 0
+export const TOOLBAR_HEIGHT = 88

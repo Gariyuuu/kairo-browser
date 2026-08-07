@@ -1,4 +1,5 @@
-import { ArrowLeft, ArrowRight, Home, RotateCw, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowLeft, ArrowRight, Home, PanelLeft, RotateCw, X } from 'lucide-react'
 import { useTabsStore } from '@renderer/app/useTabsStore'
 import { URLBar } from './URLBar'
 import './Toolbar.css'
@@ -11,11 +12,25 @@ export function Toolbar(): React.JSX.Element {
   const stop = useTabsStore((s) => s.stop)
   const navigate = useTabsStore((s) => s.navigate)
   const createTab = useTabsStore((s) => s.createTab)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+
+  useEffect(() => {
+    window.kairo?.settings.get().then((s) => setSidebarCollapsed(s.sidebarCollapsed))
+    return window.kairo?.settings.onChanged((s) => setSidebarCollapsed(s.sidebarCollapsed))
+  }, [])
 
   const id = activeTab?.id
 
   return (
     <div className="kairo-toolbar">
+      <button
+        className="kairo-toolbar__btn"
+        aria-label={sidebarCollapsed ? 'Show sidebar' : 'Hide sidebar'}
+        onClick={() => window.kairo?.settings.set('sidebarCollapsed', !sidebarCollapsed)}
+      >
+        <PanelLeft size={15} />
+      </button>
+
       <div className="kairo-toolbar__nav">
         <button
           className="kairo-toolbar__btn"

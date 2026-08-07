@@ -1,3 +1,4 @@
+/* Dark (default) */
 :root {
   --kairo-bg: #0a0a0f;
   --kairo-surface: #121218;
@@ -10,9 +11,12 @@
   --kairo-text-muted: #9497a8;
   --kairo-text-faint: #64667a;
 
+  /* --kairo-accent is set inline on :root by the theme provider (user's chosen
+     accent color); this is only the fallback before that first runs. */
   --kairo-accent: #7c9cff;
-  --kairo-accent-dim: rgba(124, 156, 255, 0.16);
-  --kairo-accent-glow: rgba(124, 156, 255, 0.35);
+  --kairo-accent-dim: color-mix(in srgb, var(--kairo-accent) 16%, transparent);
+  --kairo-accent-glow: color-mix(in srgb, var(--kairo-accent) 45%, transparent);
+  --kairo-accent-text: color-mix(in srgb, var(--kairo-accent) 82%, white);
 
   --kairo-radius-sm: 6px;
   --kairo-radius-md: 10px;
@@ -34,4 +38,36 @@
   --kairo-font-mono: 'SF Mono', 'JetBrains Mono', ui-monospace, monospace;
 
   --kairo-toolbar-height: 88px;
+  --kairo-sidebar-width: 220px;
+
+  color-scheme: dark;
+}
+
+/* OLED: pure black surfaces for real black-pixel savings, slightly crisper borders */
+:root[data-theme='oled'] {
+  --kairo-bg: #000000;
+  --kairo-surface: #050505;
+  --kairo-surface-raised: #0e0e0e;
+  --kairo-surface-glass: rgba(10, 10, 10, 0.78);
+  --kairo-border: rgba(255, 255, 255, 0.1);
+  --kairo-border-strong: rgba(255, 255, 255, 0.18);
+  --kairo-text: #f4f5fa;
+  --kairo-text-muted: #9698a8;
+  --kairo-text-faint: #5c5e70;
+  color-scheme: dark;
+}
+
+/* Light */
+:root[data-theme='light'] {
+  --kairo-bg: #f4f4f7;
+  --kairo-surface: #ffffff;
+  --kairo-surface-raised: #ececf2;
+  --kairo-surface-glass: rgba(255, 255, 255, 0.78);
+  --kairo-border: rgba(15, 15, 25, 0.08);
+  --kairo-border-strong: rgba(15, 15, 25, 0.14);
+  --kairo-text: #17171d;
+  --kairo-text-muted: #63636f;
+  --kairo-text-faint: #9797a3;
+  --kairo-accent-text: color-mix(in srgb, var(--kairo-accent) 75%, black);
+  color-scheme: light;
 }

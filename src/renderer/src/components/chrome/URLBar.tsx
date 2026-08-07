@@ -13,7 +13,8 @@ export function URLBar({ tab, onNavigate }: Props): React.JSX.Element {
   const [editing, setEditing] = useState(false)
   const [bookmarked, setBookmarked] = useState(false)
 
-  const displayUrl = tab?.url && tab.url !== 'kairo://home' ? tab.url : ''
+  const isHome = tab?.url === 'kairo://home' || tab?.url === 'kairo://home/'
+  const displayUrl = tab?.url && !isHome ? tab.url : ''
 
   useEffect(() => {
     if (!editing) setDraft(displayUrl)
@@ -38,7 +39,7 @@ export function URLBar({ tab, onNavigate }: Props): React.JSX.Element {
     }
   }
 
-  const isSecure = displayUrl.startsWith('https://')
+  const isSecure = displayUrl.startsWith('https://') || displayUrl.startsWith('kairo://')
 
   return (
     <form
