@@ -3,7 +3,24 @@
 All notable changes to Kairo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semantic.
 
-## [0.2.0] — Facet — Unreleased
+## [0.3.0] — Home — Unreleased
+
+### Added
+- New Tab dashboard is now a real modular widget system: Recent, Favorites,
+  and a new Downloads widget, each independently addable, removable, and
+  drag-reorderable via an "Edit widgets" mode. Layout persists per-user in
+  `homeWidgets` (SQLite-backed settings), synced live like the rest of
+  settings.
+- Extracted a shared `formatBytes` util so the Downloads page and the new
+  Downloads widget don't duplicate formatting logic.
+
+### Improved
+- N/A
+
+### Fixed
+- N/A
+
+## [0.2.0] — Facet — 2026-08-07
 
 ### Added
 - Theme engine: dark / OLED / light / system, applied via CSS custom

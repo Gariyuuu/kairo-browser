@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Clock, Star } from 'lucide-react'
-import type { HistoryEntry, BookmarkEntry } from '@shared/types/storage'
+import { LayoutGrid, Plus } from 'lucide-react'
+import type { HomeWidgetId } from '@shared/types/storage'
 import { useActiveTabNavigate } from '@renderer/internal/useActiveTabNavigate'
 import { useClock } from './useClock'
 import { QUICK_LINKS } from './quickLinks'
+import { WIDGET_REGISTRY } from './widgets/registry'
+import { WidgetShell } from './widgets/WidgetShell'
 import './NewTabPage.css'
 
 function greeting(hour: number): string {
@@ -17,13 +19,33 @@ export function NewTabPage(): React.JSX.Element {
   const now = useClock()
   const navigate = useActiveTabNavigate()
   const [query, setQuery] = useState('')
-  const [recent, setRecent] = useState<HistoryEntry[]>([])
-  const [bookmarks, setBookmarks] = useState<BookmarkEntry[]>([])
+  const [widgetIds, setWidgetIds] = useState<HomeWidgetId[]>([])
+  const [editMode, setEditMode] = useState(false)
+  const [dragId, setDragId] = useState<HomeWidgetId | null>(null)
 
   useEffect(() => {
-    window.kairo?.history.getRecent(6).then(setRecent)
-    window.kairo?.bookmarks.getAll().then((all) => setBookmarks(all.slice(0, 6)))
+    window.kairo?.settings.get().then((s) => setWidgetIds(s.homeWidgets))
+    return window.kairo?.settings.onChanged((s) => setWidgetIds(s.homeWidgets))
   }, [])
+
+  function persist(next: HomeWidgetId[]): void {
+    setWidgetIds(next)
+    window.kairo?.settings.set('homeWidgets', next)
+  }
+
+  function handleDrop(targetId: HomeWidgetId): void {
+    if (!dragId || dragId === targetId) return
+    const next = [...widgetIds]
+    const from = next.indexOf(dragId)
+    const to = next.indexOf(targetId)
+    if (from === -1 || to === -1) return
+    next.splice(to, 0, ...next.splice(from, 1))
+    persist(next)
+  }
+
+  const hiddenWidgets = (Object.keys(WIDGET_REGISTRY) as HomeWidgetId[]).filter(
+    (id) => !widgetIds.includes(id)
+  )
 
   return (
     <div className="kairo-newtab">
@@ -63,39 +85,51 @@ export function NewTabPage(): React.JSX.Element {
         </div>
       </div>
 
-      <div className="kairo-newtab__modules">
-        <section className="kairo-newtab__module">
-          <h2>
-            <Clock size={13} /> Recent
-          </h2>
-          {recent.length === 0 && <p className="kairo-newtab__empty">Nothing visited yet.</p>}
-          <ul>
-            {recent.map((entry) => (
-              <li key={entry.id} onClick={() => navigate(entry.url)}>
-                {entry.favicon ? <img src={entry.favicon} alt="" /> : <span className="kairo-newtab__dot" />}
-                <span>{entry.title || entry.url}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="kairo-newtab__module">
-          <h2>
-            <Star size={13} /> Favorites
-          </h2>
-          {bookmarks.length === 0 && (
-            <p className="kairo-newtab__empty">Star a page to pin it here.</p>
-          )}
-          <ul>
-            {bookmarks.map((entry) => (
-              <li key={entry.url} onClick={() => navigate(entry.url)}>
-                {entry.favicon ? <img src={entry.favicon} alt="" /> : <span className="kairo-newtab__dot" />}
-                <span>{entry.title || entry.url}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+      <div className="kairo-newtab__modules-header">
+        <button
+          className={`kairo-newtab__edit${editMode ? ' kairo-newtab__edit--active' : ''}`}
+          onClick={() => setEditMode((v) => !v)}
+        >
+          <LayoutGrid size={12} />
+          {editMode ? 'Done' : 'Edit widgets'}
+        </button>
       </div>
+
+      <div className="kairo-newtab__modules">
+        {widgetIds.map((id) => (
+          <WidgetShell
+            key={id}
+            widget={WIDGET_REGISTRY[id]}
+            editMode={editMode}
+            isDragging={dragId === id}
+            onRemove={() => persist(widgetIds.filter((w) => w !== id))}
+            onDragStart={() => setDragId(id)}
+            onDragEnd={() => setDragId(null)}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={() => handleDrop(id)}
+          />
+        ))}
+      </div>
+
+      {editMode && hiddenWidgets.length > 0 && (
+        <div className="kairo-newtab__add-row">
+          {hiddenWidgets.map((id) => {
+            const widget = WIDGET_REGISTRY[id]
+            const Icon = widget.icon
+            return (
+              <button
+                key={id}
+                className="kairo-newtab__add-widget"
+                onClick={() => persist([...widgetIds, id])}
+              >
+                <Plus size={12} />
+                <Icon size={12} />
+                {widget.label}
+              </button>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }

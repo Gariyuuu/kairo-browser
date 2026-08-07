@@ -37,6 +37,9 @@ export interface SessionTab {
   pinned: boolean
 }
 
+export const HOME_WIDGET_IDS = ['recent', 'favorites', 'downloads'] as const
+export type HomeWidgetId = (typeof HOME_WIDGET_IDS)[number]
+
 export const ACCENT_PRESETS = [
   '#7C9CFF', // periwinkle (default)
   '#8B7CFF', // violet
@@ -54,6 +57,7 @@ export interface KairoSettings {
   tabLayout: 'horizontal' | 'vertical'
   restoreSessionOnLaunch: boolean
   sidebarCollapsed: boolean
+  homeWidgets: HomeWidgetId[]
 }
 
 export const DEFAULT_SETTINGS: KairoSettings = {
@@ -63,5 +67,6 @@ export const DEFAULT_SETTINGS: KairoSettings = {
   homeUrl: 'kairo://home',
   tabLayout: 'horizontal',
   restoreSessionOnLaunch: true,
-  sidebarCollapsed: false
+  sidebarCollapsed: false,
+  homeWidgets: ['recent', 'favorites', 'downloads']
 }

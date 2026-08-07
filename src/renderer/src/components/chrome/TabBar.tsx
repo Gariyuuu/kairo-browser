@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { Plus, Volume2, VolumeX, X } from 'lucide-react'
 import type { TabState } from '@shared/types/tabs'
 import { useTabsStore } from '@renderer/app/useTabsStore'
@@ -18,7 +18,6 @@ export function TabBar(): React.JSX.Element {
   const createTab = useTabsStore((s) => s.createTab)
   const { menu, open, close } = useContextMenu()
   const [dragId, setDragId] = useState<string | null>(null)
-  const dragOverId = useRef<string | null>(null)
 
   function handleDrop(targetId: string): void {
     if (!dragId || dragId === targetId) return
@@ -59,10 +58,7 @@ export function TabBar(): React.JSX.Element {
             draggable
             onDragStart={() => setDragId(tab.id)}
             onDragEnd={() => setDragId(null)}
-            onDragOver={(e) => {
-              e.preventDefault()
-              dragOverId.current = tab.id
-            }}
+            onDragOver={(e) => e.preventDefault()}
             onDrop={() => handleDrop(tab.id)}
           >
             <TabFavicon tab={tab} />
