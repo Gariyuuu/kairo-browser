@@ -10,9 +10,9 @@ this edit, the tree is clean at the commit below.
 
 - **Five commits**, all `2026-08-07`: `c70c949` Genesis (0.1.0) →
   `dd37769` Facet (0.2.0) → `f9adf2b` Home (0.3.0) → `0220f63` Orbit (0.4.0)
-  → **`<pending — see git log after this session's commit>` Workspaces
-  (0.5.0)**. A separate documentation commit (`e11b78c`) sits between Orbit
-  and Workspaces in history — see SESSION_LOG.md.
+  → **`18bc6fe` Workspaces (0.5.0)**. A separate documentation commit
+  (`e11b78c`) sits between Orbit and Workspaces in history — see
+  SESSION_LOG.md.
 - `package.json` version and `CHANGELOG.md`'s top entry both say `0.5.0`.
 - `pnpm typecheck` and `pnpm build` both pass at this state — confirmed
   directly, not inferred.
