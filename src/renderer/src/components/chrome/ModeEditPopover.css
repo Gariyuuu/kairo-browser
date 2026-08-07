@@ -1,0 +1,198 @@
+.kairo-mode-edit-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 250;
+  animation: kairo-fade-in var(--kairo-duration) var(--kairo-ease);
+}
+
+.kairo-mode-edit {
+  width: 320px;
+  max-height: 80vh;
+  overflow-y: auto;
+  background: var(--kairo-surface);
+  border: 1px solid var(--kairo-border-strong);
+  border-radius: var(--kairo-radius-lg);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+  padding: var(--kairo-space-4);
+  animation: kairo-cc-in var(--kairo-duration) var(--kairo-ease);
+}
+
+.kairo-mode-edit__header {
+  display: flex;
+  align-items: center;
+  gap: var(--kairo-space-2);
+  margin-bottom: var(--kairo-space-3);
+}
+
+.kairo-mode-edit__name {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--kairo-text);
+  padding: 4px 0;
+  border-bottom: 1px solid transparent;
+}
+
+.kairo-mode-edit__name:focus {
+  border-bottom-color: var(--kairo-accent);
+}
+
+.kairo-mode-edit__close {
+  display: flex;
+  color: var(--kairo-text-faint);
+  padding: 4px;
+  border-radius: var(--kairo-radius-sm);
+}
+
+.kairo-mode-edit__close:hover {
+  color: var(--kairo-text);
+  background: var(--kairo-surface-raised);
+}
+
+.kairo-mode-edit__label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--kairo-text-faint);
+  margin: var(--kairo-space-4) 0 var(--kairo-space-2);
+}
+
+.kairo-mode-edit__icons {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+}
+
+.kairo-mode-edit__icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  border-radius: var(--kairo-radius-sm);
+  color: var(--kairo-text-faint);
+  border: 1px solid var(--kairo-border);
+}
+
+.kairo-mode-edit__icon-btn:hover {
+  color: var(--kairo-text);
+}
+
+.kairo-mode-edit__icon-btn--active {
+  border-color: var(--kairo-accent);
+  color: var(--kairo-accent-text);
+  background: var(--kairo-accent-dim);
+}
+
+.kairo-mode-edit__accents {
+  display: flex;
+  gap: var(--kairo-space-2);
+}
+
+.kairo-mode-edit__accent {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2) inset;
+}
+
+.kairo-mode-edit__links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kairo-mode-edit__link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px var(--kairo-space-2);
+  background: var(--kairo-surface-raised);
+  border-radius: var(--kairo-radius-sm);
+  font-size: 12px;
+  color: var(--kairo-text-muted);
+}
+
+.kairo-mode-edit__link-row button {
+  display: flex;
+  color: var(--kairo-text-faint);
+}
+
+.kairo-mode-edit__link-row button:hover {
+  color: #ff8080;
+}
+
+.kairo-mode-edit__link-add {
+  display: flex;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.kairo-mode-edit__link-add input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px var(--kairo-space-2);
+  background: var(--kairo-bg);
+  border: 1px solid var(--kairo-border);
+  border-radius: var(--kairo-radius-sm);
+  font-size: 11.5px;
+  color: var(--kairo-text);
+  outline: none;
+}
+
+.kairo-mode-edit__link-add input:focus {
+  border-color: var(--kairo-accent);
+}
+
+.kairo-mode-edit__link-add button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  flex-shrink: 0;
+  border-radius: var(--kairo-radius-sm);
+  background: var(--kairo-surface-raised);
+  color: var(--kairo-text-faint);
+}
+
+.kairo-mode-edit__link-add button:hover {
+  color: var(--kairo-text);
+}
+
+.kairo-mode-edit__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--kairo-space-2);
+  font-size: 12px;
+  color: var(--kairo-text-muted);
+}
+
+.kairo-mode-edit__delete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: var(--kairo-space-6);
+  padding: var(--kairo-space-2);
+  border-radius: var(--kairo-radius-md);
+  border: 1px solid var(--kairo-border);
+  color: #ff8080;
+  font-size: 12px;
+}
+
+.kairo-mode-edit__delete:hover {
+  background: rgba(255, 128, 128, 0.1);
+}

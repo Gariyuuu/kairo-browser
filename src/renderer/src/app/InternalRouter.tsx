@@ -3,6 +3,7 @@ import { HistoryPage } from '@renderer/internal/HistoryPage'
 import { BookmarksPage } from '@renderer/internal/BookmarksPage'
 import { DownloadsPage } from '@renderer/internal/DownloadsPage'
 import { NotFoundPage } from '@renderer/internal/NotFoundPage'
+import { BlockedPage } from '@renderer/internal/BlockedPage'
 import { ProjectOrbitPage } from '@renderer/projects/ProjectOrbitPage'
 
 const PAGES: Record<string, () => React.JSX.Element> = {
@@ -10,7 +11,8 @@ const PAGES: Record<string, () => React.JSX.Element> = {
   history: HistoryPage,
   bookmarks: BookmarksPage,
   downloads: DownloadsPage,
-  projects: ProjectOrbitPage
+  projects: ProjectOrbitPage,
+  blocked: BlockedPage
 }
 
 export function InternalRouter(): React.JSX.Element {

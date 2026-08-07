@@ -1,0 +1,56 @@
+.kairo-blocked {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: var(--kairo-bg);
+  padding: var(--kairo-space-8);
+}
+
+.kairo-blocked__icon {
+  color: var(--kairo-text-faint);
+  margin-bottom: var(--kairo-space-4);
+}
+
+.kairo-blocked h1 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0 0 var(--kairo-space-3);
+}
+
+.kairo-blocked p {
+  max-width: 380px;
+  font-size: 13px;
+  color: var(--kairo-text-muted);
+  line-height: 1.6;
+  margin: 0 0 var(--kairo-space-6);
+}
+
+.kairo-blocked__actions {
+  display: flex;
+  gap: var(--kairo-space-3);
+}
+
+.kairo-blocked__btn {
+  padding: var(--kairo-space-2) var(--kairo-space-4);
+  border-radius: var(--kairo-radius-md);
+  border: 1px solid var(--kairo-border);
+  color: var(--kairo-text-muted);
+  font-size: 12.5px;
+  transition:
+    background var(--kairo-duration-fast) var(--kairo-ease),
+    color var(--kairo-duration-fast) var(--kairo-ease);
+}
+
+.kairo-blocked__btn:hover {
+  background: var(--kairo-surface-raised);
+  color: var(--kairo-text);
+}
+
+.kairo-blocked__btn--accent {
+  border-color: var(--kairo-accent);
+  color: var(--kairo-accent-text);
+  background: var(--kairo-accent-dim);
+}

@@ -37,6 +37,14 @@ export const IpcChannel = {
   WorkspacesGetActive: 'workspaces:get-active',
   WorkspacesChanged: 'workspaces:changed',
 
+  // Modes
+  ModesGetAll: 'modes:get-all',
+  ModesCreate: 'modes:create',
+  ModesUpdate: 'modes:update',
+  ModesDelete: 'modes:delete',
+  ModesActivate: 'modes:activate',
+  ModesChanged: 'modes:changed',
+
   // Window chrome
   WindowMinimize: 'window:minimize',
   WindowMaximize: 'window:maximize',

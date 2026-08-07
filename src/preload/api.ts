@@ -9,6 +9,7 @@ import type {
 } from '@shared/types/storage'
 import type { CommitEntry, ProjectInfo, ProjectOverride } from '@shared/types/projects'
 import type { SplitState, WorkspaceInfo } from '@shared/types/workspaces'
+import type { ModeInfo, ModeUpdatePatch } from '@shared/types/modes'
 
 /**
  * Full window.kairo surface. Only ever exposed to trusted origins: the chrome
@@ -78,6 +79,20 @@ export function buildKairoApi() {
         ): void => callback(workspaces, activeId)
         ipcRenderer.on(IpcChannel.WorkspacesChanged, listener)
         return () => ipcRenderer.removeListener(IpcChannel.WorkspacesChanged, listener)
+      }
+    },
+    modes: {
+      getAll: (): Promise<ModeInfo[]> => ipcRenderer.invoke(IpcChannel.ModesGetAll),
+      create: (name: string): Promise<ModeInfo> => ipcRenderer.invoke(IpcChannel.ModesCreate, name),
+      update: (id: string, patch: ModeUpdatePatch): Promise<ModeInfo | null> =>
+        ipcRenderer.invoke(IpcChannel.ModesUpdate, id, patch),
+      delete: (id: string): Promise<void> => ipcRenderer.invoke(IpcChannel.ModesDelete, id),
+      activate: (id: string): Promise<ModeInfo | null> =>
+        ipcRenderer.invoke(IpcChannel.ModesActivate, id),
+      onChanged: (callback: () => void): (() => void) => {
+        const listener = (): void => callback()
+        ipcRenderer.on(IpcChannel.ModesChanged, listener)
+        return () => ipcRenderer.removeListener(IpcChannel.ModesChanged, listener)
       }
     },
     window: {

@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { LayoutGrid, Plus } from 'lucide-react'
 import type { HomeWidgetId } from '@shared/types/storage'
 import { useActiveTabNavigate } from '@renderer/internal/useActiveTabNavigate'
+import { useModesStore, useActiveMode } from '@renderer/app/useModesStore'
+import { useWorkspacesStore } from '@renderer/app/useWorkspacesStore'
+import { MODE_ICONS } from '@renderer/components/chrome/modeIcons'
 import { useClock } from './useClock'
 import { QUICK_LINKS } from './quickLinks'
 import { WIDGET_REGISTRY } from './widgets/registry'
@@ -22,11 +25,20 @@ export function NewTabPage(): React.JSX.Element {
   const [widgetIds, setWidgetIds] = useState<HomeWidgetId[]>([])
   const [editMode, setEditMode] = useState(false)
   const [dragId, setDragId] = useState<HomeWidgetId | null>(null)
+  const initModes = useModesStore((s) => s.init)
+  const initWorkspaces = useWorkspacesStore((s) => s.init)
+  const activeWorkspaceId = useWorkspacesStore((s) => s.activeWorkspaceId)
+  const activeMode = useActiveMode(activeWorkspaceId)
 
   useEffect(() => {
     window.kairo?.settings.get().then((s) => setWidgetIds(s.homeWidgets))
     return window.kairo?.settings.onChanged((s) => setWidgetIds(s.homeWidgets))
   }, [])
+
+  useEffect(() => {
+    void initModes()
+    void initWorkspaces()
+  }, [initModes, initWorkspaces])
 
   function persist(next: HomeWidgetId[]): void {
     setWidgetIds(next)
@@ -56,6 +68,15 @@ export function NewTabPage(): React.JSX.Element {
         <span className="kairo-newtab__date">
           {now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}
         </span>
+        {activeMode && (
+          <span className="kairo-newtab__mode" style={{ '--mode-accent': activeMode.accent } as React.CSSProperties}>
+            {(() => {
+              const Icon = MODE_ICONS[activeMode.icon]
+              return <Icon size={11} />
+            })()}
+            {activeMode.name}
+          </span>
+        )}
       </div>
 
       <div className="kairo-newtab__center">

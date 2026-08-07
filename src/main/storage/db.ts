@@ -56,6 +56,20 @@ CREATE TABLE IF NOT EXISTS workspace_tabs (
   is_active INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS modes (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  icon TEXT NOT NULL,
+  accent TEXT NOT NULL,
+  workspace_id TEXT,
+  pinned_links_json TEXT NOT NULL DEFAULT '[]',
+  distraction_blocking_enabled INTEGER NOT NULL DEFAULT 0,
+  blocked_domains_json TEXT NOT NULL DEFAULT '[]',
+  built_in INTEGER NOT NULL DEFAULT 0,
+  position INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL

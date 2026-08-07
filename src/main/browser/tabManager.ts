@@ -41,6 +41,13 @@ export class TabManager {
   private tabLayout: 'horizontal' | 'vertical' = 'horizontal'
   private sleepAfterMinutes: number | null = 30
   private sleepChecker: ReturnType<typeof setInterval> | null = null
+  /** Injected by main/ipc/handlers.ts once modes are wired up — kept as a
+   * plain callback rather than importing the modes module directly so
+   * TabManager doesn't need to know modes exist. Returns the matched
+   * blocked domain + the mode that blocked it, or null if the URL is
+   * allowed. */
+  private navigationBlockChecker: (url: string) => { domain: string; modeId: string } | null =
+    () => null
 
   constructor(win: BrowserWindow) {
     this.win = win
@@ -49,6 +56,21 @@ export class TabManager {
     this.activeWorkspaceId = id
     this.win.on('resize', () => this.updateActiveBounds())
     this.sleepChecker = setInterval(() => this.checkIdleSleep(), DEFAULT_SLEEP_CHECK_INTERVAL_MS)
+  }
+
+  setNavigationBlockChecker(fn: (url: string) => { domain: string; modeId: string } | null): void {
+    this.navigationBlockChecker = fn
+  }
+
+  /** `will-navigate` doesn't fire for loadURL() calls we make ourselves (URL
+   * bar entry, tab creation) — only for renderer/page-initiated navigation —
+   * so this must be applied at every loadURL call site that can originate
+   * from user input, not just the will-navigate listener. */
+  private applyBlockCheck(url: string): string {
+    const blocked = this.navigationBlockChecker(url)
+    if (!blocked) return url
+    const params = new URLSearchParams({ domain: blocked.domain, url, modeId: blocked.modeId })
+    return `kairo://blocked?${params.toString()}`
   }
 
   dispose(): void {
@@ -220,7 +242,16 @@ export class TabManager {
       return { action: 'deny' }
     })
     wc.on('will-navigate', (event, url) => {
-      if (!isNavigationAllowed(url)) event.preventDefault()
+      if (!isNavigationAllowed(url)) {
+        event.preventDefault()
+        return
+      }
+      const blocked = this.navigationBlockChecker(url)
+      if (blocked) {
+        event.preventDefault()
+        const params = new URLSearchParams({ domain: blocked.domain, url, modeId: blocked.modeId })
+        void wc.loadURL(`kairo://blocked?${params.toString()}`)
+      }
     })
     wc.on('context-menu', (_event, params) => this.showPageContextMenu(tab.id, params))
 
@@ -254,7 +285,7 @@ export class TabManager {
   create(options: CreateTabOptions = {}): string {
     const workspaceId = options.workspaceId ?? this.activeWorkspaceId
     const id = randomUUID()
-    const url = resolveOmniboxInput(options.url ?? 'kairo://home')
+    const url = this.applyBlockCheck(resolveOmniboxInput(options.url ?? 'kairo://home'))
 
     const tab: Tab = {
       id,
@@ -488,7 +519,7 @@ export class TabManager {
   navigate(id: string, input: string): void {
     const tab = this.tabs.find((t) => t.id === id)
     if (!tab?.view) return
-    void tab.view.webContents.loadURL(resolveOmniboxInput(input))
+    void tab.view.webContents.loadURL(this.applyBlockCheck(resolveOmniboxInput(input)))
   }
 
   goBack(id: string): void {

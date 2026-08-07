@@ -3,7 +3,47 @@
 All notable changes to Kairo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semantic.
 
-## [0.5.0] — Workspaces — Unreleased
+## [0.6.0] — Modes — Unreleased
+
+### Added
+- Modes: Build/Focus/Markets/Anime/Drama/Gaming/Chill presets (plus
+  user-created Custom modes), each a thin layer over Phase 5's Workspaces —
+  a mode is bound to exactly one workspace, created lazily on first
+  activation (picking a preset you never open doesn't spawn a workspace
+  nobody asked for). Activating a mode switches to its workspace (full tab
+  memory for free from the existing sleep/wake machinery) and applies its
+  accent color. "Active mode" is never stored as separate state — it's
+  derived by matching a mode's workspace against the current workspace, so
+  it can't desync from reality.
+- Mode editing: rename, icon (8-option picker), accent, pinned sidebar
+  links (mode-specific — the sidebar's "Pinned" section shows the active
+  mode's links, falling back to the generic launcher list when none are
+  set or no mode is active), and per-mode distraction blocking.
+- Distraction blocking, off by default even for the built-in Focus preset:
+  a per-mode domain blocklist. Blocked navigation redirects to a real
+  `kairo://blocked` page — no fake "coming soon" placeholder — with a
+  single honest "Disable blocking & continue" action (no separate one-time
+  bypass; disabling is the only way through, by design, matching the
+  product requirement that this be as easy to turn off as to turn on).
+  Enforced both on renderer-initiated navigation (`will-navigate`) and on
+  main-process-initiated `loadURL` calls (URL bar entry, tab creation) —
+  `will-navigate` alone would have missed the primary case, since Electron
+  doesn't fire it for navigations we start ourselves.
+- New Tab page shows the active mode as a small accent-colored badge.
+- Verified via CDP against a live instance: all 7 presets seed correctly
+  with lazy `workspaceId: null`; activating Build mode correctly creates
+  its workspace, switches to it, and applies its accent; enabling blocking
+  on Focus and navigating to a blocked domain correctly redirects to
+  `kairo://blocked`; clicking "Disable blocking & continue" correctly
+  disables the mode's blocking and completes the original navigation.
+
+### Improved
+- N/A
+
+### Fixed
+- N/A
+
+## [0.5.0] — Workspaces — 2026-08-07
 
 ### Added
 - Workspaces: named, independent tab containers (Arc-style spaces). Create,

@@ -33,6 +33,20 @@
   font-variant-numeric: tabular-nums;
 }
 
+.kairo-newtab__mode {
+  --mode-accent: var(--kairo-accent);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  padding: 3px var(--kairo-space-2);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mode-accent) 16%, transparent);
+  color: var(--mode-accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
 .kairo-newtab__center {
   flex: 1;
   display: flex;

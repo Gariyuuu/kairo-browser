@@ -72,6 +72,24 @@ live running instance was driven over CDP to confirm workspace switch/
 sleep/wake, manual pin/sleep, split open/close, and a full graceful-close→
 relaunch persistence round-trip all work against real state.
 
+## Phase 6 — Modes (0.6.0) — DONE, verified via CDP
+
+See PROJECT_STATE.md and SESSION_LOG.md's "Session 7" for full detail.
+Build/Focus/Markets/Anime/Drama/Gaming/Chill presets plus user-created
+Custom modes, each bound to exactly one workspace (created lazily on first
+activation, not eagerly for all 7 presets). Activating a mode switches
+workspace and applies its accent; "active mode" is derived, never stored
+separately. Mode editing (rename/icon/accent/pinned links/distraction
+blocking) via `ModeEditPopover`. Distraction blocking is off by default
+even for Focus, enforced at all three navigation call sites (not just
+`will-navigate`, which doesn't fire for our own `loadURL()` calls),
+redirects to a real `kairo://blocked` page with a single honest disable-
+and-continue action. Verified beyond typecheck/build: preset seeding,
+lazy workspace binding on activation, accent application, and the full
+block → blocked-page → click-disable → continue round-trip all confirmed
+against real state via CDP, including actually clicking the DOM button
+rather than calling the underlying IPC method directly.
+
 ## Phases 0.6.0 and beyond
 
 Not started — no code exists for Modes, Prism, Shields, Pulse, Ask, Polish,

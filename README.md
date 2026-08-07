@@ -11,7 +11,7 @@ the way it is.
 
 ## Status
 
-Phases 1-5 (Genesis/Facet/Home/Orbit/Workspaces) are committed and working —
+Phases 1-6 (Genesis/Facet/Home/Orbit/Workspaces/Modes) are committed and working —
 see PROJECT_STATE.md for the exact current state before assuming anything
 about what's "done." Never packaged or distributed — see
 DEPLOYMENT.md.

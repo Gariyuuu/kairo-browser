@@ -4,13 +4,19 @@ import { SIDEBAR_WIDTH_COLLAPSED, SIDEBAR_WIDTH_EXPANDED } from '@shared/constan
 import type { CreateTabOptions } from '@shared/types/tabs'
 import type { KairoSettings } from '@shared/types/storage'
 import type { ProjectInfo, ProjectOverride } from '@shared/types/projects'
+import type { ModeUpdatePatch } from '@shared/types/modes'
 import type { KairoWindow } from '@main/browser/windowManager'
 import { installApplicationMenu } from '@main/browser/menu'
-import { broadcastSettings, broadcastProjectsChanged } from '@main/browser/broadcast'
+import {
+  broadcastSettings,
+  broadcastProjectsChanged,
+  broadcastModesChanged
+} from '@main/browser/broadcast'
 import * as history from '@main/storage/history'
 import * as bookmarks from '@main/storage/bookmarks'
 import * as downloads from '@main/storage/downloads'
 import * as settings from '@main/storage/settings'
+import * as modesStore from '@main/storage/modes'
 import { openDownload, showDownloadInFolder } from '@main/downloads/downloadManager'
 import * as projectsService from '@main/projects/service'
 import * as projectActions from '@main/projects/actions'
@@ -69,6 +75,67 @@ export function registerIpcHandlers(kairoWindow: KairoWindow): void {
   ipcMain.handle(IpcChannel.WorkspacesSwitch, (_e, id: string) => {
     tabs.switchWorkspace(id)
     refreshMenu()
+  })
+
+  // Modes — a thin layer over Workspaces: each mode is bound to one
+  // workspace (created lazily on first activation, not at seed time) so
+  // per-mode tab memory comes for free from the existing workspace sleep/
+  // wake machinery. "Active mode" is deliberately not tracked as separate
+  // state — it's derived by matching a mode's workspaceId against
+  // tabs.getActiveWorkspaceId(), so it can never desync from reality.
+  modesStore.seedBuiltInModesIfEmpty()
+
+  function checkNavigationBlock(url: string): { domain: string; modeId: string } | null {
+    const activeWorkspaceId = tabs.getActiveWorkspaceId()
+    const mode = modesStore
+      .getAllModes()
+      .find((m) => m.workspaceId === activeWorkspaceId && m.distractionBlockingEnabled)
+    if (!mode) return null
+    let hostname: string
+    try {
+      hostname = new URL(url).hostname
+    } catch {
+      return null
+    }
+    const matched = mode.blockedDomains.find(
+      (d) => hostname === d || hostname.endsWith(`.${d}`)
+    )
+    return matched ? { domain: matched, modeId: mode.id } : null
+  }
+  tabs.setNavigationBlockChecker(checkNavigationBlock)
+
+  ipcMain.handle(IpcChannel.ModesGetAll, () => modesStore.getAllModes())
+  ipcMain.handle(IpcChannel.ModesCreate, (_e, name: string) => {
+    const mode = modesStore.createMode(name)
+    broadcastModesChanged(kairoWindow)
+    return mode
+  })
+  ipcMain.handle(IpcChannel.ModesUpdate, (_e, id: string, patch: ModeUpdatePatch) => {
+    const mode = modesStore.updateMode(id, patch)
+    broadcastModesChanged(kairoWindow)
+    return mode
+  })
+  ipcMain.handle(IpcChannel.ModesDelete, (_e, id: string) => {
+    modesStore.deleteMode(id)
+    broadcastModesChanged(kairoWindow)
+  })
+  ipcMain.handle(IpcChannel.ModesActivate, (_e, id: string) => {
+    const mode = modesStore.getMode(id)
+    if (!mode) return null
+
+    let workspaceId = mode.workspaceId
+    if (!workspaceId) {
+      workspaceId = tabs.createWorkspace(mode.name).id
+      modesStore.updateMode(id, { workspaceId })
+    }
+    tabs.switchWorkspace(workspaceId)
+    refreshMenu()
+
+    settings.setSetting('accent', mode.accent)
+    broadcastSettings(kairoWindow, settings.getSettings())
+    broadcastModesChanged(kairoWindow)
+
+    return modesStore.getMode(id)
   })
 
   // Window chrome

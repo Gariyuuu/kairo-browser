@@ -142,3 +142,59 @@ from the next-session prompt), CHANGELOG.md (`[0.5.0] — Workspaces` entry),
 **End-of-session git state:** Phase 5 source + doc updates committed as one
 commit following the `e11b78c` documentation commit. No remote exists;
 nothing was pushed.
+
+## 2026-08-07 — Session 7 (directly observed)
+
+**Purpose:** Phase 6 ("Modes") from ROADMAP.md.
+
+**Design decision made before writing code:** rather than building Modes as
+a parallel system to Phase 5's Workspaces (separate tab memory, separate
+persistence), scoped it as a thin layer on top — each mode binds to exactly
+one workspace, created lazily on first activation rather than eagerly for
+all 7 built-in presets (which would have spawned 7 workspaces on first run
+before the user touched anything). "Active mode" is derived by matching a
+mode's `workspaceId` against the current workspace rather than tracked as
+separate state, specifically to avoid a whole class of desync bugs.
+
+**What was built:** `shared/types/modes.ts` (`ModeInfo`, 7 built-in
+presets with real, non-fabricated pinned links — Anime/Drama/Gaming/Markets
+point at Project Orbit rather than inventing links to unbuilt AniBrief-
+style integrations), `main/storage/modes.ts` (SQLite CRUD + one-time seed),
+mode activation orchestration in `main/ipc/handlers.ts` (switch workspace +
+apply accent + broadcast), distraction blocking (`TabManager
+.setNavigationBlockChecker()`, injected callback so `TabManager` doesn't
+import the modes module), `kairo://blocked` page, and renderer UI
+(`ModeSwitcher.tsx`, `ModeEditPopover.tsx`, mode-aware sidebar pinned
+links, New Tab mode badge).
+
+**Bug caught by re-reading Electron's own event semantics before shipping,
+not after:** `will-navigate` does not fire for `webContents.loadURL()`
+calls initiated by our own main-process code — only for renderer/page-
+initiated navigation. A distraction-blocking implementation that only
+checked `will-navigate` would have silently failed to block the two most
+common paths (typing a blocked URL into the address bar, opening a new tab
+to one) while appearing to work in casual testing (clicking a link on an
+already-loaded blocked-adjacent page). Applied the same block check at all
+three loadURL-adjacent call sites (`will-navigate`, `TabManager.create()`,
+`TabManager.navigate()`) before considering this done.
+
+**Verification beyond typecheck/build:** launched the built app and drove
+it over CDP. Confirmed: all 7 presets seed with `workspaceId: null`;
+activating Build mode creates its workspace, switches to it, applies its
+accent, and persists the new `workspaceId` back onto the mode record;
+enabling blocking on Focus for a real domain and navigating there via
+`tabs.navigate` correctly redirects to `kairo://blocked` with the right
+query params; the page resolves and displays the real mode name; clicking
+the actual "Disable blocking & continue" button in the page's DOM (not
+just calling the IPC method directly) correctly both disables the mode's
+blocking and completes the original navigation. Screenshot confirmed the
+ModeSwitcher renders all 7 icons with the active mode highlighted in its
+own accent color, and the sidebar's "Pinned" label correctly changes to
+reflect the active mode's name.
+
+**Documentation updated to match:** PROJECT_STATE.md rewritten for Phase 6,
+TASKS.md (Phase 6 moved to "Completed"), CHANGELOG.md (`[0.6.0] — Modes`
+entry), `package.json` version bumped to `0.6.0`.
+
+**End-of-session git state:** Phase 6 source + doc updates committed as one
+commit. No remote exists; nothing was pushed.

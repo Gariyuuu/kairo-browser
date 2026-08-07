@@ -34,12 +34,12 @@ pitch, ARCHITECTURE.md for the real design, CLAUDE.md for hard rules.
 
 ## What's committed vs. not
 
-Phases 1-5 (`c70c949` Genesis, `dd37769` Facet, `f9adf2b` Home, `0220f63`
-Orbit, plus a documentation commit `e11b78c`, then the Workspaces commit) are
-done, verified, and committed. See PROJECT_STATE.md for exactly what Phase 5
-verification covered. **No git remote is configured and none should be
-created without the repo owner's explicit say-so** — this has never been
-pushed anywhere.
+Phases 1-6 (`c70c949` Genesis, `dd37769` Facet, `f9adf2b` Home, `0220f63`
+Orbit, plus a documentation commit `e11b78c`, then Workspaces, then Modes)
+are done, verified, and committed. See PROJECT_STATE.md for exactly what
+each phase's verification covered. **No git remote is configured and none
+should be created without the repo owner's explicit say-so** — this has
+never been pushed anywhere.
 
 ## What NOT to do without explicit confirmation
 

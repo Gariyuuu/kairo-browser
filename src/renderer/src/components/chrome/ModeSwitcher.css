@@ -1,0 +1,65 @@
+.kairo-modes {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: var(--kairo-space-2) 0;
+}
+
+.kairo-modes__item-wrap {
+  position: relative;
+}
+
+.kairo-modes__item {
+  --mode-accent: var(--kairo-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--kairo-radius-sm);
+  color: var(--kairo-text-faint);
+  transition:
+    background var(--kairo-duration-fast) var(--kairo-ease),
+    color var(--kairo-duration-fast) var(--kairo-ease);
+}
+
+.kairo-modes__item:hover {
+  background: var(--kairo-surface-raised);
+  color: var(--kairo-text);
+}
+
+.kairo-modes__item--active {
+  background: color-mix(in srgb, var(--mode-accent) 18%, transparent);
+  color: var(--mode-accent);
+}
+
+.kairo-modes__item--add {
+  color: var(--kairo-text-faint);
+  border: 1px dashed var(--kairo-border-strong);
+}
+
+.kairo-modes__edit {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  background: var(--kairo-surface);
+  border: 1px solid var(--kairo-border);
+  color: var(--kairo-text-faint);
+  opacity: 0;
+  transition: opacity var(--kairo-duration-fast) var(--kairo-ease);
+}
+
+.kairo-modes__item-wrap:hover .kairo-modes__edit {
+  opacity: 1;
+}
+
+.kairo-modes__edit:hover {
+  color: var(--kairo-text);
+}

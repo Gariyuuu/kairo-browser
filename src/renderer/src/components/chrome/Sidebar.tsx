@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react'
 import { Home, Orbit } from 'lucide-react'
 import { QUICK_LINKS } from '@renderer/home/quickLinks'
 import { useTabsStore } from '@renderer/app/useTabsStore'
+import { useWorkspacesStore } from '@renderer/app/useWorkspacesStore'
+import { useActiveMode } from '@renderer/app/useModesStore'
 import { AppearancePopover } from './AppearancePopover'
 import { WorkspacePills } from './WorkspacePills'
 import { VerticalTabList } from './VerticalTabList'
+import { ModeSwitcher } from './ModeSwitcher'
 import './Sidebar.css'
 
 /**
@@ -23,6 +26,9 @@ export function Sidebar({
   const activeTab = useTabsStore((s) => s.activeTab)
   const navigate = useTabsStore((s) => s.navigate)
   const createTab = useTabsStore((s) => s.createTab)
+  const initWorkspaces = useWorkspacesStore((s) => s.init)
+  const activeWorkspaceId = useWorkspacesStore((s) => s.activeWorkspaceId)
+  const activeMode = useActiveMode(activeWorkspaceId)
   const [collapsed, setCollapsed] = useState(false)
 
   useEffect(() => {
@@ -30,12 +36,20 @@ export function Sidebar({
     return window.kairo?.settings.onChanged((s) => setCollapsed(s.sidebarCollapsed))
   }, [])
 
+  useEffect(() => {
+    void initWorkspaces()
+  }, [initWorkspaces])
+
   function open(url: string): void {
     if (activeTab) navigate(activeTab.id, url)
     else createTab(url)
   }
 
   if (collapsed) return null
+
+  // A mode with no pinned links configured falls back to the generic
+  // launcher list rather than showing an empty "Pinned" section.
+  const pinnedLinks = activeMode && activeMode.pinnedLinks.length > 0 ? activeMode.pinnedLinks : QUICK_LINKS
 
   return (
     <div className="kairo-sidebar">
@@ -57,9 +71,9 @@ export function Sidebar({
         </button>
       </nav>
 
-      <p className="kairo-sidebar__label">Pinned</p>
+      <p className="kairo-sidebar__label">{activeMode ? `${activeMode.name} Pinned` : 'Pinned'}</p>
       <nav className="kairo-sidebar__section">
-        {QUICK_LINKS.map((link) => (
+        {pinnedLinks.map((link) => (
           <button key={link.url} className="kairo-sidebar__item" onClick={() => open(link.url)}>
             <span className="kairo-sidebar__dot" />
             <span>{link.label}</span>
@@ -68,6 +82,10 @@ export function Sidebar({
       </nav>
 
       <div className="kairo-sidebar__footer">
+        <p className="kairo-sidebar__label" style={{ margin: '0 0 4px 2px' }}>
+          Modes
+        </p>
+        <ModeSwitcher />
         <AppearancePopover collapsed={false} />
       </div>
     </div>
