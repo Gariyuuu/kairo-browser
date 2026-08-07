@@ -7,6 +7,7 @@ import type {
   HistoryEntry,
   KairoSettings
 } from '@shared/types/storage'
+import type { CommitEntry, ProjectInfo, ProjectOverride } from '@shared/types/projects'
 
 /**
  * Full window.kairo surface. Only ever exposed to trusted origins: the chrome
@@ -93,6 +94,50 @@ export function buildKairoApi() {
         const listener = (): void => callback()
         ipcRenderer.on(IpcChannel.ShortcutFocusUrlBar, listener)
         return () => ipcRenderer.removeListener(IpcChannel.ShortcutFocusUrlBar, listener)
+      }
+    },
+    projects: {
+      getAll: (): Promise<ProjectInfo[]> => ipcRenderer.invoke(IpcChannel.ProjectsGetAll),
+      rescan: (): Promise<ProjectInfo[]> => ipcRenderer.invoke(IpcChannel.ProjectsRescan),
+      openFolder: (path: string): Promise<void> =>
+        ipcRenderer.invoke(IpcChannel.ProjectsOpenFolder, path),
+      openInVSCode: (path: string): Promise<void> =>
+        ipcRenderer.invoke(IpcChannel.ProjectsOpenVSCode, path),
+      openTerminal: (path: string): Promise<void> =>
+        ipcRenderer.invoke(IpcChannel.ProjectsOpenTerminal, path),
+      launchClaudeCode: (path: string): Promise<void> =>
+        ipcRenderer.invoke(IpcChannel.ProjectsLaunchClaudeCode, path),
+      copyPath: (path: string): Promise<void> =>
+        ipcRenderer.invoke(IpcChannel.ProjectsCopyPath, path),
+      copyContext: (project: ProjectInfo): Promise<void> =>
+        ipcRenderer.invoke(IpcChannel.ProjectsCopyContext, project),
+      openGithub: (remoteUrl: string | null): Promise<void> =>
+        ipcRenderer.invoke(IpcChannel.ProjectsOpenGithub, remoteUrl),
+      openDeployment: (url: string | null): Promise<void> =>
+        ipcRenderer.invoke(IpcChannel.ProjectsOpenDeployment, url),
+      openLocalhost: (port: number | null): Promise<void> =>
+        ipcRenderer.invoke(IpcChannel.ProjectsOpenLocalhost, port),
+      getReadme: (path: string): Promise<string | null> =>
+        ipcRenderer.invoke(IpcChannel.ProjectsGetReadme, path),
+      getActivity: (path: string): Promise<CommitEntry[]> =>
+        ipcRenderer.invoke(IpcChannel.ProjectsGetActivity, path),
+      startDevServer: (
+        path: string,
+        packageManager: ProjectInfo['packageManager'],
+        scripts: Record<string, string>,
+        script?: string
+      ): Promise<boolean> =>
+        ipcRenderer.invoke(IpcChannel.ProjectsStartDevServer, path, packageManager, scripts, script),
+      stopDevServer: (path: string): Promise<void> =>
+        ipcRenderer.invoke(IpcChannel.ProjectsStopDevServer, path),
+      getDevServerLog: (path: string): Promise<string[]> =>
+        ipcRenderer.invoke(IpcChannel.ProjectsGetDevServerLog, path),
+      setOverride: (path: string, patch: Partial<ProjectOverride>): Promise<ProjectInfo | null> =>
+        ipcRenderer.invoke(IpcChannel.ProjectsSetOverride, path, patch),
+      onChanged: (callback: () => void): (() => void) => {
+        const listener = (): void => callback()
+        ipcRenderer.on(IpcChannel.ProjectsChanged, listener)
+        return () => ipcRenderer.removeListener(IpcChannel.ProjectsChanged, listener)
       }
     }
   }

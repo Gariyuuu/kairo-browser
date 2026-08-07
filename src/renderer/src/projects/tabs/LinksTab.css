@@ -1,0 +1,19 @@
+.kairo-links__deploy-row {
+  display: flex;
+  gap: 6px;
+}
+
+.kairo-links__deploy-input {
+  flex: 1;
+  padding: 7px var(--kairo-space-3);
+  background: var(--kairo-bg);
+  border: 1px solid var(--kairo-border);
+  border-radius: var(--kairo-radius-md);
+  color: var(--kairo-text);
+  font-size: 12.5px;
+  outline: none;
+}
+
+.kairo-links__deploy-input:focus {
+  border-color: var(--kairo-accent);
+}

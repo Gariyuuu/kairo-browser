@@ -18,3 +18,11 @@ export function broadcastSettings(kw: KairoWindow, settings: KairoSettings): voi
     if (!wc.isDestroyed()) wc.send(IpcChannel.SettingsChanged, settings)
   }
 }
+
+/** Signal-only (no payload) — listeners re-fetch via projects:get-all. */
+export function broadcastProjectsChanged(kw: KairoWindow): void {
+  if (!kw.win.isDestroyed()) kw.win.webContents.send(IpcChannel.ProjectsChanged)
+  for (const wc of kw.tabs.allWebContents()) {
+    if (!wc.isDestroyed()) wc.send(IpcChannel.ProjectsChanged)
+  }
+}

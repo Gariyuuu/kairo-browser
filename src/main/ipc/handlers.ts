@@ -3,13 +3,20 @@ import { IpcChannel } from '@shared/constants/ipc'
 import { SIDEBAR_WIDTH_COLLAPSED, SIDEBAR_WIDTH_EXPANDED } from '@shared/constants/layout'
 import type { CreateTabOptions } from '@shared/types/tabs'
 import type { KairoSettings } from '@shared/types/storage'
+import type { ProjectInfo, ProjectOverride } from '@shared/types/projects'
 import type { KairoWindow } from '@main/browser/windowManager'
-import { broadcastSettings } from '@main/browser/broadcast'
+import { broadcastSettings, broadcastProjectsChanged } from '@main/browser/broadcast'
 import * as history from '@main/storage/history'
 import * as bookmarks from '@main/storage/bookmarks'
 import * as downloads from '@main/storage/downloads'
 import * as settings from '@main/storage/settings'
 import { openDownload, showDownloadInFolder } from '@main/downloads/downloadManager'
+import * as projectsService from '@main/projects/service'
+import * as projectActions from '@main/projects/actions'
+import { getFullReadme } from '@main/projects/discovery'
+import { getRecentCommits } from '@main/projects/git'
+import { startDevServer, stopDevServer, getDevServerLog } from '@main/projects/devServers'
+import { setOverride } from '@main/storage/projectOverrides'
 
 const ALLOWED_EXTERNAL_PROTOCOLS = new Set(['http:', 'https:', 'mailto:'])
 
@@ -91,4 +98,64 @@ export function registerIpcHandlers(kairoWindow: KairoWindow): void {
       void shell.openExternal(url)
     }
   })
+
+  // Projects (Project Orbit) — all read-only against ~/Projects except the
+  // explicit, user-initiated dev-server start/stop. See SECURITY.md.
+  ipcMain.handle(IpcChannel.ProjectsGetAll, () => projectsService.getAllProjects())
+  ipcMain.handle(IpcChannel.ProjectsRescan, () => {
+    const next = projectsService.rescanProjects()
+    broadcastProjectsChanged(kairoWindow)
+    return next
+  })
+  ipcMain.handle(IpcChannel.ProjectsOpenFolder, (_e, path: string) => projectActions.openFolder(path))
+  ipcMain.handle(IpcChannel.ProjectsOpenVSCode, (_e, path: string) => projectActions.openInVSCode(path))
+  ipcMain.handle(IpcChannel.ProjectsOpenTerminal, (_e, path: string) =>
+    projectActions.openTerminal(path)
+  )
+  ipcMain.handle(IpcChannel.ProjectsLaunchClaudeCode, (_e, path: string) =>
+    projectActions.launchClaudeCode(path)
+  )
+  ipcMain.handle(IpcChannel.ProjectsCopyPath, (_e, path: string) => projectActions.copyPath(path))
+  ipcMain.handle(IpcChannel.ProjectsCopyContext, (_e, project: ProjectInfo) =>
+    projectActions.copyProjectContext(project)
+  )
+  ipcMain.handle(IpcChannel.ProjectsOpenGithub, (_e, remoteUrl: string | null) =>
+    projectActions.openGithub(remoteUrl)
+  )
+  ipcMain.handle(IpcChannel.ProjectsOpenDeployment, (_e, url: string | null) =>
+    projectActions.openDeployment(url)
+  )
+  ipcMain.handle(IpcChannel.ProjectsOpenLocalhost, (_e, port: number | null) =>
+    projectActions.openLocalhost(port)
+  )
+  ipcMain.handle(IpcChannel.ProjectsGetReadme, (_e, path: string) => getFullReadme(path))
+  ipcMain.handle(IpcChannel.ProjectsGetActivity, (_e, path: string) => getRecentCommits(path, 10))
+  ipcMain.handle(
+    IpcChannel.ProjectsStartDevServer,
+    (_e, path: string, packageManager: ProjectInfo['packageManager'], scripts: Record<string, string>, script?: string) => {
+      const started = startDevServer(path, packageManager, scripts, script)
+      if (started) {
+        projectsService.refreshOne(path)
+        broadcastProjectsChanged(kairoWindow)
+      }
+      return started
+    }
+  )
+  ipcMain.handle(IpcChannel.ProjectsStopDevServer, (_e, path: string) => {
+    stopDevServer(path)
+    projectsService.refreshOne(path)
+    broadcastProjectsChanged(kairoWindow)
+  })
+  ipcMain.handle(IpcChannel.ProjectsGetDevServerLog, (_e, path: string) => getDevServerLog(path))
+  ipcMain.handle(
+    IpcChannel.ProjectsSetOverride,
+    (_e, path: string, patch: Partial<ProjectOverride>) => {
+      setOverride(path, patch)
+      const updated = projectsService.refreshOne(path)
+      broadcastProjectsChanged(kairoWindow)
+      return updated
+    }
+  )
+
+  projectsService.setProjectsChangeListener(() => broadcastProjectsChanged(kairoWindow))
 }

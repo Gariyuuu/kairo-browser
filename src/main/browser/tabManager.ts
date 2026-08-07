@@ -66,6 +66,9 @@ export class TabManager {
     wc.on('preload-error', (_event, preloadPath, error) => {
       console.error('[kairo] tab preload failed to load', preloadPath, error)
     })
+    wc.on('render-process-gone', (_e, details) => {
+      console.error('[kairo] render-process-gone', id, details)
+    })
 
     wc.setWindowOpenHandler(({ url }) => {
       this.create({ url, activate: true })

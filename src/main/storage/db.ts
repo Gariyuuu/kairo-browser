@@ -51,6 +51,16 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS project_overrides (
+  path TEXT PRIMARY KEY,
+  category TEXT,
+  status TEXT,
+  favorite INTEGER NOT NULL DEFAULT 0,
+  color TEXT,
+  notes TEXT NOT NULL DEFAULT '',
+  deployment_url TEXT
+);
 `
 
 export function getDb(): Database.Database {

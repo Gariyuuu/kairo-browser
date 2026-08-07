@@ -1,0 +1,25 @@
+.kairo-devserver__on {
+  color: #6be0a6;
+}
+
+.kairo-devserver__actions {
+  display: flex;
+  gap: var(--kairo-space-2);
+  margin-bottom: var(--kairo-space-4);
+  flex-wrap: wrap;
+}
+
+.kairo-devserver__log {
+  max-height: 260px;
+  overflow-y: auto;
+  padding: var(--kairo-space-3);
+  background: var(--kairo-bg);
+  border: 1px solid var(--kairo-border);
+  border-radius: var(--kairo-radius-md);
+  font-family: var(--kairo-font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--kairo-text-muted);
+  white-space: pre-wrap;
+  word-break: break-all;
+}

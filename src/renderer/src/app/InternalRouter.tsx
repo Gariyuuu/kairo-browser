@@ -3,12 +3,14 @@ import { HistoryPage } from '@renderer/internal/HistoryPage'
 import { BookmarksPage } from '@renderer/internal/BookmarksPage'
 import { DownloadsPage } from '@renderer/internal/DownloadsPage'
 import { NotFoundPage } from '@renderer/internal/NotFoundPage'
+import { ProjectOrbitPage } from '@renderer/projects/ProjectOrbitPage'
 
 const PAGES: Record<string, () => React.JSX.Element> = {
   home: NewTabPage,
   history: HistoryPage,
   bookmarks: BookmarksPage,
-  downloads: DownloadsPage
+  downloads: DownloadsPage,
+  projects: ProjectOrbitPage
 }
 
 export function InternalRouter(): React.JSX.Element {

@@ -12,6 +12,7 @@ import { registerDownloadHandling } from '@main/downloads/downloadManager'
 import { getSettings } from '@main/storage/settings'
 import { loadSessionTabs, saveSessionTabs } from '@main/storage/sessions'
 import { closeDb } from '@main/storage/db'
+import { stopAllDevServers } from '@main/projects/devServers'
 import { SIDEBAR_WIDTH_COLLAPSED, SIDEBAR_WIDTH_EXPANDED } from '@shared/constants/layout'
 
 registerInternalSchemePrivileges()
@@ -70,7 +71,10 @@ app.whenReady().then(() => {
   })
 })
 
+app.on('before-quit', () => stopAllDevServers())
+
 app.on('window-all-closed', () => {
+  stopAllDevServers()
   closeDb()
   if (process.platform !== 'darwin') app.quit()
 })

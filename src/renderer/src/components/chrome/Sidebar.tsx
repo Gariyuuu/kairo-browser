@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Home } from 'lucide-react'
+import { Home, Orbit } from 'lucide-react'
 import { QUICK_LINKS } from '@renderer/home/quickLinks'
 import { useTabsStore } from '@renderer/app/useTabsStore'
 import { AppearancePopover } from './AppearancePopover'
@@ -37,6 +37,10 @@ export function Sidebar(): React.JSX.Element | null {
         <button className="kairo-sidebar__item" onClick={() => open('kairo://home')}>
           <Home size={15} />
           <span>Home</span>
+        </button>
+        <button className="kairo-sidebar__item" onClick={() => open('kairo://projects')}>
+          <Orbit size={15} />
+          <span>Project Orbit</span>
         </button>
       </nav>
 

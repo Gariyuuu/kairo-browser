@@ -3,7 +3,44 @@
 All notable changes to Kairo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semantic.
 
-## [0.3.0] — Home — Unreleased
+## [0.4.0] — Orbit — Unreleased
+
+### Added
+- Project Orbit (`kairo://projects`): read-only discovery and classification
+  of everything under `~/Projects`. A directory only counts as a project if
+  it has a real manifest signal (`package.json`, `.git`, `requirements.txt`,
+  `pyproject.toml`, or `Cargo.toml`) — no hardcoded folder blacklist.
+- Heuristic classification (AI/Game/Web App/Mobile App/Finance/Entertainment/
+  Dev Tool/Research/Utility/Unknown) from dependencies and naming signals,
+  always overridable per-project (persisted in SQLite).
+- Project cards: category, framework, languages, git branch + modified
+  count, dev-server running badge, last-modified time, README summary,
+  favorite toggle, quick actions (Folder/VS Code/Terminal/Claude Code).
+- Project Command Center: a 7-tab detail drawer — Overview (with status/
+  category override), Git, Dev Server, Notes, Links, Activity (recent
+  commits), Commands (package.json scripts with one-click copy).
+- Real dev server management: start/stop via the project's own
+  pnpm/yarn/npm/bun script, live output tail, and automatic port detection
+  by watching stdout — not fabricated or hardcoded.
+- Claude Code integration: "Launch Claude Code" and "Copy Project Context"
+  (stack/branch/status/README/scripts/recent commits — never `.env` values).
+- Cmd+Shift+P opens Project Orbit; a "Project Orbit" sidebar entry too.
+- All project actions validate the target path actually resolves under
+  `~/Projects` before touching the filesystem or spawning anything — see
+  `projects/actions.ts`.
+- Verified against the real `~/Projects` directory (37 projects, including
+  Kairo itself, correctly discovered and classified) rather than fixture data.
+
+### Improved
+- N/A
+
+### Fixed
+- Suppressed noisy git stderr output (e.g. "No such remote 'origin'") that
+  was leaking into the app's own log for projects without a configured
+  remote — the read-only git helper already handles this case, it just
+  shouldn't be visible.
+
+## [0.3.0] — Home — 2026-08-07
 
 ### Added
 - New Tab dashboard is now a real modular widget system: Recent, Favorites,

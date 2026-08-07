@@ -1,0 +1,21 @@
+.kairo-notes {
+  width: 100%;
+  min-height: 240px;
+  padding: var(--kairo-space-3);
+  background: var(--kairo-bg);
+  border: 1px solid var(--kairo-border);
+  border-radius: var(--kairo-radius-md);
+  color: var(--kairo-text);
+  font-size: 13px;
+  font-family: var(--kairo-font-sans);
+  resize: vertical;
+  outline: none;
+}
+
+.kairo-notes:focus {
+  border-color: var(--kairo-accent);
+}
+
+.kairo-notes::placeholder {
+  color: var(--kairo-text-faint);
+}

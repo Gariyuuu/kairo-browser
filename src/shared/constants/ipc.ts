@@ -51,6 +51,26 @@ export const IpcChannel = {
   // External
   ShellOpenExternal: 'shell:open-external',
 
+  // Projects (Project Orbit)
+  ProjectsGetAll: 'projects:get-all',
+  ProjectsRescan: 'projects:rescan',
+  ProjectsChanged: 'projects:changed',
+  ProjectsOpenFolder: 'projects:open-folder',
+  ProjectsOpenVSCode: 'projects:open-vscode',
+  ProjectsOpenTerminal: 'projects:open-terminal',
+  ProjectsLaunchClaudeCode: 'projects:launch-claude-code',
+  ProjectsCopyPath: 'projects:copy-path',
+  ProjectsCopyContext: 'projects:copy-context',
+  ProjectsOpenGithub: 'projects:open-github',
+  ProjectsOpenDeployment: 'projects:open-deployment',
+  ProjectsOpenLocalhost: 'projects:open-localhost',
+  ProjectsGetReadme: 'projects:get-readme',
+  ProjectsGetActivity: 'projects:get-activity',
+  ProjectsStartDevServer: 'projects:start-dev-server',
+  ProjectsStopDevServer: 'projects:stop-dev-server',
+  ProjectsGetDevServerLog: 'projects:get-dev-server-log',
+  ProjectsSetOverride: 'projects:set-override',
+
   // Shortcuts pushed main -> renderer (accelerators live in the app menu,
   // main process, so they work regardless of which view has focus)
   ShortcutFocusUrlBar: 'shortcut:focus-url-bar'

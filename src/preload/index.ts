@@ -7,6 +7,7 @@ import type {
   HistoryEntry,
   KairoSettings
 } from '@shared/types/storage'
+import type { CommitEntry, ProjectInfo, ProjectOverride } from '@shared/types/projects'
 
 /**
  * Chrome-shell preload. Only ever attached to the top-level browser window,
@@ -102,6 +103,48 @@ function buildKairoApi(): KairoApi {
         const listener = (): void => callback()
         ipcRenderer.on('shortcut:focus-url-bar', listener)
         return () => ipcRenderer.removeListener('shortcut:focus-url-bar', listener)
+      }
+    },
+    projects: {
+      getAll: (): Promise<ProjectInfo[]> => ipcRenderer.invoke('projects:get-all'),
+      rescan: (): Promise<ProjectInfo[]> => ipcRenderer.invoke('projects:rescan'),
+      openFolder: (path: string): Promise<void> => ipcRenderer.invoke('projects:open-folder', path),
+      openInVSCode: (path: string): Promise<void> =>
+        ipcRenderer.invoke('projects:open-vscode', path),
+      openTerminal: (path: string): Promise<void> =>
+        ipcRenderer.invoke('projects:open-terminal', path),
+      launchClaudeCode: (path: string): Promise<void> =>
+        ipcRenderer.invoke('projects:launch-claude-code', path),
+      copyPath: (path: string): Promise<void> => ipcRenderer.invoke('projects:copy-path', path),
+      copyContext: (project: ProjectInfo): Promise<void> =>
+        ipcRenderer.invoke('projects:copy-context', project),
+      openGithub: (remoteUrl: string | null): Promise<void> =>
+        ipcRenderer.invoke('projects:open-github', remoteUrl),
+      openDeployment: (url: string | null): Promise<void> =>
+        ipcRenderer.invoke('projects:open-deployment', url),
+      openLocalhost: (port: number | null): Promise<void> =>
+        ipcRenderer.invoke('projects:open-localhost', port),
+      getReadme: (path: string): Promise<string | null> =>
+        ipcRenderer.invoke('projects:get-readme', path),
+      getActivity: (path: string): Promise<CommitEntry[]> =>
+        ipcRenderer.invoke('projects:get-activity', path),
+      startDevServer: (
+        path: string,
+        packageManager: ProjectInfo['packageManager'],
+        scripts: Record<string, string>,
+        script?: string
+      ): Promise<boolean> =>
+        ipcRenderer.invoke('projects:start-dev-server', path, packageManager, scripts, script),
+      stopDevServer: (path: string): Promise<void> =>
+        ipcRenderer.invoke('projects:stop-dev-server', path),
+      getDevServerLog: (path: string): Promise<string[]> =>
+        ipcRenderer.invoke('projects:get-dev-server-log', path),
+      setOverride: (path: string, patch: Partial<ProjectOverride>): Promise<ProjectInfo | null> =>
+        ipcRenderer.invoke('projects:set-override', path, patch),
+      onChanged: (callback: () => void): (() => void) => {
+        const listener = (): void => callback()
+        ipcRenderer.on('projects:changed', listener)
+        return () => ipcRenderer.removeListener('projects:changed', listener)
       }
     }
   }

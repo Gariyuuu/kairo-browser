@@ -46,6 +46,15 @@ export function installApplicationMenu(win: BrowserWindow, tabs: TabManager): vo
           label: 'Reopen Closed Tab',
           accelerator: 'CmdOrCtrl+Shift+T',
           click: () => tabs.reopenLastClosed()
+        },
+        {
+          label: 'Project Orbit',
+          accelerator: 'CmdOrCtrl+Shift+P',
+          click: () => {
+            const id = activeId()
+            if (id) tabs.navigate(id, 'kairo://projects')
+            else tabs.create({ url: 'kairo://projects', activate: true })
+          }
         }
       ]
     },

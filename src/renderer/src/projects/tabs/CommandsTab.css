@@ -1,0 +1,54 @@
+.kairo-commands {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kairo-commands li {
+  display: flex;
+  align-items: center;
+  gap: var(--kairo-space-2);
+  padding: var(--kairo-space-2);
+  border-radius: var(--kairo-radius-sm);
+}
+
+.kairo-commands li:hover {
+  background: var(--kairo-surface-raised);
+}
+
+.kairo-commands__info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kairo-commands__name {
+  font-family: var(--kairo-font-mono);
+  font-size: 12px;
+  color: var(--kairo-text);
+}
+
+.kairo-commands__raw {
+  font-size: 11px;
+  color: var(--kairo-text-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kairo-commands button {
+  display: flex;
+  color: var(--kairo-text-faint);
+  padding: 4px;
+  border-radius: var(--kairo-radius-sm);
+  flex-shrink: 0;
+}
+
+.kairo-commands button:hover {
+  color: var(--kairo-text);
+  background: var(--kairo-border-strong);
+}
