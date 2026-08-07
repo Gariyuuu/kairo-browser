@@ -1,5 +1,12 @@
 # Kairo — Database
 
+**Update (2026-08-07, later same day):** Phase 5 shipped and is committed.
+Every "uncommitted Phase 5" reference below describes what's now the actual,
+final schema — read those as history of how it got here, not as
+in-progress/pending. See DECISIONS.md for the (still-accurate, now settled)
+call on shipping the `session_tabs` → `workspaces`/`workspace_tabs` change
+with no migration.
+
 ## Engine
 
 `better-sqlite3` (synchronous SQLite driver, rebuilt for Electron's Node ABI

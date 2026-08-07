@@ -11,10 +11,9 @@ the way it is.
 
 ## Status
 
-Phases 1-4 (Genesis/Facet/Home/Orbit) are committed and working. Phase 5
-(Workspaces) is in progress and uncommitted as of the last documentation
-pass — see PROJECT_STATE.md for the exact current state before assuming
-anything about what's "done." Never packaged or distributed — see
+Phases 1-5 (Genesis/Facet/Home/Orbit/Workspaces) are committed and working —
+see PROJECT_STATE.md for the exact current state before assuming anything
+about what's "done." Never packaged or distributed — see
 DEPLOYMENT.md.
 
 ## Requirements

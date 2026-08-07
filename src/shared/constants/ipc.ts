@@ -13,12 +13,29 @@ export const IpcChannel = {
   TabsReload: 'tabs:reload',
   TabsStop: 'tabs:stop',
   TabsGetAll: 'tabs:get-all',
+  TabsGetAllAcrossWorkspaces: 'tabs:get-all-across-workspaces',
   TabsDuplicate: 'tabs:duplicate',
   TabsCloseOthers: 'tabs:close-others',
   TabsReorder: 'tabs:reorder',
+  TabsSetPinned: 'tabs:set-pinned',
+  TabsSleep: 'tabs:sleep',
+  TabsOpenSplit: 'tabs:open-split',
+  TabsCloseSplit: 'tabs:close-split',
+  TabsGetSplitState: 'tabs:get-split-state',
 
   // Tab state pushed main -> renderer
   TabsStateChanged: 'tabs:state-changed',
+  TabsSplitStateChanged: 'tabs:split-state-changed',
+
+  // Workspaces
+  WorkspacesGetAll: 'workspaces:get-all',
+  WorkspacesCreate: 'workspaces:create',
+  WorkspacesRename: 'workspaces:rename',
+  WorkspacesSetColor: 'workspaces:set-color',
+  WorkspacesDelete: 'workspaces:delete',
+  WorkspacesSwitch: 'workspaces:switch',
+  WorkspacesGetActive: 'workspaces:get-active',
+  WorkspacesChanged: 'workspaces:changed',
 
   // Window chrome
   WindowMinimize: 'window:minimize',
@@ -73,7 +90,8 @@ export const IpcChannel = {
 
   // Shortcuts pushed main -> renderer (accelerators live in the app menu,
   // main process, so they work regardless of which view has focus)
-  ShortcutFocusUrlBar: 'shortcut:focus-url-bar'
+  ShortcutFocusUrlBar: 'shortcut:focus-url-bar',
+  ShortcutToggleTabUniverse: 'shortcut:toggle-tab-universe'
 } as const
 
 export type IpcChannelName = (typeof IpcChannel)[keyof typeof IpcChannel]

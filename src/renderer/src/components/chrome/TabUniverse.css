@@ -1,0 +1,123 @@
+.kairo-universe {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 10vh;
+  z-index: 300;
+  animation: kairo-fade-in var(--kairo-duration) var(--kairo-ease);
+}
+
+.kairo-universe__panel {
+  width: 100%;
+  max-width: 720px;
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--kairo-surface-glass);
+  backdrop-filter: blur(24px);
+  border: 1px solid var(--kairo-border-strong);
+  border-radius: var(--kairo-radius-lg);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+  animation: kairo-cc-in var(--kairo-duration) var(--kairo-ease);
+  overflow: hidden;
+}
+
+.kairo-universe__search {
+  display: flex;
+  align-items: center;
+  gap: var(--kairo-space-2);
+  padding: var(--kairo-space-4);
+  border-bottom: 1px solid var(--kairo-border);
+  color: var(--kairo-text-faint);
+  flex-shrink: 0;
+}
+
+.kairo-universe__search input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 14px;
+  color: var(--kairo-text);
+}
+
+.kairo-universe__groups {
+  overflow-y: auto;
+  padding: var(--kairo-space-4);
+}
+
+.kairo-universe__empty {
+  text-align: center;
+  color: var(--kairo-text-faint);
+  font-size: 13px;
+  padding: var(--kairo-space-6) 0;
+}
+
+.kairo-universe__group {
+  margin-bottom: var(--kairo-space-4);
+}
+
+.kairo-universe__group-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  margin: 0 0 var(--kairo-space-2) var(--kairo-space-1);
+}
+
+.kairo-universe__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--kairo-space-2);
+}
+
+.kairo-universe__card {
+  display: flex;
+  align-items: center;
+  gap: var(--kairo-space-2);
+  padding: var(--kairo-space-2) var(--kairo-space-3);
+  background: var(--kairo-surface);
+  border: 1px solid var(--kairo-border);
+  border-radius: var(--kairo-radius-md);
+  font-size: 12px;
+  color: var(--kairo-text-muted);
+  text-align: left;
+  transition:
+    background var(--kairo-duration-fast) var(--kairo-ease),
+    border-color var(--kairo-duration-fast) var(--kairo-ease);
+}
+
+.kairo-universe__card:hover {
+  background: var(--kairo-surface-raised);
+  border-color: var(--kairo-accent);
+  color: var(--kairo-text);
+}
+
+.kairo-universe__card img {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.kairo-universe__favicon-placeholder {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--kairo-border-strong);
+  flex-shrink: 0;
+}
+
+.kairo-universe__sleep {
+  flex-shrink: 0;
+  color: var(--kairo-text-faint);
+}
+
+.kairo-universe__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

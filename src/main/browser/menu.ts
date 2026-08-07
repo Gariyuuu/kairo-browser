@@ -103,9 +103,39 @@ export function installApplicationMenu(win: BrowserWindow, tabs: TabManager): vo
           }
         },
         { type: 'separator' },
+        {
+          label: 'Tab Universe',
+          accelerator: 'CmdOrCtrl+Shift+Space',
+          click: () => win.webContents.send('shortcut:toggle-tab-universe')
+        },
+        { type: 'separator' },
         { role: 'toggleDevTools' },
         { type: 'separator' },
         { role: 'togglefullscreen' }
+      ]
+    },
+    {
+      label: 'Workspace',
+      submenu: [
+        {
+          label: 'New Workspace',
+          click: () => {
+            const ws = tabs.createWorkspace('New Workspace')
+            tabs.switchWorkspace(ws.id)
+            installApplicationMenu(win, tabs)
+          }
+        },
+        { type: 'separator' },
+        ...tabs.getWorkspaces().map((ws, i) => ({
+          label: ws.name,
+          accelerator: i < 9 ? `CmdOrCtrl+${i + 1}` : undefined,
+          type: 'radio' as const,
+          checked: ws.id === tabs.getActiveWorkspaceId(),
+          click: () => {
+            tabs.switchWorkspace(ws.id)
+            installApplicationMenu(win, tabs)
+          }
+        }))
       ]
     },
     {

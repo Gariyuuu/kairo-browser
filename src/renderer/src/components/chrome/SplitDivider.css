@@ -1,0 +1,51 @@
+.kairo-split-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  margin-left: -3px;
+  cursor: col-resize;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kairo-split-divider::after {
+  content: '';
+  width: 1px;
+  height: 100%;
+  background: var(--kairo-border-strong);
+  transition: background var(--kairo-duration-fast) var(--kairo-ease);
+}
+
+.kairo-split-divider:hover::after,
+.kairo-split-divider--dragging::after {
+  background: var(--kairo-accent);
+  width: 2px;
+}
+
+.kairo-split-divider__close {
+  position: absolute;
+  top: var(--kairo-space-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--kairo-surface-raised);
+  border: 1px solid var(--kairo-border-strong);
+  color: var(--kairo-text-muted);
+  opacity: 0;
+  transition: opacity var(--kairo-duration-fast) var(--kairo-ease);
+}
+
+.kairo-split-divider:hover .kairo-split-divider__close {
+  opacity: 1;
+}
+
+.kairo-split-divider__close:hover {
+  color: var(--kairo-text);
+  background: var(--kairo-surface);
+}

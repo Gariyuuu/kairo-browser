@@ -1,0 +1,112 @@
+.kairo-vtablist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kairo-space-3);
+  padding-bottom: var(--kairo-space-2);
+  border-bottom: 1px solid var(--kairo-border);
+  margin-bottom: var(--kairo-space-2);
+}
+
+.kairo-vtablist__group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.kairo-vtab {
+  -webkit-app-region: no-drag;
+  display: flex;
+  align-items: center;
+  gap: var(--kairo-space-2);
+  padding: 6px var(--kairo-space-2);
+  border-radius: var(--kairo-radius-sm);
+  color: var(--kairo-text-muted);
+  font-size: 12px;
+  transition: background var(--kairo-duration-fast) var(--kairo-ease);
+  animation: kairo-tab-in var(--kairo-duration) var(--kairo-ease);
+}
+
+.kairo-vtab:hover {
+  background: var(--kairo-surface-raised);
+}
+
+.kairo-vtab--active {
+  background: var(--kairo-accent-dim);
+  color: var(--kairo-text);
+}
+
+.kairo-vtab--sleeping {
+  opacity: 0.55;
+}
+
+.kairo-vtab--dragging {
+  opacity: 0.4;
+}
+
+.kairo-vtab__favicon {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.kairo-vtab__favicon--placeholder {
+  background: var(--kairo-border-strong);
+}
+
+.kairo-vtab__sleep-icon {
+  flex-shrink: 0;
+  color: var(--kairo-text-faint);
+}
+
+.kairo-vtab__title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kairo-vtab__pin {
+  flex-shrink: 0;
+  color: var(--kairo-text-faint);
+}
+
+.kairo-vtab__audio {
+  display: flex;
+  color: var(--kairo-accent);
+  flex-shrink: 0;
+}
+
+.kairo-vtab__close {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--kairo-text-faint);
+  padding: 2px;
+  border-radius: var(--kairo-radius-sm);
+  opacity: 0;
+}
+
+.kairo-vtab:hover .kairo-vtab__close {
+  opacity: 1;
+}
+
+.kairo-vtab__close:hover {
+  background: var(--kairo-border-strong);
+  color: var(--kairo-text);
+}
+
+.kairo-vtablist__new {
+  display: flex;
+  align-items: center;
+  gap: var(--kairo-space-2);
+  padding: 6px var(--kairo-space-2);
+  border-radius: var(--kairo-radius-sm);
+  color: var(--kairo-text-faint);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.kairo-vtablist__new:hover {
+  background: var(--kairo-surface-raised);
+  color: var(--kairo-text);
+}

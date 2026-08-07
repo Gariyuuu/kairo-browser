@@ -96,3 +96,49 @@ commit, separate from the (still uncommitted, still in-flight) Phase 5 source
 changes. No remote exists; nothing was pushed. See PROJECT_STATE.md for the
 exact final `git status`/`git log` output and HANDOFF.md for the next-session
 prompt.
+
+## 2026-08-07 — Session 6 (directly observed)
+
+**Purpose:** finish Phase 5 ("Workspaces"), picking up exactly where the
+in-flight work described in Session 5 above left off.
+
+**What was done:** fixed `src/preload/tab.ts` to match the expanded
+`KairoApi` surface (the desync Session 5 flagged as the typecheck failure);
+built the missing `TabUniverse.tsx` overlay plus the rest of the renderer
+side — `WorkspacePills.tsx`, `VerticalTabList.tsx`, `SplitDivider.tsx`,
+`useLayoutSync.ts`, `useSplitState.ts`, Appearance popover additions for
+vertical-tabs toggle and sleep-timeout, and wiring all of it into
+`ChromeShell.tsx`/`Sidebar.tsx`/`TabBar.tsx`. Confirmed `pnpm typecheck` and
+`pnpm build` both pass.
+
+**Verification beyond typecheck/build:** launched the actual built app and
+drove it over the Chrome DevTools Protocol (`--remote-debugging-port=9222`)
+against real IPC — not just reading code. Confirmed: workspace create/
+switch/sleep-on-leave/wake-on-return; manual pin/sleep/wake; split view
+open/close with correct `getSplitState()`; and a full graceful-close →
+relaunch persistence round-trip (inspected the SQLite `workspaces`/
+`workspace_tabs` tables directly between the two runs). Screenshots via
+`Page.captureScreenshot` confirmed both horizontal and vertical tab layouts
+render correctly.
+
+**Bug found and fixed during verification** (not before — this is exactly
+why the CDP verification step exists rather than stopping at "it
+typechecks"): the active tab's URL could persist as an empty string,
+reproduced by creating a tab, navigating it, and closing the window
+gracefully within ~1s. Root cause: `webContents.getURL()` can return `''`
+in a narrow window during navigation or window teardown even when
+`isDestroyed()` is still `false`. Fixed in `TabManager.liveUrl()` (fall back
+to `cachedUrl` whenever `getURL()` is empty, not just when destroyed) and by
+updating `cachedUrl` on `did-navigate`/`did-navigate-in-page`, not only
+`did-stop-loading`. Re-verified the exact repro after the fix — persisted
+correctly.
+
+**Documentation updated to match:** PROJECT_STATE.md rewritten (Phase 5 done,
+not mid-flight), TASKS.md (Phase 5 moved to "Completed"), HANDOFF.md (stale
+"don't commit Phase 5" warnings and the `TabUniverse`-missing repro removed
+from the next-session prompt), CHANGELOG.md (`[0.5.0] — Workspaces` entry),
+`package.json` version bumped to `0.5.0`.
+
+**End-of-session git state:** Phase 5 source + doc updates committed as one
+commit following the `e11b78c` documentation commit. No remote exists;
+nothing was pushed.

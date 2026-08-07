@@ -8,6 +8,7 @@ import type {
   KairoSettings
 } from '@shared/types/storage'
 import type { CommitEntry, ProjectInfo, ProjectOverride } from '@shared/types/projects'
+import type { SplitState, WorkspaceInfo } from '@shared/types/workspaces'
 
 /**
  * Tab preload — attached to every WebContentsView a tab can load, including
@@ -34,14 +35,50 @@ function buildKairoApi(): KairoApi {
       reload: (id: string): Promise<void> => ipcRenderer.invoke('tabs:reload', id),
       stop: (id: string): Promise<void> => ipcRenderer.invoke('tabs:stop', id),
       getAll: (): Promise<TabState[]> => ipcRenderer.invoke('tabs:get-all'),
+      getAllAcrossWorkspaces: (): Promise<TabState[]> =>
+        ipcRenderer.invoke('tabs:get-all-across-workspaces'),
       duplicate: (id: string): Promise<string | null> => ipcRenderer.invoke('tabs:duplicate', id),
       closeOthers: (id: string): Promise<void> => ipcRenderer.invoke('tabs:close-others', id),
       reorder: (orderedIds: string[]): Promise<void> =>
         ipcRenderer.invoke('tabs:reorder', orderedIds),
+      setPinned: (id: string, pinned: boolean): Promise<void> =>
+        ipcRenderer.invoke('tabs:set-pinned', id, pinned),
+      sleep: (id: string): Promise<void> => ipcRenderer.invoke('tabs:sleep', id),
+      openSplit: (secondaryTabId: string, ratio?: number): Promise<void> =>
+        ipcRenderer.invoke('tabs:open-split', secondaryTabId, ratio),
+      closeSplit: (): Promise<void> => ipcRenderer.invoke('tabs:close-split'),
+      getSplitState: (): Promise<SplitState | null> => ipcRenderer.invoke('tabs:get-split-state'),
       onStateChanged: (callback: (tabs: TabState[]) => void): (() => void) => {
         const listener = (_e: IpcRendererEvent, tabs: TabState[]): void => callback(tabs)
         ipcRenderer.on('tabs:state-changed', listener)
         return () => ipcRenderer.removeListener('tabs:state-changed', listener)
+      },
+      onSplitStateChanged: (callback: (split: SplitState | null) => void): (() => void) => {
+        const listener = (_e: IpcRendererEvent, split: SplitState | null): void => callback(split)
+        ipcRenderer.on('tabs:split-state-changed', listener)
+        return () => ipcRenderer.removeListener('tabs:split-state-changed', listener)
+      }
+    },
+    workspaces: {
+      getAll: (): Promise<WorkspaceInfo[]> => ipcRenderer.invoke('workspaces:get-all'),
+      getActive: (): Promise<string> => ipcRenderer.invoke('workspaces:get-active'),
+      create: (name: string): Promise<WorkspaceInfo> => ipcRenderer.invoke('workspaces:create', name),
+      rename: (id: string, name: string): Promise<void> =>
+        ipcRenderer.invoke('workspaces:rename', id, name),
+      setColor: (id: string, color: string): Promise<void> =>
+        ipcRenderer.invoke('workspaces:set-color', id, color),
+      delete: (id: string): Promise<void> => ipcRenderer.invoke('workspaces:delete', id),
+      switch: (id: string): Promise<void> => ipcRenderer.invoke('workspaces:switch', id),
+      onChanged: (
+        callback: (workspaces: WorkspaceInfo[], activeId: string) => void
+      ): (() => void) => {
+        const listener = (
+          _e: IpcRendererEvent,
+          workspaces: WorkspaceInfo[],
+          activeId: string
+        ): void => callback(workspaces, activeId)
+        ipcRenderer.on('workspaces:changed', listener)
+        return () => ipcRenderer.removeListener('workspaces:changed', listener)
       }
     },
     window: {
@@ -96,6 +133,11 @@ function buildKairoApi(): KairoApi {
         const listener = (): void => callback()
         ipcRenderer.on('shortcut:focus-url-bar', listener)
         return () => ipcRenderer.removeListener('shortcut:focus-url-bar', listener)
+      },
+      onToggleTabUniverse: (callback: () => void): (() => void) => {
+        const listener = (): void => callback()
+        ipcRenderer.on('shortcut:toggle-tab-universe', listener)
+        return () => ipcRenderer.removeListener('shortcut:toggle-tab-universe', listener)
       }
     },
     projects: {

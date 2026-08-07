@@ -3,7 +3,54 @@
 All notable changes to Kairo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semantic.
 
-## [0.4.0] — Orbit — Unreleased
+## [0.5.0] — Workspaces — Unreleased
+
+### Added
+- Workspaces: named, independent tab containers (Arc-style spaces). Create,
+  rename (double-click a pill), and switch via Cmd+1–9 or the workspace
+  pills (compact dots in the horizontal tab bar, full pills above the
+  vertical tab list). Switching a workspace away sleeps every tab in it;
+  switching back wakes only the one you were last looking at.
+- Tab sleeping, for real: a sleeping tab has no `WebContentsView` at all
+  (fully freed), just cached url/title/favicon. Auto-sleep runs on a
+  60s-interval idle check (configurable timeout — Never/15m/30m/1h/4h in
+  Appearance), always skipping the active tab, pinned tabs, audible tabs,
+  and anything currently visible in a split. Manual "Sleep Tab" also
+  available from any tab's context menu.
+- Tab pinning, with pin state shown in both tab bar and vertical tab list
+  and respected by the idle-sleep checker.
+- Vertical tabs: a real second layout, not a CSS reflow — toggled in
+  Appearance, synced into both the chrome's CSS (`--kairo-toolbar-height`)
+  and main process's actual `WebContentsView` bounds math
+  (`TOOLBAR_HEIGHT_HORIZONTAL`/`_VERTICAL` in `shared/constants/layout.ts`)
+  so the two never drift apart.
+- Split view: right-click any non-active tab → "Split Right" to view it
+  alongside the active tab, with a live draggable divider (persists ratio
+  via `TabManager.openSplit`) and a close-split button. Both sides render as
+  independent, fully-interactive `WebContentsView`s.
+- Tab Universe (Cmd+Shift+Space): a full-screen overlay listing every tab
+  across every workspace, grouped by workspace, with fuzzy-ish text search;
+  picking one switches workspace and wakes/activates it in a single call.
+- Session persistence rebuilt around workspaces: replaces the old flat
+  `session_tabs` table with `workspaces` + `workspace_tabs`, restoring only
+  the previously-active workspace's tabs as awake on launch — everything
+  else restores as sleeping placeholders (real startup-memory savings, not
+  just a claim).
+- Verified end-to-end via CDP against a live instance: workspace create/
+  switch, cross-workspace sleep/wake, manual pin/sleep/wake, and split
+  open/close all confirmed against real IPC round-trips, not just
+  typechecked.
+
+### Improved
+- N/A
+
+### Fixed
+- `TabManager`'s idle-sleep-check interval is now disposed on window close
+  (`TabManager.dispose()`, wired to the `closed` event) — previously defined
+  but never called, which would have leaked a timer per window across
+  close/reopen cycles on macOS.
+
+## [0.4.0] — Orbit — 2026-08-07
 
 ### Added
 - Project Orbit (`kairo://projects`): read-only discovery and classification

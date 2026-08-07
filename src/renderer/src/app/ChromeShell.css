@@ -19,3 +19,14 @@
   display: flex;
   min-height: 0;
 }
+
+/* Empty — the actual tab content renders as a native WebContentsView layered
+   on top by the OS compositor, positioned to match this exact region (see
+   TabManager.contentRegion() in main). This div only exists so SplitDivider
+   has a positioning parent whose width equals that region, not the full
+   body (which would also include the sidebar). */
+.kairo-app__content {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}

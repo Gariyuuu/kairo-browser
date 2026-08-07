@@ -5,6 +5,7 @@ import type { CreateTabOptions } from '@shared/types/tabs'
 import type { KairoSettings } from '@shared/types/storage'
 import type { ProjectInfo, ProjectOverride } from '@shared/types/projects'
 import type { KairoWindow } from '@main/browser/windowManager'
+import { installApplicationMenu } from '@main/browser/menu'
 import { broadcastSettings, broadcastProjectsChanged } from '@main/browser/broadcast'
 import * as history from '@main/storage/history'
 import * as bookmarks from '@main/storage/bookmarks'
@@ -33,9 +34,42 @@ export function registerIpcHandlers(kairoWindow: KairoWindow): void {
   ipcMain.handle(IpcChannel.TabsReload, (_e, id: string) => tabs.reload(id))
   ipcMain.handle(IpcChannel.TabsStop, (_e, id: string) => tabs.stop(id))
   ipcMain.handle(IpcChannel.TabsGetAll, () => tabs.getAll())
+  ipcMain.handle(IpcChannel.TabsGetAllAcrossWorkspaces, () => tabs.getAllAcrossWorkspaces())
   ipcMain.handle(IpcChannel.TabsDuplicate, (_e, id: string) => tabs.duplicate(id))
   ipcMain.handle(IpcChannel.TabsCloseOthers, (_e, id: string) => tabs.closeOthers(id))
   ipcMain.handle(IpcChannel.TabsReorder, (_e, orderedIds: string[]) => tabs.reorder(orderedIds))
+  ipcMain.handle(IpcChannel.TabsSetPinned, (_e, id: string, pinned: boolean) => tabs.setPinned(id, pinned))
+  ipcMain.handle(IpcChannel.TabsSleep, (_e, id: string) => tabs.sleepTab(id))
+  ipcMain.handle(IpcChannel.TabsOpenSplit, (_e, secondaryTabId: string, ratio?: number) =>
+    tabs.openSplit(secondaryTabId, ratio)
+  )
+  ipcMain.handle(IpcChannel.TabsCloseSplit, () => tabs.closeSplit())
+  ipcMain.handle(IpcChannel.TabsGetSplitState, () => tabs.getSplitState())
+
+  // Workspaces
+  const refreshMenu = (): void => installApplicationMenu(win, tabs)
+  ipcMain.handle(IpcChannel.WorkspacesGetAll, () => tabs.getWorkspaces())
+  ipcMain.handle(IpcChannel.WorkspacesGetActive, () => tabs.getActiveWorkspaceId())
+  ipcMain.handle(IpcChannel.WorkspacesCreate, (_e, name: string) => {
+    const ws = tabs.createWorkspace(name)
+    refreshMenu()
+    return ws
+  })
+  ipcMain.handle(IpcChannel.WorkspacesRename, (_e, id: string, name: string) => {
+    tabs.renameWorkspace(id, name)
+    refreshMenu()
+  })
+  ipcMain.handle(IpcChannel.WorkspacesSetColor, (_e, id: string, color: string) =>
+    tabs.setWorkspaceColor(id, color)
+  )
+  ipcMain.handle(IpcChannel.WorkspacesDelete, (_e, id: string) => {
+    tabs.deleteWorkspace(id)
+    refreshMenu()
+  })
+  ipcMain.handle(IpcChannel.WorkspacesSwitch, (_e, id: string) => {
+    tabs.switchWorkspace(id)
+    refreshMenu()
+  })
 
   // Window chrome
   ipcMain.handle(IpcChannel.WindowMinimize, () => win.minimize())
@@ -82,6 +116,8 @@ export function registerIpcHandlers(kairoWindow: KairoWindow): void {
       if (key === 'sidebarCollapsed') {
         tabs.setLeftInset(next.sidebarCollapsed ? SIDEBAR_WIDTH_COLLAPSED : SIDEBAR_WIDTH_EXPANDED)
       }
+      if (key === 'tabLayout') tabs.setTabLayout(next.tabLayout)
+      if (key === 'sleepAfterMinutes') tabs.setSleepAfterMinutes(next.sleepAfterMinutes)
       broadcastSettings(kairoWindow, next)
     }
   )

@@ -1,9 +1,13 @@
 # Kairo — File Map
 
-Annotated guide to key files. Paths relative to repo root. This reflects the
-working tree as of this documentation pass, including the uncommitted Phase
-5 work (marked **[UNCOMMITTED]**) — see PROJECT_STATE.md before trusting
-this if time has passed.
+Annotated guide to key files. Paths relative to repo root.
+
+**Update (2026-08-07, later same day):** every `[UNCOMMITTED]` tag below was
+accurate when written but is now stale — the Phase 5 work they describe was
+finished, verified, and committed (see PROJECT_STATE.md, SESSION_LOG.md's
+"Session 6"). Read `[UNCOMMITTED]` throughout this file as "added in the
+Phase 5 commit," not "not yet committed." The file-by-file descriptions
+themselves are still accurate; only the commit-status framing is outdated.
 
 ## Entry points
 
@@ -21,9 +25,10 @@ this if time has passed.
   `WebContentsView` including arbitrary websites. Same API as `index.ts` but
   gated behind `location.protocol === 'kairo:'`. **This is the file most
   worth reading if you only read one preload/security file** — it's the
-  actual boundary between "trusted Kairo page" and "random website." **NOT
-  yet updated** to match the uncommitted `api.ts`/`index.ts` changes — this
-  is why `pnpm typecheck` currently fails (see PROJECT_STATE.md).
+  actual boundary between "trusted Kairo page" and "random website." Now
+  fully in sync with `api.ts`/`index.ts` (workspaces/pinning/sleep/split
+  methods all present) — an earlier documentation pass caught this file
+  mid-desync mid-edit; it was finished before the Phase 5 commit landed.
 - **`src/preload/api.ts`** — type-only source of truth for `KairoApi`
   (`export type KairoApi = ReturnType<typeof buildKairoApi>`). Never
   imported at runtime by the two files above — only its *type* is. See

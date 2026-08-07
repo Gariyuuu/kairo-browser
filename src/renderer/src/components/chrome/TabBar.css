@@ -64,6 +64,20 @@
   opacity: 0.4;
 }
 
+.kairo-tab--sleeping {
+  opacity: 0.55;
+}
+
+.kairo-tab__sleep-icon {
+  flex-shrink: 0;
+  color: var(--kairo-text-faint);
+}
+
+.kairo-tab__pin {
+  flex-shrink: 0;
+  color: var(--kairo-text-faint);
+}
+
 .kairo-tab--active::before {
   content: '';
   width: 6px;

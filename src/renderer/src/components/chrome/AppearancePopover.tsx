@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Palette } from 'lucide-react'
-import { ACCENT_PRESETS, type KairoSettings } from '@shared/types/storage'
+import { ACCENT_PRESETS, SLEEP_TIMEOUT_OPTIONS, type KairoSettings } from '@shared/types/storage'
 import './AppearancePopover.css'
 
 const THEME_OPTIONS: { value: KairoSettings['theme']; label: string }[] = [
@@ -9,6 +9,12 @@ const THEME_OPTIONS: { value: KairoSettings['theme']; label: string }[] = [
   { value: 'light', label: 'Light' },
   { value: 'system', label: 'System' }
 ]
+
+function sleepLabel(minutes: number | null): string {
+  if (minutes === null) return 'Never'
+  if (minutes < 60) return `${minutes}m`
+  return `${minutes / 60}h`
+}
 
 export function AppearancePopover({ collapsed }: { collapsed: boolean }): React.JSX.Element {
   const [open, setOpen] = useState(false)
@@ -66,6 +72,32 @@ export function AppearancePopover({ collapsed }: { collapsed: boolean }): React.
                 onClick={() => window.kairo?.settings.set('accent', color)}
               >
                 {settings.accent === color && <Check size={12} strokeWidth={3} />}
+              </button>
+            ))}
+          </div>
+
+          <p className="kairo-appearance__label">Tabs</p>
+          <div className="kairo-appearance__themes">
+            {(['horizontal', 'vertical'] as const).map((opt) => (
+              <button
+                key={opt}
+                className={`kairo-appearance__theme${settings.tabLayout === opt ? ' kairo-appearance__theme--active' : ''}`}
+                onClick={() => window.kairo?.settings.set('tabLayout', opt)}
+              >
+                {opt === 'horizontal' ? 'Horizontal' : 'Vertical'}
+              </button>
+            ))}
+          </div>
+
+          <p className="kairo-appearance__label">Sleep inactive tabs after</p>
+          <div className="kairo-appearance__themes">
+            {SLEEP_TIMEOUT_OPTIONS.map((minutes) => (
+              <button
+                key={minutes ?? 'never'}
+                className={`kairo-appearance__theme${settings.sleepAfterMinutes === minutes ? ' kairo-appearance__theme--active' : ''}`}
+                onClick={() => window.kairo?.settings.set('sleepAfterMinutes', minutes)}
+              >
+                {sleepLabel(minutes)}
               </button>
             ))}
           </div>

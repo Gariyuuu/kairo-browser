@@ -8,6 +8,7 @@ import type {
   KairoSettings
 } from '@shared/types/storage'
 import type { CommitEntry, ProjectInfo, ProjectOverride } from '@shared/types/projects'
+import type { SplitState, WorkspaceInfo } from '@shared/types/workspaces'
 
 /**
  * Full window.kairo surface. Only ever exposed to trusted origins: the chrome
@@ -28,16 +29,55 @@ export function buildKairoApi() {
       reload: (id: string): Promise<void> => ipcRenderer.invoke(IpcChannel.TabsReload, id),
       stop: (id: string): Promise<void> => ipcRenderer.invoke(IpcChannel.TabsStop, id),
       getAll: (): Promise<TabState[]> => ipcRenderer.invoke(IpcChannel.TabsGetAll),
+      getAllAcrossWorkspaces: (): Promise<TabState[]> =>
+        ipcRenderer.invoke(IpcChannel.TabsGetAllAcrossWorkspaces),
       duplicate: (id: string): Promise<string | null> =>
         ipcRenderer.invoke(IpcChannel.TabsDuplicate, id),
       closeOthers: (id: string): Promise<void> =>
         ipcRenderer.invoke(IpcChannel.TabsCloseOthers, id),
       reorder: (orderedIds: string[]): Promise<void> =>
         ipcRenderer.invoke(IpcChannel.TabsReorder, orderedIds),
+      setPinned: (id: string, pinned: boolean): Promise<void> =>
+        ipcRenderer.invoke(IpcChannel.TabsSetPinned, id, pinned),
+      sleep: (id: string): Promise<void> => ipcRenderer.invoke(IpcChannel.TabsSleep, id),
+      openSplit: (secondaryTabId: string, ratio?: number): Promise<void> =>
+        ipcRenderer.invoke(IpcChannel.TabsOpenSplit, secondaryTabId, ratio),
+      closeSplit: (): Promise<void> => ipcRenderer.invoke(IpcChannel.TabsCloseSplit),
+      getSplitState: (): Promise<SplitState | null> =>
+        ipcRenderer.invoke(IpcChannel.TabsGetSplitState),
       onStateChanged: (callback: (tabs: TabState[]) => void): (() => void) => {
         const listener = (_e: Electron.IpcRendererEvent, tabs: TabState[]): void => callback(tabs)
         ipcRenderer.on(IpcChannel.TabsStateChanged, listener)
         return () => ipcRenderer.removeListener(IpcChannel.TabsStateChanged, listener)
+      },
+      onSplitStateChanged: (callback: (split: SplitState | null) => void): (() => void) => {
+        const listener = (_e: Electron.IpcRendererEvent, split: SplitState | null): void =>
+          callback(split)
+        ipcRenderer.on(IpcChannel.TabsSplitStateChanged, listener)
+        return () => ipcRenderer.removeListener(IpcChannel.TabsSplitStateChanged, listener)
+      }
+    },
+    workspaces: {
+      getAll: (): Promise<WorkspaceInfo[]> => ipcRenderer.invoke(IpcChannel.WorkspacesGetAll),
+      getActive: (): Promise<string> => ipcRenderer.invoke(IpcChannel.WorkspacesGetActive),
+      create: (name: string): Promise<WorkspaceInfo> =>
+        ipcRenderer.invoke(IpcChannel.WorkspacesCreate, name),
+      rename: (id: string, name: string): Promise<void> =>
+        ipcRenderer.invoke(IpcChannel.WorkspacesRename, id, name),
+      setColor: (id: string, color: string): Promise<void> =>
+        ipcRenderer.invoke(IpcChannel.WorkspacesSetColor, id, color),
+      delete: (id: string): Promise<void> => ipcRenderer.invoke(IpcChannel.WorkspacesDelete, id),
+      switch: (id: string): Promise<void> => ipcRenderer.invoke(IpcChannel.WorkspacesSwitch, id),
+      onChanged: (
+        callback: (workspaces: WorkspaceInfo[], activeId: string) => void
+      ): (() => void) => {
+        const listener = (
+          _e: Electron.IpcRendererEvent,
+          workspaces: WorkspaceInfo[],
+          activeId: string
+        ): void => callback(workspaces, activeId)
+        ipcRenderer.on(IpcChannel.WorkspacesChanged, listener)
+        return () => ipcRenderer.removeListener(IpcChannel.WorkspacesChanged, listener)
       }
     },
     window: {
@@ -94,6 +134,11 @@ export function buildKairoApi() {
         const listener = (): void => callback()
         ipcRenderer.on(IpcChannel.ShortcutFocusUrlBar, listener)
         return () => ipcRenderer.removeListener(IpcChannel.ShortcutFocusUrlBar, listener)
+      },
+      onToggleTabUniverse: (callback: () => void): (() => void) => {
+        const listener = (): void => callback()
+        ipcRenderer.on(IpcChannel.ShortcutToggleTabUniverse, listener)
+        return () => ipcRenderer.removeListener(IpcChannel.ShortcutToggleTabUniverse, listener)
       }
     },
     projects: {

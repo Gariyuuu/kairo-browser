@@ -17,15 +17,17 @@ suite," because no such suite exists.
 
 1. **`pnpm typecheck`** — `tsc --noEmit` against both
    `tsconfig.node.json` (main + preload) and `tsconfig.web.json` (renderer).
-   This is the primary correctness signal in this repo today. Passes at the
-   last commit (`0220f63`); fails against the in-progress uncommitted work
-   as of the last check (see PROJECT_STATE.md).
+   This is the primary correctness signal in this repo today. Passes as of
+   the Phase 5 commit. (It failed transiently mid-session while Phase 5 was
+   in progress — `preload/tab.ts` had fallen out of sync with an expanded
+   `api.ts`/`index.ts` — and that's exactly the kind of gap this check
+   exists to catch; it was fixed before committing.)
 2. **`pnpm build`** (`electron-vite build`) — confirms all three targets
    (main/preload/renderer) bundle successfully. Does **not** type-check
    (esbuild-based transforms don't enforce TS types the way `tsc` does) —
-   confirmed directly: the uncommitted Phase 5 work builds successfully via
-   `pnpm build` even while `pnpm typecheck` fails on it. Don't treat a
-   passing build as equivalent to a passing typecheck.
+   confirmed directly during the same Phase 5 typecheck failure above: the
+   build still succeeded via `pnpm build` while `pnpm typecheck` failed.
+   Don't treat a passing build as equivalent to a passing typecheck.
 3. **Manual verification via `pnpm dev`** — running the actual app and
    clicking through it. This is presumably how Phases 1-4 were verified
    (CHANGELOG.md describes concrete outcomes like "37 projects... correctly

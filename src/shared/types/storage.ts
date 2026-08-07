@@ -30,13 +30,6 @@ export interface DownloadEntry {
   completedAt: number | null
 }
 
-export interface SessionTab {
-  url: string
-  title: string
-  isActive: boolean
-  pinned: boolean
-}
-
 export const HOME_WIDGET_IDS = ['recent', 'favorites', 'downloads'] as const
 export type HomeWidgetId = (typeof HOME_WIDGET_IDS)[number]
 
@@ -49,6 +42,9 @@ export const ACCENT_PRESETS = [
   '#6BE0A6' // mint
 ] as const
 
+/** null = never auto-sleep inactive tabs. */
+export const SLEEP_TIMEOUT_OPTIONS = [null, 15, 30, 60, 240] as const
+
 export interface KairoSettings {
   theme: 'dark' | 'oled' | 'light' | 'system'
   accent: string
@@ -58,6 +54,7 @@ export interface KairoSettings {
   restoreSessionOnLaunch: boolean
   sidebarCollapsed: boolean
   homeWidgets: HomeWidgetId[]
+  sleepAfterMinutes: number | null
 }
 
 export const DEFAULT_SETTINGS: KairoSettings = {
@@ -68,5 +65,6 @@ export const DEFAULT_SETTINGS: KairoSettings = {
   tabLayout: 'horizontal',
   restoreSessionOnLaunch: true,
   sidebarCollapsed: false,
-  homeWidgets: ['recent', 'favorites', 'downloads']
+  homeWidgets: ['recent', 'favorites', 'downloads'],
+  sleepAfterMinutes: 30
 }

@@ -49,12 +49,13 @@ fails at runtime with "module not found", even though it type-checks and
 builds fine. This was confirmed by reading the build config, not just
 trusting the comment.
 
-**Cost being paid right now:** this exact duplication is the reason the
-uncommitted Phase 5 work currently fails `pnpm typecheck` — `api.ts`/
-`index.ts` were updated with a bigger `window.kairo` surface but `tab.ts`
-wasn't, and nothing enforces the two stay in sync except discipline (the
-`KairoApi` type-only import catches it at typecheck time, which is exactly
-what's currently failing). See PROJECT_STATE.md.
+**Cost paid in practice:** this exact duplication is what caused the Phase 5
+work to fail `pnpm typecheck` mid-session — `api.ts`/`index.ts` were updated
+with a bigger `window.kairo` surface before `tab.ts` was, and nothing
+enforces the two stay in sync except discipline. The `KairoApi` type-only
+import caught it immediately at typecheck time (exactly its job), and it was
+fixed before the Phase 5 commit. Confirms the tradeoff is real and worth
+paying attention to on every future preload change, not hypothetical.
 
 ---
 
@@ -91,20 +92,23 @@ compromised renderer sent an arbitrary path, this check is what stops
 
 ---
 
-### 2026-08-07 — `session_tabs` (flat tab list) replaced by `workspaces`/`workspace_tabs`, no migration **(verified — this pass, decision itself is in-flight/uncommitted)**
+### 2026-08-07 — `session_tabs` (flat tab list) replaced by `workspaces`/`workspace_tabs`, no migration **(shipped in the Phase 5 commit)**
 
-**Decision (in progress, not committed):** The Phase 5 work drops the
-`session_tabs` table entirely in favor of a workspace-scoped model. No
-migration reads old `session_tabs` rows into the new tables.
+**Decision:** Phase 5 drops the `session_tabs` table entirely in favor of a
+workspace-scoped model. No migration reads old `session_tabs` rows into the
+new tables.
 
-**Consequence, worth a real decision when this ships:** anyone with existing
-`kairo.db` data in `session_tabs` (i.e. the developer's own local database
-from Phases 1-4 usage) will silently lose their saved session on first
-launch after this change — the old table is neither read nor migrated. This
-is flagged as a real gap in DATABASE.md; whether that's acceptable for a
-single-user personal app (probably yes — restart with default `Home`
-workspace + a Home tab, low cost) is a call for whoever finishes Phase 5,
-not something this documentation pass decided.
+**Consequence, accepted as-is:** anyone with existing `kairo.db` data in
+`session_tabs` (i.e. the developer's own local database from Phases 1-4
+usage) silently loses their saved session on first launch after this
+change — the old table is neither read nor migrated. Verified this is the
+actual behavior (not just the plan) via the CDP restart test in
+PROJECT_STATE.md: a fresh `kairo.db` restores workspaces/tabs correctly;
+this doesn't test the migration-from-old-schema path because there is none.
+Accepted for a single-user personal app not yet in real daily use — restart
+lands on a default `Home` workspace + a Home tab, low cost. Revisit if this
+app ever needs to preserve state across a schema change with real user data
+at stake.
 
 ---
 

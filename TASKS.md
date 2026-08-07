@@ -29,44 +29,21 @@ state; this file is the durable phase-tracking view.
   + context copy (secrets excluded), all filesystem-touching actions
   path-validated against `~/Projects`. Verified against the real
   `~/Projects` folder (37 projects) per CHANGELOG.md, not fixture data.
-
-## In progress (uncommitted — see PROJECT_STATE.md for exact file list)
-
-- **Phase 5 — Workspaces (0.5.0, target per ROADMAP.md) — IN PROGRESS,
-  main-process/preload only, currently typecheck-broken.**
-  - [x] SQLite schema: `workspaces` + `workspace_tabs` tables replacing
-        `session_tabs` (`storage/db.ts`, `storage/workspaces.ts`)
-  - [x] `TabManager` workspace model: multiple workspaces, per-workspace
-        active tab, switching, create/rename/set-color/delete
-  - [x] Tab pinning (`setPinned`)
-  - [x] Tab sleeping: idle-timeout based (`sleepAfterMinutes` setting,
-        `checkIdleSleep`), manual (`sleepTab`), pinned/audible/active tabs
-        exempted
-  - [x] Split view: `openSplit`/`closeSplit`/`getSplitState`, ratio-based
-        bounds split
-  - [x] Vertical tab layout support (`TOOLBAR_HEIGHT_VERTICAL` constant,
-        `setTabLayout`) — main-process bounds math only
-  - [x] IPC channels defined (`shared/constants/ipc.ts`) and handlers wired
-        (`main/ipc/handlers.ts`)
-  - [x] "Workspace" application menu (switch/create, `Cmd+1`-`9`) and "Tab
-        Universe" shortcut (`Cmd+Shift+Space`) registered in `menu.ts`
-  - [x] `preload/api.ts` and `preload/index.ts` updated with the new
-        `window.kairo.workspaces` namespace and expanded `tabs` methods
-  - [ ] **`preload/tab.ts` NOT updated to match** — this is why
-        `pnpm typecheck` currently fails (see PROJECT_STATE.md for the exact
-        error). Needs the same additions made to `index.ts`.
-  - [ ] **Renderer UI was starting to land as this documentation pass
-        ended** — `ChromeShell.tsx`, `Sidebar.tsx`, `TabBar.tsx`/`.css` were
-        modified and new files (`useWorkspacesStore.ts`, `useLayoutSync.ts`,
-        `WorkspacePills.tsx`/`.css`, `VerticalTabList.tsx`/`.css`) appeared,
-        but the build is currently broken: `ChromeShell.tsx` imports a
-        `TabUniverse` component that doesn't exist on disk yet. See
-        PROJECT_STATE.md's "FINAL SNAPSHOT" section for the exact file list
-        — this was still actively in progress when this documentation
-        session ended and almost certainly moved further after.
-  - [ ] "Tab groups" and "Tab Universe" (a picker/overview UI, per
-        ROADMAP.md's Phase 5 description) have no implementation beyond the
-        menu item/shortcut that broadcasts an event nothing listens for yet.
+- **Phase 5 — Workspaces (0.5.0) — DONE.** Multi-workspace `TabManager`
+  (create/rename/switch, `Cmd+1`-`9`), tab pinning, real tab sleeping
+  (workspace-switch triggered + idle-timeout, frees the `WebContentsView`
+  entirely rather than just hiding it), split view with a draggable divider,
+  a real vertical tab layout (main-process bounds math and chrome CSS driven
+  from the same layout setting, not just a visual reflow), and a Tab
+  Universe overlay (`Cmd+Shift+Space`, fuzzy search across all workspaces).
+  Session persistence rebuilt around `workspaces` + `workspace_tabs` SQLite
+  tables (replacing the old flat `session_tabs`), restoring only the
+  previously-active workspace's tabs as awake. Verified via CDP against a
+  live running instance — workspace switch/sleep/wake, manual pin/sleep,
+  split open/close, and a full graceful-close-then-relaunch persistence
+  round-trip all confirmed against real state, not just typechecked. One
+  real bug (active tab's URL could persist empty under a race) found and
+  fixed during that verification — see PROJECT_STATE.md and CHANGELOG.md.
 
 ## Not started (roadmap only, no code exists)
 
@@ -81,10 +58,10 @@ Per ROADMAP.md, in order:
   today's permission model (`security/permissions.ts`) is a blanket
   allow/deny-list, not per-site — Shields is meant to replace it. See
   SECURITY.md.
-- **0.9.0 — Pulse** — Performance: tab sleeping (partially prefigured by the
-  uncommitted Phase 5 work above, but Pulse per ROADMAP.md also covers
-  memory display, heavy-tab detection, battery modes — none of that exists),
-  performance/battery modes.
+- **0.9.0 — Pulse** — Performance: tab sleeping already landed in Phase 5
+  (workspace-switch + idle-timeout based), but Pulse per ROADMAP.md also
+  covers memory display, heavy-tab detection, and battery mode — none of
+  that exists yet.
 - **0.10.0 — Ask** — AI: provider-agnostic adapter, AI sidebar, Ask Page,
   explicit per-use context sharing. No AI provider code exists anywhere in
   this repo yet — confirmed via search.

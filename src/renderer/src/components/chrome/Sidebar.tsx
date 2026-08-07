@@ -3,6 +3,8 @@ import { Home, Orbit } from 'lucide-react'
 import { QUICK_LINKS } from '@renderer/home/quickLinks'
 import { useTabsStore } from '@renderer/app/useTabsStore'
 import { AppearancePopover } from './AppearancePopover'
+import { WorkspacePills } from './WorkspacePills'
+import { VerticalTabList } from './VerticalTabList'
 import './Sidebar.css'
 
 /**
@@ -13,7 +15,11 @@ import './Sidebar.css'
  * lives in the Toolbar instead, since that row is never covered by tab
  * content.
  */
-export function Sidebar(): React.JSX.Element | null {
+export function Sidebar({
+  layout
+}: {
+  layout: 'horizontal' | 'vertical'
+}): React.JSX.Element | null {
   const activeTab = useTabsStore((s) => s.activeTab)
   const navigate = useTabsStore((s) => s.navigate)
   const createTab = useTabsStore((s) => s.createTab)
@@ -33,6 +39,13 @@ export function Sidebar(): React.JSX.Element | null {
 
   return (
     <div className="kairo-sidebar">
+      {layout === 'vertical' && (
+        <>
+          <WorkspacePills />
+          <VerticalTabList />
+        </>
+      )}
+
       <nav className="kairo-sidebar__section">
         <button className="kairo-sidebar__item" onClick={() => open('kairo://home')}>
           <Home size={15} />

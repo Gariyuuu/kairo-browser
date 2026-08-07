@@ -2,55 +2,202 @@ import { BrowserWindow, Menu, WebContentsView, clipboard, shell } from 'electron
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { IpcChannel } from '@shared/constants/ipc'
-import { TOOLBAR_HEIGHT } from '@shared/constants/layout'
+import {
+  SPLIT_GAP,
+  TOOLBAR_HEIGHT_HORIZONTAL,
+  TOOLBAR_HEIGHT_VERTICAL
+} from '@shared/constants/layout'
+import { ACCENT_PRESETS } from '@shared/types/storage'
 import type { CreateTabOptions, TabState } from '@shared/types/tabs'
+import type { SplitState, WorkspaceInfo } from '@shared/types/workspaces'
 import { isNavigationAllowed, resolveOmniboxInput } from './navigation'
 import { recordVisit } from '@main/storage/history'
+import type { RestoredTabRecord } from '@main/storage/workspaces'
 
 interface Tab {
   id: string
-  view: WebContentsView
+  workspaceId: string
+  pinned: boolean
+  activeInWorkspace: boolean
   createdAt: number
+  lastActiveAt: number
+  view: WebContentsView | null
+  cachedUrl: string
+  cachedTitle: string
+  cachedFavicon: string | null
 }
+
+const DEFAULT_SLEEP_CHECK_INTERVAL_MS = 60_000
+const HOME_URLS = new Set(['kairo://home', 'kairo://home/'])
 
 export class TabManager {
   private readonly win: BrowserWindow
-  private readonly tabs: Tab[] = []
-  private activeId: string | null = null
+  private tabs: Tab[] = []
+  private workspaces: WorkspaceInfo[]
+  private activeWorkspaceId: string
+  private split: SplitState | null = null
   private readonly closedStack: string[] = []
   private leftInset = 0
+  private tabLayout: 'horizontal' | 'vertical' = 'horizontal'
+  private sleepAfterMinutes: number | null = 30
+  private sleepChecker: ReturnType<typeof setInterval> | null = null
 
   constructor(win: BrowserWindow) {
     this.win = win
+    const id = randomUUID()
+    this.workspaces = [{ id, name: 'Home', color: ACCENT_PRESETS[0], position: 0 }]
+    this.activeWorkspaceId = id
     this.win.on('resize', () => this.updateActiveBounds())
+    this.sleepChecker = setInterval(() => this.checkIdleSleep(), DEFAULT_SLEEP_CHECK_INTERVAL_MS)
   }
 
-  private get active(): Tab | undefined {
-    return this.tabs.find((t) => t.id === this.activeId)
+  dispose(): void {
+    if (this.sleepChecker) clearInterval(this.sleepChecker)
   }
 
-  private bounds(): Electron.Rectangle {
+  // ---------------------------------------------------------------- layout
+
+  private get topInset(): number {
+    return this.tabLayout === 'vertical' ? TOOLBAR_HEIGHT_VERTICAL : TOOLBAR_HEIGHT_HORIZONTAL
+  }
+
+  private contentRegion(): Electron.Rectangle {
     const [width = 0, height = 0] = this.win.getContentSize()
     return {
       x: this.leftInset,
-      y: TOOLBAR_HEIGHT,
+      y: this.topInset,
       width: Math.max(0, width - this.leftInset),
-      height: Math.max(0, height - TOOLBAR_HEIGHT)
+      height: Math.max(0, height - this.topInset)
+    }
+  }
+
+  private boundsFor(role: 'primary' | 'secondary' | 'full'): Electron.Rectangle {
+    const region = this.contentRegion()
+    if (role === 'full' || !this.split) return region
+    const leftWidth = Math.floor(region.width * this.split.ratio) - SPLIT_GAP / 2
+    if (role === 'primary') {
+      return { x: region.x, y: region.y, width: leftWidth, height: region.height }
+    }
+    const rightX = region.x + leftWidth + SPLIT_GAP
+    return {
+      x: rightX,
+      y: region.y,
+      width: Math.max(0, region.width - leftWidth - SPLIT_GAP),
+      height: region.height
     }
   }
 
   private updateActiveBounds(): void {
-    this.active?.view.setBounds(this.bounds())
+    const primary = this.activeTab()
+    primary?.view?.setBounds(this.boundsFor(this.split ? 'primary' : 'full'))
+    if (this.split) {
+      const secondary = this.tabs.find((t) => t.id === this.split!.secondaryTabId)
+      secondary?.view?.setBounds(this.boundsFor('secondary'))
+    }
   }
 
-  /** Called when the chrome's sidebar width changes, so tab content reflows around it. */
   setLeftInset(px: number): void {
     this.leftInset = Math.max(0, px)
     this.updateActiveBounds()
   }
 
-  create(options: CreateTabOptions = {}): string {
-    const id = randomUUID()
+  setTabLayout(layout: 'horizontal' | 'vertical'): void {
+    this.tabLayout = layout
+    this.updateActiveBounds()
+  }
+
+  setSleepAfterMinutes(minutes: number | null): void {
+    this.sleepAfterMinutes = minutes
+  }
+
+  // ------------------------------------------------------------ workspaces
+
+  private activeTab(): Tab | undefined {
+    return this.tabs.find((t) => t.workspaceId === this.activeWorkspaceId && t.activeInWorkspace)
+  }
+
+  getWorkspaces(): WorkspaceInfo[] {
+    return this.workspaces
+  }
+
+  getActiveWorkspaceId(): string {
+    return this.activeWorkspaceId
+  }
+
+  /** Only valid before any tabs exist — replaces the default "Home" workspace
+   * seeded by the constructor with persisted ones on startup. */
+  hydrateWorkspaces(workspaces: WorkspaceInfo[], activeWorkspaceId: string): void {
+    if (workspaces.length === 0) return
+    this.workspaces = workspaces
+    this.activeWorkspaceId = workspaces.some((w) => w.id === activeWorkspaceId)
+      ? activeWorkspaceId
+      : workspaces[0]!.id
+  }
+
+  createWorkspace(name: string): WorkspaceInfo {
+    const color = ACCENT_PRESETS[this.workspaces.length % ACCENT_PRESETS.length] ?? ACCENT_PRESETS[0]
+    const workspace: WorkspaceInfo = { id: randomUUID(), name, color, position: this.workspaces.length }
+    this.workspaces.push(workspace)
+    this.broadcastWorkspaces()
+    return workspace
+  }
+
+  renameWorkspace(id: string, name: string): void {
+    const ws = this.workspaces.find((w) => w.id === id)
+    if (ws) {
+      ws.name = name
+      this.broadcastWorkspaces()
+    }
+  }
+
+  setWorkspaceColor(id: string, color: string): void {
+    const ws = this.workspaces.find((w) => w.id === id)
+    if (ws) {
+      ws.color = color
+      this.broadcastWorkspaces()
+    }
+  }
+
+  deleteWorkspace(id: string): void {
+    if (this.workspaces.length <= 1) return
+    const wasActive = id === this.activeWorkspaceId
+    this.tabs.filter((t) => t.workspaceId === id).forEach((t) => this.closeInternal(t.id))
+    this.workspaces = this.workspaces.filter((w) => w.id !== id)
+    if (wasActive) {
+      const next = this.workspaces[0]
+      if (next) this.switchWorkspace(next.id)
+    }
+    this.broadcastWorkspaces()
+  }
+
+  switchWorkspace(id: string): void {
+    if (id === this.activeWorkspaceId || !this.workspaces.some((w) => w.id === id)) return
+
+    for (const t of this.tabs.filter((t) => t.workspaceId === this.activeWorkspaceId && t.view)) {
+      this.sleepTabInternal(t)
+    }
+    if (this.split) this.closeSplit()
+
+    this.activeWorkspaceId = id
+
+    const target =
+      this.tabs.find((t) => t.workspaceId === id && t.activeInWorkspace) ??
+      this.tabs.find((t) => t.workspaceId === id)
+
+    if (target) {
+      target.activeInWorkspace = true
+      this.wakeAndAttach(target)
+    } else {
+      this.create({ workspaceId: id, url: 'kairo://home', activate: true })
+    }
+
+    this.broadcastState()
+    this.broadcastWorkspaces()
+  }
+
+  // -------------------------------------------------------------- creation
+
+  private createView(tab: Tab): WebContentsView {
     const view = new WebContentsView({
       webPreferences: {
         preload: join(__dirname, '../preload/tab.cjs'),
@@ -60,47 +207,70 @@ export class TabManager {
         webSecurity: true
       }
     })
-
     const wc = view.webContents
 
     wc.on('preload-error', (_event, preloadPath, error) => {
       console.error('[kairo] tab preload failed to load', preloadPath, error)
     })
     wc.on('render-process-gone', (_e, details) => {
-      console.error('[kairo] render-process-gone', id, details)
+      console.error('[kairo] render-process-gone', tab.id, details)
     })
-
     wc.setWindowOpenHandler(({ url }) => {
-      this.create({ url, activate: true })
+      this.create({ url, workspaceId: tab.workspaceId, activate: true })
       return { action: 'deny' }
     })
-
     wc.on('will-navigate', (event, url) => {
       if (!isNavigationAllowed(url)) event.preventDefault()
     })
+    wc.on('context-menu', (_event, params) => this.showPageContextMenu(tab.id, params))
 
-    wc.on('context-menu', (_event, params) => this.showPageContextMenu(id, params))
-
-    wc.on('page-title-updated', () => this.broadcastState())
+    wc.on('page-title-updated', () => {
+      tab.cachedTitle = wc.getTitle()
+      this.broadcastState()
+    })
     wc.on('page-favicon-updated', (_event, favicons) => {
-      trackFavicon(wc, favicons)
+      tab.cachedFavicon = favicons[0] ?? null
       this.broadcastState()
     })
     wc.on('did-start-loading', () => this.broadcastState())
     wc.on('did-stop-loading', () => {
+      tab.cachedUrl = wc.isDestroyed() ? tab.cachedUrl : wc.getURL()
       this.broadcastState()
-      if (!wc.isDestroyed()) {
-        recordVisit(wc.getURL(), wc.getTitle(), extractFavicon(wc))
-      }
+      if (!wc.isDestroyed()) recordVisit(wc.getURL(), wc.getTitle(), tab.cachedFavicon)
     })
-    wc.on('did-navigate', () => this.broadcastState())
-    wc.on('did-navigate-in-page', () => this.broadcastState())
+    wc.on('did-navigate', (_e, url) => {
+      if (url) tab.cachedUrl = url
+      this.broadcastState()
+    })
+    wc.on('did-navigate-in-page', (_e, url) => {
+      if (url) tab.cachedUrl = url
+      this.broadcastState()
+    })
     wc.on('audio-state-changed', () => this.broadcastState())
 
-    const tab: Tab = { id, view, createdAt: Date.now() }
-    this.tabs.push(tab)
+    return view
+  }
 
-    void wc.loadURL(resolveOmniboxInput(options.url ?? 'kairo://home'))
+  create(options: CreateTabOptions = {}): string {
+    const workspaceId = options.workspaceId ?? this.activeWorkspaceId
+    const id = randomUUID()
+    const url = resolveOmniboxInput(options.url ?? 'kairo://home')
+
+    const tab: Tab = {
+      id,
+      workspaceId,
+      pinned: options.pinned ?? false,
+      activeInWorkspace: false,
+      createdAt: Date.now(),
+      lastActiveAt: Date.now(),
+      view: null,
+      cachedUrl: url,
+      cachedTitle: '',
+      cachedFavicon: null
+    }
+    tab.view = this.createView(tab)
+    this.tabs.push(tab)
+    void tab.view.webContents.loadURL(url)
 
     if (options.activate !== false) {
       this.activate(id)
@@ -113,60 +283,170 @@ export class TabManager {
 
   duplicate(id: string): string | null {
     const tab = this.tabs.find((t) => t.id === id)
-    if (!tab || tab.view.webContents.isDestroyed()) return null
-    return this.create({ url: tab.view.webContents.getURL(), activate: true })
+    if (!tab) return null
+    const url = this.liveUrl(tab)
+    return this.create({ url, workspaceId: tab.workspaceId, activate: true })
   }
 
-  activate(id: string): void {
-    const next = this.tabs.find((t) => t.id === id)
-    if (!next) return
-
-    if (this.active && this.active.id !== id) {
-      this.win.contentView.removeChildView(this.active.view)
+  /** Prefers the live URL, but falls back to the last-known cachedUrl
+   * whenever getURL() comes back empty — e.g. mid-navigation, or during
+   * window teardown when the native view can already be gone even though
+   * the JS wrapper isn't marked destroyed yet. Losing the URL entirely at
+   * exactly the moment we're persisting session state would be a silent
+   * data-loss bug, not a cosmetic one. */
+  private liveUrl(tab: Tab): string {
+    if (tab.view && !tab.view.webContents.isDestroyed()) {
+      const url = tab.view.webContents.getURL()
+      if (url) return url
     }
+    return tab.cachedUrl
+  }
 
-    this.activeId = id
-    this.win.contentView.addChildView(next.view)
-    next.view.setBounds(this.bounds())
+  // ---------------------------------------------------------- sleep / wake
+
+  private wakeAndAttach(tab: Tab): void {
+    if (!tab.view) {
+      tab.view = this.createView(tab)
+      void tab.view.webContents.loadURL(tab.cachedUrl)
+    }
+    this.win.contentView.addChildView(tab.view)
+    tab.view.setBounds(this.boundsFor(this.split?.secondaryTabId === tab.id ? 'secondary' : this.split ? 'primary' : 'full'))
+    tab.lastActiveAt = Date.now()
+  }
+
+  private sleepTabInternal(tab: Tab): void {
+    if (!tab.view) return
+    this.win.contentView.removeChildView(tab.view)
+    if (!tab.view.webContents.isDestroyed()) {
+      tab.cachedUrl = tab.view.webContents.getURL()
+      tab.cachedTitle = tab.view.webContents.getTitle()
+      tab.view.webContents.close()
+    }
+    tab.view = null
+  }
+
+  sleepTab(id: string): void {
+    const tab = this.tabs.find((t) => t.id === id)
+    if (!tab || tab.activeInWorkspace) return
+    this.sleepTabInternal(tab)
     this.broadcastState()
   }
 
-  close(id: string): void {
-    const index = this.tabs.findIndex((t) => t.id === id)
-    if (index === -1) return
-    const [tab] = this.tabs.splice(index, 1)
+  private checkIdleSleep(): void {
+    if (this.sleepAfterMinutes == null) return
+    const thresholdMs = this.sleepAfterMinutes * 60_000
+    const now = Date.now()
+    let changed = false
+    for (const tab of this.tabs) {
+      if (!tab.view || tab.pinned) continue
+      if (tab.workspaceId === this.activeWorkspaceId && tab.activeInWorkspace) continue
+      if (this.split && (tab.id === this.split.primaryTabId || tab.id === this.split.secondaryTabId)) continue
+      if (!tab.view.webContents.isDestroyed() && tab.view.webContents.isCurrentlyAudible()) continue
+      if (now - tab.lastActiveAt > thresholdMs) {
+        this.sleepTabInternal(tab)
+        changed = true
+      }
+    }
+    if (changed) this.broadcastState()
+  }
+
+  // --------------------------------------------------------------- pinning
+
+  setPinned(id: string, pinned: boolean): void {
+    const tab = this.tabs.find((t) => t.id === id)
+    if (tab) {
+      tab.pinned = pinned
+      this.broadcastState()
+    }
+  }
+
+  // ------------------------------------------------------------- activate
+
+  activate(id: string): void {
+    const tab = this.tabs.find((t) => t.id === id)
     if (!tab) return
 
-    const url = tab.view.webContents.isDestroyed() ? '' : tab.view.webContents.getURL()
-    if (url && url !== 'kairo://home' && url !== 'kairo://home/') {
-      this.closedStack.push(url)
+    const switchingWorkspace = tab.workspaceId !== this.activeWorkspaceId
+    if (switchingWorkspace) {
+      for (const t of this.tabs.filter((t) => t.workspaceId === this.activeWorkspaceId && t.view)) {
+        this.sleepTabInternal(t)
+      }
+      if (this.split) this.closeSplit()
+      this.activeWorkspaceId = tab.workspaceId
+    } else {
+      const prevActive = this.tabs.find(
+        (t) => t.workspaceId === tab.workspaceId && t.activeInWorkspace && t.id !== id
+      )
+      if (prevActive?.view) this.win.contentView.removeChildView(prevActive.view)
+      if (this.split && this.split.primaryTabId !== id) this.closeSplit()
+    }
+
+    for (const t of this.tabs) {
+      if (t.workspaceId === tab.workspaceId) t.activeInWorkspace = t.id === id
+    }
+
+    this.wakeAndAttach(tab)
+    this.broadcastState()
+    if (switchingWorkspace) this.broadcastWorkspaces()
+  }
+
+  private closeInternal(id: string): void {
+    const tab = this.tabs.find((t) => t.id === id)
+    if (!tab) return
+    const workspaceSiblings = this.tabs.filter((t) => t.workspaceId === tab.workspaceId)
+    const posInWorkspace = workspaceSiblings.findIndex((t) => t.id === id)
+
+    const closedUrl = this.liveUrl(tab)
+    if (closedUrl && !HOME_URLS.has(closedUrl)) {
+      this.closedStack.push(closedUrl)
       if (this.closedStack.length > 20) this.closedStack.shift()
     }
 
-    if (this.activeId === id) {
-      this.win.contentView.removeChildView(tab.view)
-      const fallback = this.tabs[Math.min(index, this.tabs.length - 1)]
-      this.activeId = null
-      if (fallback) this.activate(fallback.id)
+    if (this.split?.secondaryTabId === id) {
+      if (tab.view) this.win.contentView.removeChildView(tab.view)
+      this.split = null
+      this.broadcastSplitState()
     }
 
-    tab.view.webContents.close()
+    if (tab.view) {
+      if (tab.activeInWorkspace) this.win.contentView.removeChildView(tab.view)
+      if (!tab.view.webContents.isDestroyed()) tab.view.webContents.close()
+    }
+
+    this.tabs = this.tabs.filter((t) => t.id !== id)
+
+    if (tab.activeInWorkspace) {
+      const remaining = workspaceSiblings.filter((t) => t.id !== id)
+      const fallback = remaining[Math.min(posInWorkspace, remaining.length - 1)]
+      if (fallback) {
+        fallback.activeInWorkspace = true
+        if (tab.workspaceId === this.activeWorkspaceId) this.wakeAndAttach(fallback)
+      } else if (tab.workspaceId === this.activeWorkspaceId) {
+        this.create({ workspaceId: tab.workspaceId, url: 'kairo://home', activate: true })
+      }
+    }
+  }
+
+  close(id: string): void {
+    this.closeInternal(id)
     this.broadcastState()
   }
 
   closeOthers(id: string): void {
+    const tab = this.tabs.find((t) => t.id === id)
+    if (!tab) return
     this.tabs
-      .filter((t) => t.id !== id)
+      .filter((t) => t.workspaceId === tab.workspaceId && t.id !== id)
       .map((t) => t.id)
-      .forEach((otherId) => this.close(otherId))
+      .forEach((otherId) => this.closeInternal(otherId))
+    this.broadcastState()
   }
 
   reorder(orderedIds: string[]): void {
-    const byId = new Map(this.tabs.map((t) => [t.id, t]))
-    const reordered = orderedIds.map((tid) => byId.get(tid)).filter((t): t is Tab => !!t)
-    const untouched = this.tabs.filter((t) => !orderedIds.includes(t.id))
-    this.tabs.length = 0
-    this.tabs.push(...reordered, ...untouched)
+    const ids = new Set(orderedIds)
+    const reordered = orderedIds.map((id) => this.tabs.find((t) => t.id === id)).filter((t): t is Tab => !!t)
+    let cursor = 0
+    this.tabs = this.tabs.map((t) => (ids.has(t.id) ? reordered[cursor++]! : t))
     this.broadcastState()
   }
 
@@ -175,58 +455,126 @@ export class TabManager {
     if (url) this.create({ url, activate: true })
   }
 
+  // ------------------------------------------------------------- split view
+
+  openSplit(secondaryTabId: string, ratio = 0.5): void {
+    const primary = this.activeTab()
+    const secondary = this.tabs.find((t) => t.id === secondaryTabId)
+    if (!primary || !secondary || primary.id === secondary.id) return
+    if (secondary.workspaceId !== this.activeWorkspaceId) return
+
+    this.split = { primaryTabId: primary.id, secondaryTabId: secondary.id, ratio }
+    this.wakeAndAttach(secondary)
+    primary.view?.setBounds(this.boundsFor('primary'))
+    this.broadcastSplitState()
+  }
+
+  closeSplit(): void {
+    if (!this.split) return
+    const secondary = this.tabs.find((t) => t.id === this.split!.secondaryTabId)
+    if (secondary?.view) this.win.contentView.removeChildView(secondary.view)
+    this.split = null
+    const primary = this.activeTab()
+    primary?.view?.setBounds(this.boundsFor('full'))
+    this.broadcastSplitState()
+  }
+
+  getSplitState(): SplitState | null {
+    return this.split
+  }
+
+  // ----------------------------------------------------------- navigation
+
   navigate(id: string, input: string): void {
     const tab = this.tabs.find((t) => t.id === id)
-    if (!tab) return
+    if (!tab?.view) return
     void tab.view.webContents.loadURL(resolveOmniboxInput(input))
   }
 
   goBack(id: string): void {
     const tab = this.tabs.find((t) => t.id === id)
-    if (tab?.view.webContents.navigationHistory.canGoBack()) {
+    if (tab?.view?.webContents.navigationHistory.canGoBack()) {
       tab.view.webContents.navigationHistory.goBack()
     }
   }
 
   goForward(id: string): void {
     const tab = this.tabs.find((t) => t.id === id)
-    if (tab?.view.webContents.navigationHistory.canGoForward()) {
+    if (tab?.view?.webContents.navigationHistory.canGoForward()) {
       tab.view.webContents.navigationHistory.goForward()
     }
   }
 
   reload(id: string): void {
-    this.tabs.find((t) => t.id === id)?.view.webContents.reload()
+    this.tabs.find((t) => t.id === id)?.view?.webContents.reload()
   }
 
   stop(id: string): void {
-    this.tabs.find((t) => t.id === id)?.view.webContents.stop()
+    this.tabs.find((t) => t.id === id)?.view?.webContents.stop()
   }
 
+  // ----------------------------------------------------------------- reads
+
   getAll(): TabState[] {
-    return this.tabs.map((t) => toTabState(t, t.id === this.activeId))
+    return this.tabs.filter((t) => t.workspaceId === this.activeWorkspaceId).map(toTabState)
+  }
+
+  getAllAcrossWorkspaces(): TabState[] {
+    return this.tabs.map(toTabState)
   }
 
   count(): number {
     return this.tabs.length
   }
 
-  urls(): { url: string; title: string; isActive: boolean }[] {
+  /** Every awake tab's WebContents, for broadcasting app-wide events (e.g. theme changes). */
+  allWebContents(): Electron.WebContents[] {
+    return this.tabs.filter((t) => t.view).map((t) => t.view!.webContents)
+  }
+
+  snapshotForPersistence(): RestoredTabRecord[] {
     return this.tabs.map((t) => ({
-      url: t.view.webContents.getURL(),
-      title: t.view.webContents.getTitle(),
-      isActive: t.id === this.activeId
+      id: t.id,
+      workspaceId: t.workspaceId,
+      url: this.liveUrl(t),
+      title: t.view && !t.view.webContents.isDestroyed() ? t.view.webContents.getTitle() : t.cachedTitle,
+      pinned: t.pinned,
+      isActive: t.activeInWorkspace
     }))
   }
 
-  /** Every tab's WebContents, for broadcasting app-wide events (e.g. theme changes). */
-  allWebContents(): Electron.WebContents[] {
-    return this.tabs.map((t) => t.view.webContents)
+  restoreTabs(records: RestoredTabRecord[]): void {
+    for (const rec of records) {
+      this.tabs.push({
+        id: rec.id,
+        workspaceId: rec.workspaceId,
+        pinned: rec.pinned,
+        activeInWorkspace: false,
+        createdAt: Date.now(),
+        lastActiveAt: Date.now(),
+        view: null,
+        cachedUrl: rec.url,
+        cachedTitle: rec.title,
+        cachedFavicon: null
+      })
+    }
+
+    const activeWsTabs = this.tabs.filter((t) => t.workspaceId === this.activeWorkspaceId)
+    const target = activeWsTabs.find((t) => records.find((r) => r.id === t.id)?.isActive) ?? activeWsTabs[0]
+    if (target) {
+      target.activeInWorkspace = true
+      this.wakeAndAttach(target)
+      this.broadcastState()
+    } else {
+      this.create({ workspaceId: this.activeWorkspaceId, url: 'kairo://home', activate: true })
+    }
   }
+
+  // ------------------------------------------------------------- broadcast
 
   private showPageContextMenu(id: string, params: Electron.ContextMenuParams): void {
     const tab = this.tabs.find((t) => t.id === id)
-    if (!tab) return
+    if (!tab?.view) return
     const wc = tab.view.webContents
 
     const template: Electron.MenuItemConstructorOptions[] = [
@@ -242,7 +590,10 @@ export class TabManager {
 
     if (params.linkURL) {
       template.push(
-        { label: 'Open Link in New Tab', click: () => this.create({ url: params.linkURL, activate: true }) },
+        {
+          label: 'Open Link in New Tab',
+          click: () => this.create({ url: params.linkURL, workspaceId: tab.workspaceId, activate: true })
+        },
         { label: 'Copy Link', click: () => clipboard.writeText(params.linkURL) },
         { type: 'separator' }
       )
@@ -268,33 +619,37 @@ export class TabManager {
     if (this.win.isDestroyed()) return
     this.win.webContents.send(IpcChannel.TabsStateChanged, this.getAll())
   }
-}
 
-function toTabState(tab: Tab, isActive: boolean): TabState {
-  const wc = tab.view.webContents
-  return {
-    id: tab.id,
-    url: wc.isDestroyed() ? '' : wc.getURL(),
-    title: wc.isDestroyed() ? '' : wc.getTitle() || 'New Tab',
-    favicon: wc.isDestroyed() ? null : extractFavicon(wc),
-    isLoading: !wc.isDestroyed() && wc.isLoading(),
-    canGoBack: !wc.isDestroyed() && wc.navigationHistory.canGoBack(),
-    canGoForward: !wc.isDestroyed() && wc.navigationHistory.canGoForward(),
-    isActive,
-    isAudioPlaying: !wc.isDestroyed() && wc.isCurrentlyAudible(),
-    isMuted: !wc.isDestroyed() && wc.isAudioMuted(),
-    createdAt: tab.createdAt
+  private broadcastWorkspaces(): void {
+    if (this.win.isDestroyed()) return
+    this.win.webContents.send(IpcChannel.WorkspacesChanged, this.workspaces, this.activeWorkspaceId)
+  }
+
+  private broadcastSplitState(): void {
+    if (this.win.isDestroyed()) return
+    this.win.webContents.send(IpcChannel.TabsSplitStateChanged, this.split)
   }
 }
 
-const faviconCache = new WeakMap<Electron.WebContents, string | null>()
-
-function extractFavicon(wc: Electron.WebContents): string | null {
-  return faviconCache.get(wc) ?? null
-}
-
-export function trackFavicon(wc: Electron.WebContents, urls: string[]): void {
-  faviconCache.set(wc, urls[0] ?? null)
+function toTabState(tab: Tab): TabState {
+  const wc = tab.view?.webContents
+  const alive = !!wc && !wc.isDestroyed()
+  return {
+    id: tab.id,
+    workspaceId: tab.workspaceId,
+    url: (alive ? wc.getURL() : '') || tab.cachedUrl,
+    title: (alive ? wc.getTitle() : tab.cachedTitle) || 'New Tab',
+    favicon: tab.cachedFavicon,
+    isLoading: alive && wc.isLoading(),
+    canGoBack: alive && wc.navigationHistory.canGoBack(),
+    canGoForward: alive && wc.navigationHistory.canGoForward(),
+    isActive: tab.activeInWorkspace,
+    isAudioPlaying: alive && wc.isCurrentlyAudible(),
+    isMuted: alive && wc.isAudioMuted(),
+    isPinned: tab.pinned,
+    isSleeping: !tab.view,
+    createdAt: tab.createdAt
+  }
 }
 
 export { shell }

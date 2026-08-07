@@ -18,7 +18,7 @@ feature could not be directly confirmed, it's marked so explicitly.
 | Keyboard shortcuts (Cmd+T/W/L/R/[/]/Shift+T) | Verified | `menu.ts` accelerators |
 | SQLite history/bookmarks/downloads | Verified | `storage/db.ts` schema, `storage/history.ts`, `bookmarks.ts`, `downloads.ts` |
 | Download handling + list | Verified | `downloads/downloadManager.ts`, `internal/DownloadsPage.tsx` |
-| Session restoration on relaunch | Superseded | Original implementation (`storage/sessions.ts`) was deleted in the uncommitted Phase 5 work in favor of a workspace-aware snapshot (`storage/workspaces.ts`). See PROJECT_STATE.md — this replacement is currently uncommitted and typecheck-broken, so as of the last commit (`0220f63`), the *original* flat-list session restore is what's actually shipped. |
+| Session restoration on relaunch | Verified | Rebuilt in Phase 5 around a workspace-aware snapshot (`storage/workspaces.ts`), replacing the original flat-list implementation (`storage/sessions.ts`, deleted). Verified via a real graceful-close-then-relaunch test — see PROJECT_STATE.md. |
 | Early New Tab dashboard | Verified, superseded by Phase 3 | See below |
 
 ## Phase 2 — Facet (0.2.0) — committed, verified
@@ -59,21 +59,18 @@ feature could not be directly confirmed, it's marked so explicitly.
 | All actions path-validated against `~/Projects` | Verified | `projects/actions.ts` `isValidProjectPath` used by every action before touching disk/spawning |
 | "Verified against real ~/Projects, 37 projects" | **Not independently re-verified in this pass** — this specific claim comes from CHANGELOG.md and was not re-run against the current live `~/Projects` folder (which now includes projects created after Phase 4 shipped, and would return a different count). Treat the "37" figure as historical, not current. |
 
-## Phase 5 — Workspaces (0.5.0) — UNCOMMITTED, IN PROGRESS
+## Phase 5 — Workspaces (0.5.0) — DONE, verified via CDP
 
-See PROJECT_STATE.md (especially its "FINAL SNAPSHOT" section) and TASKS.md
-for full detail — this section describes the state as understood partway
-through this documentation pass; renderer work began later in the same
-session and PROJECT_STATE.md's final snapshot is more current. Summary as
-last observed: substantial main-process/preload implementation exists
-(workspace CRUD, tab pinning/sleeping, split view, vertical layout, SQLite
-schema, IPC wiring, menu entries); `preload/tab.ts` was initially out of
-sync with the expanded API (causing a `pnpm typecheck` failure) but was
-later updated; renderer UI then started landing (`ChromeShell.tsx`,
-`Sidebar.tsx`, `TabBar.tsx`, new `WorkspacePills`/`VerticalTabList`
-components and stores) but as of the final snapshot the build is broken —
-`ChromeShell.tsx` imports a `TabUniverse` component that doesn't exist on
-disk yet. From a user's perspective this phase is not currently runnable.
+See PROJECT_STATE.md and SESSION_LOG.md's "Session 6" for full detail.
+Multi-workspace `TabManager` (create/rename/switch, `Cmd+1`-`9`), tab
+pinning, real tab sleeping (workspace-switch triggered + idle-timeout,
+fully frees the `WebContentsView`), split view with a draggable divider, a
+real vertical tab layout, and a Tab Universe overlay (`Cmd+Shift+Space`).
+Renderer UI (`WorkspacePills`, `VerticalTabList`, `TabUniverse`,
+`SplitDivider`) all built and wired in. Verified beyond typecheck/build: a
+live running instance was driven over CDP to confirm workspace switch/
+sleep/wake, manual pin/sleep, split open/close, and a full graceful-close→
+relaunch persistence round-trip all work against real state.
 
 ## Phases 0.6.0 and beyond
 

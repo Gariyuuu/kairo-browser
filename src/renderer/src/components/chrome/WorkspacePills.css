@@ -1,0 +1,66 @@
+.kairo-workspace-pills {
+  -webkit-app-region: no-drag;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 var(--kairo-space-2);
+  flex-shrink: 0;
+}
+
+.kairo-workspace-pills--compact {
+  flex-direction: column;
+  padding: var(--kairo-space-2) 0;
+}
+
+.kairo-workspace-pill {
+  --pill-color: var(--kairo-accent);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  color: var(--kairo-text-faint);
+  font-size: 11px;
+  max-width: 120px;
+  transition:
+    background var(--kairo-duration-fast) var(--kairo-ease),
+    color var(--kairo-duration-fast) var(--kairo-ease);
+}
+
+.kairo-workspace-pill:hover {
+  background: var(--kairo-surface-raised);
+  color: var(--kairo-text);
+}
+
+.kairo-workspace-pill--active {
+  background: color-mix(in srgb, var(--pill-color) 16%, transparent);
+  color: var(--kairo-text);
+}
+
+.kairo-workspace-pill__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--pill-color);
+  flex-shrink: 0;
+}
+
+.kairo-workspace-pill span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kairo-workspace-pill__input {
+  width: 80px;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--kairo-text);
+  font-size: 11px;
+}
+
+.kairo-workspace-pill--add {
+  padding: 4px;
+  color: var(--kairo-text-faint);
+}
