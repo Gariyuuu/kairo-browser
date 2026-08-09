@@ -58,6 +58,9 @@ export const IpcChannel = {
   ShieldsSetTrackersEnabled: 'shields:set-trackers-enabled',
   ShieldsGetSitePermissions: 'shields:get-site-permissions',
   ShieldsSetSitePermission: 'shields:set-site-permission',
+  ShieldsGetCustomDomains: 'shields:get-custom-domains',
+  ShieldsAddCustomDomain: 'shields:add-custom-domain',
+  ShieldsRemoveCustomDomain: 'shields:remove-custom-domain',
 
   // Pulse (Phase 9 — performance)
   PulseGetSnapshot: 'pulse:get-snapshot',
@@ -68,6 +71,11 @@ export const IpcChannel = {
   AiExtractPageContext: 'ai:extract-page-context',
   AiSendMessage: 'ai:send-message',
   AiStreamChunk: 'ai:stream-chunk',
+  AiListConversations: 'ai:list-conversations',
+  AiGetConversation: 'ai:get-conversation',
+  AiSaveConversation: 'ai:save-conversation',
+  AiDeleteConversation: 'ai:delete-conversation',
+  AiConversationsChanged: 'ai:conversations-changed',
 
   // Window chrome
   WindowMinimize: 'window:minimize',

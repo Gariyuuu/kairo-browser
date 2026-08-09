@@ -610,3 +610,95 @@ one commit. No remote exists; nothing was pushed. `release/` (the actual
 `.dmg`/`.app` build output) was deleted after verification since it's
 gitignored and regenerable via `pnpm dist:mac` — not something to leave
 sitting in the working tree.
+
+## 2026-08-09 — Session 14 (directly observed)
+
+**Purpose:** with ROADMAP.md's phase list complete after 1.0.0, the user
+asked to keep going and "finish everything," requesting optimized
+suggestions first. Triaged the gaps `PROJECT_STATE.md`/`TASKS.md` had
+already documented into three tiers — infrastructure (fast, no new
+features), real feature completions (moderate scope, clear value), and
+deliberately-skipped scope (explicitly named, not silently dropped: full
+focus-trapping, Prism style selectors, Focus Mode's Pomodoro/task-list
+scope, git remote/notarization) — presented the plan, and executed the
+first two tiers.
+
+**Infrastructure work:**
+- `.eslintrc.cjs` (legacy config format matching the installed
+  `eslint@8`) — `pnpm lint` went from "no configuration file" to running
+  clean. Found and fixed 9 real errors first: 5 `react/no-unescaped-
+  entities` (raw quotes/apostrophes in JSX text across
+  `NotFoundPage.tsx`, `ActivityTab.tsx`, `DevServerTab.tsx`, `GitTab.tsx`,
+  `LinksTab.tsx`), one `no-constant-condition` false-positive on
+  `openAICompatibleProvider.ts`'s `while (true)` SSE-reading loop (fixed
+  via the rule's `checkLoops: false` option, not an inline suppression,
+  since the loop shape is correct and idiomatic), and one legitimately
+  narrow `react-hooks/exhaustive-deps` case in `LinksTab.tsx` (documented
+  `eslint-disable-next-line`, matching the existing pattern in
+  `ThemeEditPopover.tsx`).
+- `vitest.config.ts` + `test/mocks/electron.ts` (a minimal stub exporting
+  only `clipboard`/`shell`, letting `main/projects/actions.ts` — which
+  references those Electron APIs at module scope — be imported into a
+  plain Node test process) + 3 real test files, 18 tests total:
+  `navigation.test.ts` (the protocol allowlist and URL-bar parser),
+  `blocklist.test.ts` (tracker-domain matching, including a
+  self-consistency check that every curated entry matches itself),
+  `actions.test.ts` (`isValidProjectPath`, exercised against the real
+  filesystem — this repo itself as a real valid path, real path-traversal
+  strings as invalid ones).
+- `windowManager.ts`'s `titleBarStyle`/`trafficLightPosition` — previously
+  applied unconditionally — are now built into a `macTitleBarOptions`
+  object only spread in when `process.platform === 'darwin'`, closing a
+  discrepancy DEPLOYMENT.md had already flagged from Phase 1. Verified
+  this doesn't regress the only platform actually tested: relaunched the
+  built app on this (darwin) machine over CDP and confirmed normal
+  startup.
+
+**Real feature completions:**
+- Pulse: `PulsePopover.tsx` gained real Reload/Close icon buttons on
+  heavy-tab rows, calling the same `tabs.reload`/`tabs.close` IPC every
+  other tab-close UI in the app already uses — no new backend needed.
+- Ask: a new `ai_conversations` SQLite table (one JSON column for the
+  full message list, matching the existing `*_json` column convention
+  from themes/modes) plus `main/storage/aiConversations.ts`, new IPC
+  channels, and `AIChatPanel.tsx` changes — conversations save
+  automatically as soon as a message exchange completes (tracked via an
+  `assistantContentRef` since streamed content updates are async relative
+  to the `send()` closure), with a real history panel (open past
+  conversations, delete them, "New chat" to start fresh) shared by both
+  the AI Sidebar and the standalone Ask page.
+- Shields: a new `custom_blocked_domains` SQLite table plus
+  `main/storage/customBlocklist.ts`; `blocklist.ts` was refactored to
+  export a shared `hostMatchesDomain` matcher so the curated list and the
+  custom list use identical matching logic (a pure refactor — confirmed
+  the existing `blocklist.test.ts` suite still passes unchanged);
+  `shields.ts`'s request filter now checks both. `ShieldsPopover.tsx`
+  gained a "Custom blocked domains" input + list with add/remove.
+
+**Verification beyond typecheck/build — the first time all four of
+typecheck/lint/test/build passed together in this project's history,
+since lint and test literally could not run before this session — plus
+CDP verification including a real network call:** launched the built app
+over CDP. Added `wikipedia.org` — a real, genuinely reachable domain not
+on the curated tracker list — to the custom blocklist via
+`window.kairo.shields.addCustomDomain`, and confirmed a real
+`fetch('https://www.wikipedia.org/robots.txt')` from a live tab changed
+from resolving to rejecting (`Failed to fetch`), then back to resolving
+after `removeCustomDomain` — a genuine network-level block, not a
+state-flag check. Verified the AI-conversation persistence round trip
+(`saveConversation` → `listConversations` → `getConversation` →
+`deleteConversation`) against real SQLite via direct IPC calls, without
+spending real API credits on an actual model call (consistent with Phase
+10's established constraint). Screenshot confirmed the Shields popover
+renders the new "CUSTOM BLOCKED DOMAINS" section with a real persisted
+`ads.example-tracker.com` entry and working add/remove controls.
+
+**Documentation updated to match:** PROJECT_STATE.md rewritten for 1.1.0,
+TASKS.md (moved to "Completed," "Roadmap status" and "Also outstanding"
+updated), FEATURES.md and CHANGELOG.md (`[1.1.0] — Hardening` entry),
+TESTING.md rewritten entirely (previously described zero coverage and a
+missing ESLint config — both now real and current), `package.json`
+version bumped to `1.1.0`.
+
+**End-of-session git state:** 1.1.0 source + doc updates committed as one
+commit. No remote exists; nothing was pushed.

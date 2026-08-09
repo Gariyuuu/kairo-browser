@@ -12,7 +12,7 @@ export function ActivityTab({ project }: { project: ProjectInfo }): React.JSX.El
   }, [project.path])
 
   if (!project.git.isRepo) {
-    return <p className="kairo-tab-empty">This project isn't a git repository.</p>
+    return <p className="kairo-tab-empty">This project isn&apos;t a git repository.</p>
   }
 
   if (commits === null) return <p className="kairo-tab-empty">Loading...</p>

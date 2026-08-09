@@ -42,3 +42,13 @@ export function broadcastThemesChanged(kw: KairoWindow): void {
     if (!wc.isDestroyed()) wc.send(IpcChannel.ThemesChanged)
   }
 }
+
+/** Signal-only (no payload) — listeners re-fetch via ai:list-conversations.
+ * Matters because the AI Sidebar and a standalone kairo://ask tab can both
+ * be open at once, each with its own conversation list. */
+export function broadcastAiConversationsChanged(kw: KairoWindow): void {
+  if (!kw.win.isDestroyed()) kw.win.webContents.send(IpcChannel.AiConversationsChanged)
+  for (const wc of kw.tabs.allWebContents()) {
+    if (!wc.isDestroyed()) wc.send(IpcChannel.AiConversationsChanged)
+  }
+}

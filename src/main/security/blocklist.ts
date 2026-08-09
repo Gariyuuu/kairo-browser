@@ -51,6 +51,12 @@ export const TRACKER_DOMAINS = [
   'clarity.ms'
 ]
 
+/** Exact host match or any subdomain of it — the one matching rule shared
+ * by the curated list and user-added custom domains alike. */
+export function hostMatchesDomain(hostname: string, domain: string): boolean {
+  return hostname === domain || hostname.endsWith(`.${domain}`)
+}
+
 export function isTrackerHost(hostname: string): boolean {
-  return TRACKER_DOMAINS.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`))
+  return TRACKER_DOMAINS.some((domain) => hostMatchesDomain(hostname, domain))
 }

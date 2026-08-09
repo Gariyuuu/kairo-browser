@@ -49,6 +49,60 @@
   flex-shrink: 0;
 }
 
+.kairo-ai__history {
+  max-height: 220px;
+  overflow-y: auto;
+  padding: var(--kairo-space-2) var(--kairo-space-2);
+  border-bottom: 1px solid var(--kairo-border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.kairo-ai__history-item {
+  display: flex;
+  align-items: center;
+  border-radius: var(--kairo-radius-sm);
+}
+
+.kairo-ai__history-item:hover {
+  background: var(--kairo-surface-raised);
+}
+
+.kairo-ai__history-item--active {
+  background: var(--kairo-accent-dim);
+}
+
+.kairo-ai__history-title {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 7px var(--kairo-space-2);
+  font-size: 12px;
+  color: var(--kairo-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kairo-ai__history-delete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 4px;
+  border-radius: 4px;
+  color: var(--kairo-text-faint);
+  flex-shrink: 0;
+}
+
+.kairo-ai__history-delete:hover {
+  background: var(--kairo-surface);
+  color: #ff8080;
+}
+
 .kairo-ai__settings input {
   padding: 6px var(--kairo-space-2);
   background: var(--kairo-bg);

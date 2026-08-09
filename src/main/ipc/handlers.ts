@@ -13,6 +13,7 @@ import { getPulseSnapshot } from '@main/performance/metrics'
 import type { AIConfigPatch, AIMessage } from '@shared/types/ai'
 import { AI_CONTEXT_MAX_CHARS } from '@shared/types/ai'
 import * as aiConfig from '@main/storage/aiConfig'
+import * as aiConversations from '@main/storage/aiConversations'
 import { streamChatCompletion } from '@main/ai/openAICompatibleProvider'
 import type { KairoWindow } from '@main/browser/windowManager'
 import { installApplicationMenu } from '@main/browser/menu'
@@ -20,7 +21,8 @@ import {
   broadcastSettings,
   broadcastProjectsChanged,
   broadcastModesChanged,
-  broadcastThemesChanged
+  broadcastThemesChanged,
+  broadcastAiConversationsChanged
 } from '@main/browser/broadcast'
 import * as history from '@main/storage/history'
 import * as bookmarks from '@main/storage/bookmarks'
@@ -29,6 +31,7 @@ import * as settings from '@main/storage/settings'
 import * as modesStore from '@main/storage/modes'
 import * as themesStore from '@main/storage/themes'
 import * as siteShields from '@main/storage/siteShields'
+import * as customBlocklist from '@main/storage/customBlocklist'
 import { openDownload, showDownloadInFolder } from '@main/downloads/downloadManager'
 import * as projectsService from '@main/projects/service'
 import * as projectActions from '@main/projects/actions'
@@ -244,6 +247,13 @@ export function registerIpcHandlers(kairoWindow: KairoWindow): void {
       siteShields.setPermissionOverride(origin, permission, state)
     }
   )
+  ipcMain.handle(IpcChannel.ShieldsGetCustomDomains, () => customBlocklist.getCustomBlockedDomains())
+  ipcMain.handle(IpcChannel.ShieldsAddCustomDomain, (_e, domain: string) =>
+    customBlocklist.addCustomBlockedDomain(domain)
+  )
+  ipcMain.handle(IpcChannel.ShieldsRemoveCustomDomain, (_e, domain: string) =>
+    customBlocklist.removeCustomBlockedDomain(domain)
+  )
 
   // Window chrome
   ipcMain.handle(IpcChannel.WindowMinimize, () => win.minimize())
@@ -320,6 +330,20 @@ export function registerIpcHandlers(kairoWindow: KairoWindow): void {
       })
     }
   )
+  ipcMain.handle(IpcChannel.AiListConversations, () => aiConversations.listConversations())
+  ipcMain.handle(IpcChannel.AiGetConversation, (_e, id: string) => aiConversations.getConversation(id))
+  ipcMain.handle(
+    IpcChannel.AiSaveConversation,
+    (_e, id: string | null, title: string, messages: AIMessage[]) => {
+      const summary = aiConversations.saveConversation(id, title, messages)
+      broadcastAiConversationsChanged(kairoWindow)
+      return summary
+    }
+  )
+  ipcMain.handle(IpcChannel.AiDeleteConversation, (_e, id: string) => {
+    aiConversations.deleteConversation(id)
+    broadcastAiConversationsChanged(kairoWindow)
+  })
 
   // Settings
   ipcMain.handle(IpcChannel.SettingsGet, () => settings.getSettings())

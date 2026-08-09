@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Loader2, Send, Settings2, X } from 'lucide-react'
-import type { AIConfig, AIMessage, AIPageContext } from '@shared/types/ai'
+import { History, Loader2, Plus, Send, Settings2, Trash2, X } from 'lucide-react'
+import type { AIConfig, AIConversationSummary, AIMessage, AIPageContext } from '@shared/types/ai'
 import { useTabsStore } from '@renderer/app/useTabsStore'
 import './AIChatPanel.css'
 
@@ -8,13 +8,20 @@ interface ChatMessage extends AIMessage {
   id: string
 }
 
+function deriveTitle(messages: ChatMessage[]): string {
+  const firstUser = messages.find((m) => m.role === 'user')
+  if (!firstUser) return 'New chat'
+  return firstUser.content.length > 60 ? `${firstUser.content.slice(0, 60)}…` : firstUser.content
+}
+
 /**
  * Shared chat UI used by both AISidebar (an overlay within the chrome
  * shell, with access to the currently browsed tab) and AskPage (a
  * standalone kairo://ask tab, which — being a tab itself — has no "other
- * current tab" to share context from). Conversation history is
- * intentionally in-memory only, cleared on close/reload; Phase 10's scope
- * is the adapter + UI + context-sharing, not chat persistence.
+ * current tab" to share context from). Conversations are persisted to
+ * SQLite (main/storage/aiConversations.ts) as soon as a message exchange
+ * completes — not batched or saved only on close, so nothing is lost on
+ * a crash or force-quit.
  */
 export function AIChatPanel({
   allowPageContext,
@@ -34,11 +41,16 @@ export function AIChatPanel({
   const [shareContext, setShareContext] = useState(false)
   const [pageContext, setPageContext] = useState<AIPageContext | null>(null)
 
+  const [conversationId, setConversationId] = useState<string | null>(null)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [conversations, setConversations] = useState<AIConversationSummary[]>([])
+
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
+  const assistantContentRef = useRef('')
 
   useEffect(() => {
     window.kairo?.ai.getConfig().then((c) => {
@@ -47,6 +59,39 @@ export function AIChatPanel({
       setModelDraft(c.model)
     })
   }, [])
+
+  function refreshConversations(): void {
+    window.kairo?.ai.listConversations().then(setConversations)
+  }
+
+  useEffect(() => {
+    if (!historyOpen) return
+    refreshConversations()
+    return window.kairo?.ai.onConversationsChanged(refreshConversations)
+  }, [historyOpen])
+
+  function startNewChat(): void {
+    setMessages([])
+    setConversationId(null)
+    setInput('')
+    setError(null)
+    setHistoryOpen(false)
+  }
+
+  async function openConversation(id: string): Promise<void> {
+    const conv = await window.kairo?.ai.getConversation(id)
+    if (!conv) return
+    setMessages(conv.messages.map((m) => ({ ...m, id: crypto.randomUUID() })))
+    setConversationId(conv.id)
+    setHistoryOpen(false)
+    setError(null)
+  }
+
+  async function removeConversation(id: string, e: React.MouseEvent): Promise<void> {
+    e.stopPropagation()
+    await window.kairo?.ai.deleteConversation(id)
+    if (id === conversationId) startNewChat()
+  }
 
   useEffect(() => {
     if (!shareContext || !activeTab?.id || !window.kairo) {
@@ -95,14 +140,17 @@ export function AIChatPanel({
       { role: 'user' as const, content: contextBlock + userMessage.content }
     ]
 
+    const priorMessages = messages
     setMessages((m) => [...m, userMessage, assistantMessage])
     setInput('')
     setSending(true)
     setError(null)
+    assistantContentRef.current = ''
 
     const requestId = crypto.randomUUID()
     const off = window.kairo.ai.onStreamChunk((id, delta) => {
       if (id !== requestId) return
+      assistantContentRef.current += delta
       setMessages((m) =>
         m.map((msg) => (msg.id === assistantMessage.id ? { ...msg, content: msg.content + delta } : msg))
       )
@@ -110,6 +158,17 @@ export function AIChatPanel({
 
     try {
       await window.kairo.ai.sendMessage(requestId, outgoing)
+      const finalMessages: ChatMessage[] = [
+        ...priorMessages,
+        userMessage,
+        { ...assistantMessage, content: assistantContentRef.current }
+      ]
+      const saved = await window.kairo.ai.saveConversation(
+        conversationId,
+        deriveTitle(finalMessages),
+        finalMessages.map(({ role, content }) => ({ role, content }))
+      )
+      setConversationId(saved.id)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
       setMessages((m) => m.filter((msg) => msg.id !== assistantMessage.id))
@@ -124,10 +183,26 @@ export function AIChatPanel({
       <div className="kairo-ai__header">
         <span className="kairo-ai__title">Ask</span>
         <div className="kairo-ai__header-actions">
+          <button className="kairo-ai__icon-btn" aria-label="New chat" onClick={startNewChat}>
+            <Plus size={14} />
+          </button>
+          <button
+            className="kairo-ai__icon-btn"
+            aria-label="Conversation history"
+            onClick={() => {
+              setSettingsOpen(false)
+              setHistoryOpen((v) => !v)
+            }}
+          >
+            <History size={14} />
+          </button>
           <button
             className="kairo-ai__icon-btn"
             aria-label="AI settings"
-            onClick={() => setSettingsOpen((v) => !v)}
+            onClick={() => {
+              setHistoryOpen(false)
+              setSettingsOpen((v) => !v)
+            }}
           >
             <Settings2 size={14} />
           </button>
@@ -138,6 +213,34 @@ export function AIChatPanel({
           )}
         </div>
       </div>
+
+      {historyOpen && (
+        <div className="kairo-ai__history">
+          {conversations.length === 0 && (
+            <p className="kairo-ai__empty">No saved conversations yet.</p>
+          )}
+          {conversations.map((c) => (
+            <div
+              key={c.id}
+              className={`kairo-ai__history-item${c.id === conversationId ? ' kairo-ai__history-item--active' : ''}`}
+            >
+              <button
+                className="kairo-ai__history-title"
+                onClick={() => void openConversation(c.id)}
+              >
+                {c.title}
+              </button>
+              <button
+                className="kairo-ai__history-delete"
+                aria-label={`Delete conversation "${c.title}"`}
+                onClick={(e) => void removeConversation(c.id, e)}
+              >
+                <Trash2 size={12} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
 
       {settingsOpen && (
         <div className="kairo-ai__settings">

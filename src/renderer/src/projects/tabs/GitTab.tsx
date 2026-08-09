@@ -4,7 +4,7 @@ import './tabs.css'
 
 export function GitTab({ project }: { project: ProjectInfo }): React.JSX.Element {
   if (!project.git.isRepo) {
-    return <p className="kairo-tab-empty">This project isn't a git repository.</p>
+    return <p className="kairo-tab-empty">This project isn&apos;t a git repository.</p>
   }
 
   return (

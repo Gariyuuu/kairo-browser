@@ -3,6 +3,56 @@
 All notable changes to Kairo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semantic.
 
+## [1.1.0] — Hardening — 2026-08-09
+
+Beyond ROADMAP.md's original phase list: closed the remaining
+infrastructure gaps and the highest-value feature scope boundaries that
+were documented (not hidden) at the end of Phase 12.
+
+### Added
+- A real ESLint config (`.eslintrc.cjs`) — `pnpm lint` previously couldn't
+  run at all. Found and fixed 9 real errors (unescaped JSX entities, a
+  `while(true)` stream-reading loop misflagged as a bug, one legitimately
+  narrow `react-hooks/exhaustive-deps` suppression) across 5 files; zero
+  errors remain.
+- A real test suite (`vitest.config.ts`, 18 tests across 3 files) covering
+  the pure, security-relevant logic that had zero coverage before:
+  `isNavigationAllowed`/`resolveOmniboxInput` (the protocol allowlist and
+  URL-bar parsing), `isTrackerHost` (tracker-domain matching), and
+  `isValidProjectPath` (the path-traversal guard for every `~/Projects`
+  filesystem action) — the last one exercised against the real
+  filesystem, not mocked. A minimal `electron` stub
+  (`test/mocks/electron.ts`) lets main-process modules that reference a
+  couple of Electron APIs at module scope be imported for testing without
+  an Electron process.
+- `windowManager.ts`'s macOS-only `titleBarStyle`/`trafficLightPosition`
+  are now gated behind `process.platform === 'darwin'` — previously
+  applied unconditionally, which DEPLOYMENT.md had already flagged as a
+  real discrepancy from Phase 1's own claims. This doesn't add
+  Windows/Linux support (the app remains macOS-only in practice); it
+  stops the window from requesting a macOS-specific configuration that
+  would be actively broken elsewhere.
+- Pulse: heavy tabs now get real "Reload" and "Close" actions directly in
+  the popover (previously informational only), using the same
+  `tabs.reload`/`tabs.close` IPC every other tab-close UI in the app uses.
+- Ask: conversations are now persisted to SQLite (`ai_conversations`
+  table) as soon as a message exchange completes, with a real history
+  list (open past conversations, delete them) in the shared chat panel —
+  previously lost on close/reload.
+- Shields: a real "Custom blocked domains" section lets the user add
+  their own hostnames on top of the curated tracker list — checked by
+  the same `session.webRequest.onBeforeRequest` filter, the same matching
+  rule (exact host or any subdomain), just backed by a new
+  `custom_blocked_domains` table instead of the static list.
+- Verified via CDP against a live instance, including a real network
+  call: added `wikipedia.org` (a genuinely reachable domain, not on the
+  curated list) to the custom blocklist and confirmed a real fetch to it
+  changed from resolving to rejecting, then back to resolving after
+  removal. Verified the full AI-conversation persistence round trip
+  (save → list → get → delete) against real SQLite, without requiring a
+  real model API call. Screenshot confirmed the Shields popover renders
+  the new custom-domains list with real, persisted entries.
+
 ## [1.0.0] — Launch — 2026-08-09
 
 ### Added

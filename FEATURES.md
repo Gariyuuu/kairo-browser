@@ -268,13 +268,42 @@ shipping an unsigned build mislabeled as complete; they chose to proceed
 with a real, honestly-labeled ad-hoc build. See DEPLOYMENT.md for exactly
 what real notarization would additionally require.
 
-## Beyond 1.0.0
+## 1.1.0 — Hardening — DONE, verified via CDP
 
-Every phase in ROADMAP.md's original list is now complete. Remaining
-work is the code-signing gap above, plus the smaller scope boundaries
-documented within each phase's own section (Prism's tab/sidebar style
-selectors, Shields' curated blocklist, Pulse's lack of historical memory
-graphs, Ask's single provider adapter, Polish's lack of full
-focus-trapping) — see PROJECT_STATE.md's "What's NOT done" for the
-consolidated list, and TASKS.md for "Also outstanding" gaps that were
-never phase-scoped (no ESLint config, zero tests, no git remote).
+See PROJECT_STATE.md and SESSION_LOG.md's "Session 14" for full detail.
+Post-ROADMAP.md work, requested by the user after 1.0.0 shipped: a real
+ESLint config (`.eslintrc.cjs`) — `pnpm lint` went from unable to run at
+all to running clean, after fixing 9 real errors it found. A real vitest
+suite (`vitest.config.ts`, 18 tests, `test/mocks/electron.ts` for
+importing Electron-adjacent main-process modules under plain Node) —
+`pnpm test` went from zero coverage to real tests of the navigation
+protocol allowlist, tracker-domain matching, and the `~/Projects`
+path-traversal guard, the last exercised against the real filesystem.
+`windowManager.ts`'s macOS-only `titleBarStyle` is now gated behind
+`process.platform === 'darwin'`, closing a discrepancy DEPLOYMENT.md had
+already flagged. Three real feature completions: Pulse's popover gained
+Reload/Close actions on heavy tabs; Ask conversations now persist to
+SQLite (`ai_conversations`) with a real history list; Shields gained a
+real user-managed "Custom blocked domains" list
+(`custom_blocked_domains` table) checked by the same request filter as
+the curated list. Verified beyond typecheck/build: adding a genuinely
+reachable domain (`wikipedia.org`, not on the curated list) to the custom
+blocklist changed a real `fetch()` from resolving to rejecting and back
+after removal; the AI-conversation persistence round trip (save → list →
+get → delete) was confirmed against real SQLite; a screenshot confirmed
+the Shields popover renders the new custom-domains section with a real
+persisted entry.
+
+## Beyond 1.1.0
+
+Every phase in ROADMAP.md's original list is complete, and 1.1.0 closed
+the infrastructure gaps plus the highest-value documented feature
+boundaries. Remaining work is the code-signing gap (Phase 12), full
+popover focus-trapping (deliberately not built, see Polish's section),
+and smaller scope boundaries documented within each phase's own section
+(Prism's tab/sidebar style selectors, Shields' still-curated-not-
+comprehensive blocklist, Pulse's lack of historical memory graphs, Ask's
+single provider adapter) — see PROJECT_STATE.md's "What's NOT done" for
+the consolidated list, and TASKS.md for "Also outstanding" gaps that were
+never phase-scoped (no git remote, no screen-reader/color-contrast audit,
+no real Windows/Linux support).

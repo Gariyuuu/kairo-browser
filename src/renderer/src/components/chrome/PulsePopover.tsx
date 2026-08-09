@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Activity, BatteryCharging, Flame } from 'lucide-react'
+import { Activity, BatteryCharging, Flame, RotateCw, X } from 'lucide-react'
 import type { TabState } from '@shared/types/tabs'
 import { usePulseSnapshot } from '@renderer/app/usePulseSnapshot'
 import { useDismissableOverlay } from '@renderer/app/useDismissableOverlay'
@@ -77,6 +77,29 @@ export function PulsePopover(): React.JSX.Element {
                   {t.memoryMB !== null ? `${t.memoryMB} MB` : 'asleep'}
                   {t.cpuPercent !== null && t.cpuPercent > 0 ? ` · ${t.cpuPercent}%` : ''}
                 </span>
+                {t.isHeavy && (
+                  <span className="kairo-pulse__tab-actions">
+                    <button
+                      className="kairo-pulse__tab-action"
+                      aria-label={`Reload ${tabLabel(t.tabId, allTabs)}`}
+                      title="Reload this tab"
+                      onClick={() => window.kairo?.tabs.reload(t.tabId)}
+                    >
+                      <RotateCw size={11} />
+                    </button>
+                    <button
+                      className="kairo-pulse__tab-action"
+                      aria-label={`Close ${tabLabel(t.tabId, allTabs)}`}
+                      title="Close this tab"
+                      onClick={() => {
+                        window.kairo?.tabs.close(t.tabId)
+                        window.kairo?.tabs.getAllAcrossWorkspaces().then(setAllTabs)
+                      }}
+                    >
+                      <X size={11} />
+                    </button>
+                  </span>
+                )}
               </div>
             ))}
             {sorted.length === 0 && <p className="kairo-pulse__empty">No tabs open</p>}

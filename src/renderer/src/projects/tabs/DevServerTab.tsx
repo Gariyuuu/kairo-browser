@@ -47,7 +47,7 @@ export function DevServerTab({ project }: { project: ProjectInfo }): React.JSX.E
   if (!script) {
     return (
       <p className="kairo-tab-empty">
-        No "dev" or "start" script found in package.json — nothing to run here.
+        No &quot;dev&quot; or &quot;start&quot; script found in package.json — nothing to run here.
       </p>
     )
   }

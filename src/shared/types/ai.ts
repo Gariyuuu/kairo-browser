@@ -47,3 +47,18 @@ export interface AIPageContext {
    * AI_CONTEXT_MAX_CHARS — never fabricated or summarized client-side. */
   text: string
 }
+
+/** A conversation's full message list is stored as one JSON column rather
+ * than a normalized messages table — chat histories are small text and
+ * always read/written as a whole conversation, never queried per-message,
+ * matching the existing `*_json` column convention elsewhere (themes'
+ * `background_json`, modes' `pinned_links_json`). */
+export interface AIConversationSummary {
+  id: string
+  title: string
+  updatedAt: number
+}
+
+export interface AIConversation extends AIConversationSummary {
+  messages: AIMessage[]
+}

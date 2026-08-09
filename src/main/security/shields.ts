@@ -1,6 +1,7 @@
 import { webContents, type Session } from 'electron'
-import { isTrackerHost } from './blocklist'
+import { hostMatchesDomain, isTrackerHost } from './blocklist'
 import { isTrackersEnabledForOrigin } from '@main/storage/siteShields'
+import { getCustomBlockedDomains } from '@main/storage/customBlocklist'
 import type { TabManager } from '@main/browser/tabManager'
 
 function safeOrigin(url: string): string | null {
@@ -9,6 +10,13 @@ function safeOrigin(url: string): string | null {
   } catch {
     return null
   }
+}
+
+/** Curated list first (cheap array scan, no DB hit for the common case),
+ * then the user's own additions. */
+function isBlockedHost(hostname: string): boolean {
+  if (isTrackerHost(hostname)) return true
+  return getCustomBlockedDomains().some((domain) => hostMatchesDomain(hostname, domain))
 }
 
 /**
@@ -35,7 +43,7 @@ export function registerRequestBlocking(session: Session, tabs: TabManager): voi
       return
     }
 
-    if (!isTrackerHost(hostname)) {
+    if (!isBlockedHost(hostname)) {
       callback({})
       return
     }

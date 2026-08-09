@@ -1,9 +1,11 @@
 # Kairo — Project State
 
-**Last verified:** 2026-08-09. Phase 12 (Launch) is now finished, verified,
-and committed. Read CLAUDE.md's warning about this repo moving fast before
-trusting any "current state" claim as eternal — but as of this edit, the
-tree is clean at the commit below.
+**Last verified:** 2026-08-09. The 1.1.0 "Hardening" pass — work beyond
+ROADMAP.md's original phase list, closing infrastructure gaps and the
+highest-value documented scope boundaries — is now finished, verified,
+and committed. Read CLAUDE.md's warning about this repo moving fast
+before trusting any "current state" claim as eternal — but as of this
+edit, the tree is clean at the commit below.
 
 ## Current state (verified, not assumed)
 
@@ -15,10 +17,80 @@ tree is clean at the commit below.
   Shields (0.8.0) → `e090ed2` (doc fixup) → `3bf1a53` Pulse (0.9.0) →
   `21be674` (doc fixup) → `f3f4430` Ask (0.10.0) → `20dcc66` (doc fixup)
   → `2478331` Polish (0.11.0) → `c223af1` (doc fixup) → `6f84774` Launch
-  (1.0.0, 2026-08-09).
-- `package.json` version and `CHANGELOG.md`'s top entry both say `1.0.0`.
+  (1.0.0) → `a1ab964` (doc fixup) → **Hardening (1.1.0, 2026-08-09, this
+  session's commit)**.
+- `package.json` version and `CHANGELOG.md`'s top entry both say `1.1.0`.
 
-## What this session built: Phase 12 — Launch
+## What this session built: 1.1.0 — Hardening
+
+The user asked to keep going past 1.0.0 and "finish everything," so this
+session triaged the gaps `PROJECT_STATE.md`/`TASKS.md` had already
+documented at the end of Phase 12 into three tiers (infrastructure fixes,
+real feature completions, and deliberately-skipped scope), presented the
+prioritized plan, and executed the first two tiers.
+
+**Infrastructure (no new features, real fixes):**
+- `.eslintrc.cjs` — `pnpm lint` went from "cannot run at all" to "runs
+  and passes." 9 real errors found and fixed across 5 files (unescaped
+  JSX entities, a `while(true)` loop misflagged as a bug — fixed via rule
+  config, not a suppression — and one legitimately narrow
+  `exhaustive-deps` case).
+- `vitest.config.ts` + 3 real test files (18 tests) — `pnpm test` went
+  from "zero test files" to real coverage of the app's most
+  security-relevant pure logic: the navigation protocol allowlist, the
+  tracker-domain matcher, and the `~/Projects` path-traversal guard (the
+  last one exercised against the real filesystem). A minimal `electron`
+  stub (`test/mocks/electron.ts`) makes this possible without an Electron
+  process.
+- `windowManager.ts`'s macOS-only `titleBarStyle` is now gated behind
+  `process.platform === 'darwin'` — previously unconditional, a real
+  discrepancy DEPLOYMENT.md had already flagged. This doesn't add
+  Windows/Linux support; it stops the window config from being actively
+  broken there.
+
+**Real feature completions (previously-documented gaps):**
+- Pulse: heavy tabs get real Reload/Close actions in the popover.
+- Ask: conversations persist to SQLite (`ai_conversations`) as soon as an
+  exchange completes, with a real history list (open/delete past
+  conversations) in the shared chat panel.
+- Shields: a real "Custom blocked domains" section, backed by a new
+  `custom_blocked_domains` table, checked by the same `webRequest` filter
+  as the curated list.
+
+**Deliberately not done, stated rather than silently skipped:** full
+keyboard focus-trapping in popovers (flagged in Phase 11 as
+higher-risk-than-value), Prism tab/sidebar style selectors (no real
+structural variants exist to back them), Focus Mode's Pomodoro/task-list
+scope (speculative beyond what ROADMAP.md actually asked for), and
+anything requiring a git remote or real Apple notarization credentials
+(explicitly out of this session's authority).
+
+- `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm build` all pass —
+  confirmed directly, all four in the same verification pass for the
+  first time in this project's history (lint and test literally could not
+  run before this session).
+- Verified beyond "the command exited 0," including a real network call:
+  launched the built app with `--remote-debugging-port` and drove it over
+  CDP.
+  - Added `wikipedia.org` — a genuinely reachable real domain, not on the
+    curated tracker list — to the custom blocklist and confirmed a real
+    `fetch()` to it changed from resolving to rejecting
+    (`Failed to fetch`), then back to resolving after removal — a real
+    network-level block/unblock, not a state-flag check.
+  - Verified the full AI-conversation persistence round trip (save → list
+    → get → delete) against real SQLite via direct IPC calls, without
+    requiring a real model API call (consistent with Phase 10's
+    established constraint: verify plumbing, don't spend real API
+    credits).
+  - Screenshot confirmed the Shields popover renders the new
+    "CUSTOM BLOCKED DOMAINS" section with a real persisted entry, correct
+    add/remove controls.
+
+*(Below this point, "What Phase 12 actually built" and earlier sections
+are retained as history from prior sessions — still accurate for their
+phases, just superseded as "current" by the above.)*
+
+## Phase 12 verification (prior session, still accurate)
 
 The last ROADMAP.md phase: macOS packaging, an app icon, a signed build,
 a README, and a first stable release. Four of those five landed exactly
@@ -577,27 +649,29 @@ rather than blurred.
 
 ## What's NOT done
 
-The core ROADMAP.md phase list (0.1.0 through 1.0.0) is now complete.
-What remains is the signing/notarization gap above, plus smaller,
-already-documented scope boundaries from earlier phases: a Pomodoro
-timer/task list/quick-notes system mentioned in the original product
-spec's Focus Mode description (Focus mode today only gets a distinct
-accent + empty pinned links + optional distraction blocking); Prism
-(0.7.0) has no "tab style"/"sidebar style" selectors (no real variants
-exist to back them); Shields (0.8.0)'s tracker blocklist is a small
-curated list, not a filter-list subscription system, and has no UI to
-add custom blocked domains; Pulse (0.9.0) has no historical/graphed
-memory over time and no per-tab "kill/reload" action from its popover;
-Ask (0.10.0) has only one concrete provider adapter (OpenAI-compatible,
-a deliberate user-directed choice) and no persisted chat history; Polish
-(0.11.0) has no full keyboard focus-trapping in popovers (Escape/
-initial-focus/focus-return only) and no screen-reader or color-contrast
-audit. No ESLint config exists (`pnpm lint` cannot run). Zero test files
-exist despite `vitest` being configured. No git remote is configured and
-none should be created without the repo owner's explicit say-so. No
-Windows/Linux support (macOS-only `titleBarStyle` usage, unguarded — see
-DEPLOYMENT.md's "Platforms" section, a pre-existing discrepancy from
-Phase 1 that was never fixed).
+The core ROADMAP.md phase list (0.1.0 through 1.0.0) is complete, and the
+1.1.0 hardening pass closed the infrastructure gaps (lint, tests,
+platform guard) plus three of the highest-value documented feature
+boundaries (Pulse tab actions, Ask history, Shields custom domains). What
+remains: the signing/notarization gap (needs a real Apple Developer
+credential, see above); full keyboard focus-trapping in popovers
+(Escape/initial-focus/focus-return only, deliberately not built — see
+"What Phase 11 actually built"); a Pomodoro timer/task list/quick-notes
+system mentioned in the original product spec's Focus Mode description
+(Focus mode today only gets a distinct accent + empty pinned links +
+optional distraction blocking); Prism's "tab style"/"sidebar style"
+selectors (no real structural variants exist to back them); Shields'
+tracker blocklist is still a small curated list plus user additions, not
+a filter-list subscription system; Pulse has no historical/graphed memory
+over time; Ask has only one concrete provider adapter (OpenAI-compatible,
+a deliberate user-directed choice) and no per-conversation renaming (only
+auto-derived titles from the first message); no screen-reader or
+color-contrast audit was done. No git remote is configured and none
+should be created without the repo owner's explicit say-so. No real
+Windows/Linux support — the `titleBarStyle` crash risk is now guarded,
+but the custom chrome itself (Toolbar.tsx's drag region, no native window
+controls) has never been built or tested for those platforms; this app
+remains macOS-only in practice.
 
 ## Immediate next steps for whoever picks this up
 

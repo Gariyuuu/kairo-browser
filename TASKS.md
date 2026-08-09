@@ -169,22 +169,43 @@ state; this file is the durable phase-tracking view.
   faked or silently skipped; they confirmed proceeding with a real,
   honestly-labeled unsigned build — see PROJECT_STATE.md, DEPLOYMENT.md,
   and CHANGELOG.md.
+- **1.1.0 — Hardening — DONE.** Post-ROADMAP.md work: the user asked to
+  keep going and "finish everything," so the documented gaps from Phase
+  12 were triaged into infrastructure fixes (done), real feature
+  completions (done for the three highest-value ones), and deliberately-
+  skipped scope (stated, not silently dropped). A real ESLint config —
+  `pnpm lint` now runs and passes (9 real errors fixed first). A real
+  vitest suite — `pnpm test` now runs 18 real tests covering the
+  navigation protocol allowlist, tracker-domain matching, and the
+  `~/Projects` path-traversal guard (the last against the real
+  filesystem). `windowManager.ts`'s macOS-only `titleBarStyle` is now
+  platform-gated. Pulse popover gained real per-tab Reload/Close actions
+  on heavy tabs. Ask conversations now persist to SQLite with a real
+  history list. Shields gained a real user-managed custom-blocked-domains
+  list on top of the curated one. Verified via CDP with a real network
+  call (adding `wikipedia.org` to the custom blocklist actually changed a
+  live `fetch()` from resolving to rejecting and back) and a real SQLite
+  round-trip for conversation persistence — see PROJECT_STATE.md and
+  CHANGELOG.md.
 
 ## Roadmap status
 
-Every phase in ROADMAP.md's original 0.1.0 → 1.0.0 list is now complete
-(see "Completed" above). Remaining work is either the code-signing gap
-above, or the smaller scope boundaries documented within each phase's own
-entry (Prism's tab/sidebar style selectors, Shields' curated-not-
-comprehensive blocklist, Pulse's lack of historical memory graphs, Ask's
-single provider adapter and lack of persisted history, Polish's lack of
-full focus-trapping) — see PROJECT_STATE.md's "What's NOT done" for the
-consolidated list.
+Every phase in ROADMAP.md's original 0.1.0 → 1.0.0 list is complete, and
+1.1.0 closed the infrastructure gaps plus three of the highest-value
+documented feature boundaries. Remaining work is the code-signing gap
+(needs a real Apple Developer credential), full popover focus-trapping
+(deliberately not built, see PROJECT_STATE.md), and the smaller scope
+boundaries documented within each phase's own entry (Prism's tab/sidebar
+style selectors, Shields' still-curated-not-comprehensive blocklist,
+Pulse's lack of historical memory graphs, Ask's single provider adapter)
+— see PROJECT_STATE.md's "What's NOT done" for the consolidated list.
 
 ## Also outstanding (not phase work, but real gaps)
 
-- No ESLint config exists — `pnpm lint` cannot run. Pre-existing since
-  Phase 1.
-- Zero test files exist despite `vitest` being configured — `pnpm test`
-  exits 1 with "No test files found."
-- No remote/CI exists for this repo at all.
+- No remote/CI exists for this repo at all — none should be created
+  without the repo owner's explicit say-so.
+- No screen-reader or color-contrast accessibility audit has been done
+  (Polish's keyboard-nav/aria-label pass is real but partial).
+- No Windows/Linux support in practice — the `titleBarStyle` crash risk
+  is now guarded (1.1.0), but the custom chrome itself has never been
+  built or tested for those platforms.

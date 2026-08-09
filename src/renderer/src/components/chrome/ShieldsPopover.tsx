@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bell, Bluetooth, Camera, Cast, MapPin, Music, Shield, ShieldOff, Usb } from 'lucide-react'
+import { Bell, Bluetooth, Camera, Cast, MapPin, Music, Plus, Shield, ShieldOff, Trash2, Usb } from 'lucide-react'
 import { MANAGED_PERMISSIONS, type ManagedPermission, type PermissionState } from '@shared/types/privacy'
 import { useDismissableOverlay } from '@renderer/app/useDismissableOverlay'
 import './ShieldsPopover.css'
@@ -37,6 +37,8 @@ export function ShieldsPopover({ tabId, url }: { tabId: string | undefined; url:
   const [blockedCount, setBlockedCount] = useState(0)
   const [trackersEnabled, setTrackersEnabled] = useState(true)
   const [permissions, setPermissions] = useState<Partial<Record<ManagedPermission, PermissionState>>>({})
+  const [customDomains, setCustomDomains] = useState<string[]>([])
+  const [domainDraft, setDomainDraft] = useState('')
   const ref = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
 
@@ -65,6 +67,28 @@ export function ShieldsPopover({ tabId, url }: { tabId: string | undefined; url:
     if (!open || !origin || !window.kairo) return
     window.kairo.shields.getSitePermissions(origin).then(setPermissions)
   }, [open, origin])
+
+  function refreshCustomDomains(): void {
+    window.kairo?.shields.getCustomDomains().then(setCustomDomains)
+  }
+
+  useEffect(() => {
+    if (!open) return
+    refreshCustomDomains()
+  }, [open])
+
+  function addCustomDomain(): void {
+    const domain = domainDraft.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '')
+    if (!domain) return
+    window.kairo?.shields.addCustomDomain(domain).then(() => {
+      setDomainDraft('')
+      refreshCustomDomains()
+    })
+  }
+
+  function removeCustomDomain(domain: string): void {
+    window.kairo?.shields.removeCustomDomain(domain).then(refreshCustomDomains)
+  }
 
   useEffect(() => {
     if (!open) return
@@ -144,6 +168,42 @@ export function ShieldsPopover({ tabId, url }: { tabId: string | undefined; url:
               )
             })}
           </div>
+
+          <p className="kairo-shields__label">Custom blocked domains</p>
+          <div className="kairo-shields__domain-add">
+            <input
+              className="kairo-shields__domain-input"
+              value={domainDraft}
+              placeholder="ads.example.com"
+              onChange={(e) => setDomainDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') addCustomDomain()
+              }}
+            />
+            <button
+              className="kairo-shields__domain-add-btn"
+              aria-label="Add blocked domain"
+              onClick={addCustomDomain}
+            >
+              <Plus size={13} />
+            </button>
+          </div>
+          {customDomains.length > 0 && (
+            <div className="kairo-shields__domains">
+              {customDomains.map((domain) => (
+                <div key={domain} className="kairo-shields__domain-row">
+                  <span className="kairo-shields__domain-name">{domain}</span>
+                  <button
+                    className="kairo-shields__domain-remove"
+                    aria-label={`Stop blocking ${domain}`}
+                    onClick={() => removeCustomDomain(domain)}
+                  >
+                    <Trash2 size={11} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

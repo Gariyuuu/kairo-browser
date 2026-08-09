@@ -92,6 +92,11 @@ CREATE TABLE IF NOT EXISTS site_shields (
   trackers_enabled INTEGER NOT NULL DEFAULT 1
 );
 
+CREATE TABLE IF NOT EXISTS custom_blocked_domains (
+  domain TEXT PRIMARY KEY,
+  created_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS site_permissions (
   origin TEXT NOT NULL,
   permission TEXT NOT NULL,
@@ -105,6 +110,15 @@ CREATE TABLE IF NOT EXISTS ai_config (
   model TEXT NOT NULL,
   api_key_encrypted TEXT
 );
+
+CREATE TABLE IF NOT EXISTS ai_conversations (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  messages_json TEXT NOT NULL DEFAULT '[]',
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ai_conversations_updated_at ON ai_conversations(updated_at DESC);
 
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,

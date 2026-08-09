@@ -13,7 +13,14 @@ import type { ModeInfo, ModeUpdatePatch } from '@shared/types/modes'
 import type { ThemeInfo, ThemeUpdatePatch } from '@shared/types/themes'
 import type { ManagedPermission, PermissionState, ShieldsStats } from '@shared/types/privacy'
 import type { PulseSnapshot } from '@shared/types/performance'
-import type { AIConfig, AIConfigPatch, AIMessage, AIPageContext } from '@shared/types/ai'
+import type {
+  AIConfig,
+  AIConfigPatch,
+  AIConversation,
+  AIConversationSummary,
+  AIMessage,
+  AIPageContext
+} from '@shared/types/ai'
 
 /**
  * Tab preload — attached to every WebContentsView a tab can load, including
@@ -127,7 +134,12 @@ function buildKairoApi(): KairoApi {
         permission: ManagedPermission,
         state: PermissionState | null
       ): Promise<void> =>
-        ipcRenderer.invoke('shields:set-site-permission', origin, permission, state)
+        ipcRenderer.invoke('shields:set-site-permission', origin, permission, state),
+      getCustomDomains: (): Promise<string[]> => ipcRenderer.invoke('shields:get-custom-domains'),
+      addCustomDomain: (domain: string): Promise<void> =>
+        ipcRenderer.invoke('shields:add-custom-domain', domain),
+      removeCustomDomain: (domain: string): Promise<void> =>
+        ipcRenderer.invoke('shields:remove-custom-domain', domain)
     },
     pulse: {
       getSnapshot: (): Promise<PulseSnapshot> => ipcRenderer.invoke('pulse:get-snapshot')
@@ -145,6 +157,23 @@ function buildKairoApi(): KairoApi {
           callback(requestId, delta)
         ipcRenderer.on('ai:stream-chunk', listener)
         return () => ipcRenderer.removeListener('ai:stream-chunk', listener)
+      },
+      listConversations: (): Promise<AIConversationSummary[]> =>
+        ipcRenderer.invoke('ai:list-conversations'),
+      getConversation: (id: string): Promise<AIConversation | null> =>
+        ipcRenderer.invoke('ai:get-conversation', id),
+      saveConversation: (
+        id: string | null,
+        title: string,
+        messages: AIMessage[]
+      ): Promise<AIConversationSummary> =>
+        ipcRenderer.invoke('ai:save-conversation', id, title, messages),
+      deleteConversation: (id: string): Promise<void> =>
+        ipcRenderer.invoke('ai:delete-conversation', id),
+      onConversationsChanged: (callback: () => void): (() => void) => {
+        const listener = (): void => callback()
+        ipcRenderer.on('ai:conversations-changed', listener)
+        return () => ipcRenderer.removeListener('ai:conversations-changed', listener)
       }
     },
     window: {

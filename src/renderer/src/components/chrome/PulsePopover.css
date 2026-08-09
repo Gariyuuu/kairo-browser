@@ -99,6 +99,27 @@
   color: var(--kairo-text-faint);
 }
 
+.kairo-pulse__tab-actions {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.kairo-pulse__tab-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  color: var(--kairo-text-faint);
+}
+
+.kairo-pulse__tab-action:hover {
+  background: var(--kairo-surface-raised);
+  color: var(--kairo-text);
+}
+
 .kairo-pulse__empty {
   margin: 0;
   padding: var(--kairo-space-2);

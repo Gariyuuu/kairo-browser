@@ -13,7 +13,14 @@ import type { ModeInfo, ModeUpdatePatch } from '@shared/types/modes'
 import type { ThemeInfo, ThemeUpdatePatch } from '@shared/types/themes'
 import type { ManagedPermission, PermissionState, ShieldsStats } from '@shared/types/privacy'
 import type { PulseSnapshot } from '@shared/types/performance'
-import type { AIConfig, AIConfigPatch, AIMessage, AIPageContext } from '@shared/types/ai'
+import type {
+  AIConfig,
+  AIConfigPatch,
+  AIConversation,
+  AIConversationSummary,
+  AIMessage,
+  AIPageContext
+} from '@shared/types/ai'
 
 /**
  * Full window.kairo surface. Only ever exposed to trusted origins: the chrome
@@ -128,7 +135,13 @@ export function buildKairoApi() {
         permission: ManagedPermission,
         state: PermissionState | null
       ): Promise<void> =>
-        ipcRenderer.invoke(IpcChannel.ShieldsSetSitePermission, origin, permission, state)
+        ipcRenderer.invoke(IpcChannel.ShieldsSetSitePermission, origin, permission, state),
+      getCustomDomains: (): Promise<string[]> =>
+        ipcRenderer.invoke(IpcChannel.ShieldsGetCustomDomains),
+      addCustomDomain: (domain: string): Promise<void> =>
+        ipcRenderer.invoke(IpcChannel.ShieldsAddCustomDomain, domain),
+      removeCustomDomain: (domain: string): Promise<void> =>
+        ipcRenderer.invoke(IpcChannel.ShieldsRemoveCustomDomain, domain)
     },
     pulse: {
       getSnapshot: (): Promise<PulseSnapshot> => ipcRenderer.invoke(IpcChannel.PulseGetSnapshot)
@@ -146,6 +159,23 @@ export function buildKairoApi() {
           callback(requestId, delta)
         ipcRenderer.on(IpcChannel.AiStreamChunk, listener)
         return () => ipcRenderer.removeListener(IpcChannel.AiStreamChunk, listener)
+      },
+      listConversations: (): Promise<AIConversationSummary[]> =>
+        ipcRenderer.invoke(IpcChannel.AiListConversations),
+      getConversation: (id: string): Promise<AIConversation | null> =>
+        ipcRenderer.invoke(IpcChannel.AiGetConversation, id),
+      saveConversation: (
+        id: string | null,
+        title: string,
+        messages: AIMessage[]
+      ): Promise<AIConversationSummary> =>
+        ipcRenderer.invoke(IpcChannel.AiSaveConversation, id, title, messages),
+      deleteConversation: (id: string): Promise<void> =>
+        ipcRenderer.invoke(IpcChannel.AiDeleteConversation, id),
+      onConversationsChanged: (callback: () => void): (() => void) => {
+        const listener = (): void => callback()
+        ipcRenderer.on(IpcChannel.AiConversationsChanged, listener)
+        return () => ipcRenderer.removeListener(IpcChannel.AiConversationsChanged, listener)
       }
     },
     window: {
