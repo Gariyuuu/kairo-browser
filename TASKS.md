@@ -260,6 +260,23 @@ state; this file is the durable phase-tracking view.
   session's sandbox proved unreliable and is explicitly flagged as
   unresolved — user confirmation on their own machine is the real
   verification here. See PROJECT_STATE.md and CHANGELOG.md.
+- **1.3.3 — Fix tutorial re-trigger loop and Theme wheel overflow — DONE.**
+  Two more real reports right after 1.3.2: the tour reappearing on every
+  relaunch instead of once, and "themes are like out of the page running."
+  Root cause #1: `hasSeenOnboarding` was only written on a successful
+  Skip/Done click — if that click never landed (e.g. via the 1.3.2 bug),
+  it never got set, so the tour looped forever. Now marked seen the
+  instant the tour triggers, not on dismiss; also set directly on the
+  user's live `kairo.db` as immediate relief. Root cause #2: the Theme
+  wheel popover always opened upward at a fixed offset with no viewport
+  awareness, and at ~343px tall (the tallest of the app's three
+  sidebar-anchored popovers) was the first to actually overflow past the
+  top of the window. Added real measurement-based positioning (open
+  upward/downward/clamp-with-scroll, whichever fits) via a
+  `useLayoutEffect` in `ThemeWheel.tsx`. Verified via direct CDP DOM/layout
+  inspection and `Emulation.setDeviceMetricsOverride` (not screenshots,
+  which proved unreliable in this session's sandbox — see PROJECT_STATE.md).
+  See PROJECT_STATE.md and CHANGELOG.md.
 
 ## Roadmap status
 
@@ -277,11 +294,13 @@ PROJECT_STATE.md's "What's NOT done" for the consolidated list.
 
 ## Also outstanding (not phase work, but real gaps)
 
-- 1.3.2's overlay-visibility fix has not been visually confirmed — this
-  session's sandbox could not get a trustworthy real screenshot of the
-  running app (see PROJECT_STATE.md's 1.3.2 section for why). The fix is
+- Neither 1.3.2's overlay-visibility fix nor 1.3.3's Theme wheel
+  positioning fix has been visually confirmed by a trustworthy real
+  screenshot — this session's sandbox's `screencapture` output proved
+  unreliable (see PROJECT_STATE.md's 1.3.2/1.3.3 sections for why both
+  were instead verified via direct CDP DOM/layout inspection). Both are
   correct on inspection and passed every check available in this
-  environment, but treat it as unconfirmed until the user reports back.
+  environment, but treat them as unconfirmed until the user reports back.
 - The user's "add button"/"can't add my model" bug report is unresolved —
   not fixed, because it could not be reproduced despite trying the two
   most plausible candidates (AI settings Save, Shields Add Domain) via

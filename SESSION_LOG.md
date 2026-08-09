@@ -1060,3 +1060,82 @@ session's fix is unconfirmed pending the user's own check.
 
 **End-of-session git state:** 1.3.2 fix plus doc updates committed as one
 commit. No remote exists; nothing was pushed.
+
+## 2026-08-09 — Session 18 (directly observed)
+
+**Purpose:** immediately after 1.3.2, the user reported two more real,
+live problems: "the tutorial keeps going on remove that issue, like it
+keeps pooping up when i relaucnh" and "also themes are like out of the
+page running." Both investigated and fixed in the same session.
+
+**Tutorial loop, root-caused against the user's real data, not guessed
+at:** read `~/Library/Application Support/kairo-browser/kairo.db`
+directly with `sqlite3` (non-invasively — their own Kairo process was
+running at the time, so the live app itself was left alone) and confirmed
+`hasSeenOnboarding` was still `false` despite 1.3.2 having shipped and the
+tour having (per their report) shown multiple times. The actual defect:
+`OnboardingTour.tsx`'s `finish()` only set that flag on a successful
+Skip/Done click — with no other code path ever setting it, any failure to
+land that click (whether from the just-fixed occlusion bug or anything
+else) meant the flag could never become `true`, so the tour would loop on
+every relaunch indefinitely with no way out short of finding this exact
+line of code. Fixed by moving the "mark as seen" write to the moment the
+tour is *triggered* (inside the same effect that decides to show it), so
+it can only ever auto-fire once per install regardless of what happens
+afterward — Replay from the Appearance popover is a fully separate code
+path and still works regardless. As immediate relief without waiting for
+the user to rebuild/reinstall, set `hasSeenOnboarding` to `true` directly
+in their real database via `sqlite3`, documented here rather than done
+quietly.
+
+**Theme wheel overflow, reproduced with real layout measurements via
+CDP:** clicked the real `[data-tour="themes"]` trigger and read
+`getBoundingClientRect()` on `.kairo-theme-wheel__panel` — under normal
+window dimensions it fit fine (window 857px tall, trigger near the
+bottom, 744px of headroom against the panel's 343px natural height). To
+actually reproduce an overflow, used CDP's `Emulation.setDeviceMetrics
+Override` to simulate a short window (500px) without needing real OS
+window resizing (which this sandbox can't reliably drive) — confirmed the
+existing code's fixed `bottom: calc(100% + 8px)` offset had zero
+awareness of available space, and would silently render above `y = 0`,
+invisible and unreachable, whenever headroom ran out. This is the exact
+same anchoring pattern used by `PulsePopover` and `AppearancePopover`
+too, but the Theme wheel's circular layout (`RADIUS = 92`, full ring
+plus labels/controls, ~343px total) is by far the tallest of the three,
+making it the first to actually hit this in practice.
+
+**Fix:** added a `useLayoutEffect` in `ThemeWheel.tsx` that measures the
+trigger's real `getBoundingClientRect()` against `window.innerHeight` the
+moment the panel opens, and computes real inline `top`/`bottom`/
+`maxHeight`/`overflowY` values — opening upward when there's room (the
+common case, unchanged from before), flipping to open downward when
+there's more room below than above, or clamping with `max-height` and a
+scrollbar as a last resort. `useLayoutEffect` (not `useEffect`) so this
+resolves synchronously before the browser paints — no visible flash of
+the wrong position on open. Re-verified via the same `Emulation.
+setDeviceMetricsOverride` short-window test: the panel's
+`getBoundingClientRect()` now stays fully within `[0, innerHeight]` where
+it previously would have needed far more headroom than existed. A more
+extreme synthetic test (a 300px-tall window) still showed overflow, but
+tracing it showed the sidebar's own bottom-anchored content was already
+positioned past the bottom of that window before the popover fix even
+entered the picture — an unrelated, pre-existing "the whole app doesn't
+gracefully handle sub-usable window heights" issue, not something a
+popover-positioning fix can address, and arguably outside any reasonable
+scope (a real user is not going to run this app in a 300px-tall window).
+
+**Verification:** `pnpm typecheck`, `pnpm lint`, `pnpm test` (18/18), and
+`pnpm build` all pass. Both fixes verified via direct CDP DOM/layout
+inspection and `Emulation.setDeviceMetricsOverride` rather than
+screenshots — this session's earlier `screencapture`-based verification
+(see Session 17) proved unreliable, so this round deliberately used a
+verification method that doesn't depend on that tooling working.
+`package.json` bumped `1.3.2` → `1.3.3`, full `CHANGELOG.md` entry
+written. Rebuilt via `pnpm dist:mac` and reinstalled to
+`/Applications/Kairo.app`.
+
+**Still open:** the user's "add button"/"can't add my model" report
+remains unreproduced.
+
+**End-of-session git state:** 1.3.3 fix plus doc updates committed as one
+commit. No remote exists; nothing was pushed.

@@ -71,6 +71,14 @@ export function OnboardingTour(): React.JSX.Element | null {
     if (!window.kairo) return
     window.kairo.settings.get().then((s) => {
       if (!s.hasSeenOnboarding) {
+        // Mark seen the moment the tour is triggered, not only once the
+        // user clicks Skip/Done. If anything prevents them from actually
+        // completing it — a rendering glitch, an accidental dismiss some
+        // other way — marking on dismiss-only meant it would silently
+        // re-fire on every single relaunch forever with no way out except
+        // finding this exact code. Replay from the Appearance popover
+        // still works regardless of this flag.
+        window.kairo?.settings.set('hasSeenOnboarding', true)
         // Give the sidebar/toolbar a moment to finish their own real data
         // fetches (workspaces, modes, tabs) so the first spotlight target
         // actually exists in the DOM when the tour starts.

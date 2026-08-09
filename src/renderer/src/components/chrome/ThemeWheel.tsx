@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check, Clock, Plus, Settings2, Sparkles } from 'lucide-react'
 import type { ThemeInfo } from '@shared/types/themes'
 import { TIME_THEME_SCHEDULE } from '@shared/types/themes'
@@ -27,6 +27,7 @@ export function ThemeWheel({ collapsed }: { collapsed: boolean }): React.JSX.Ele
   const [timeBasedEnabled, setTimeBasedEnabled] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+  const [panelStyle, setPanelStyle] = useState<React.CSSProperties>({})
 
   useEffect(() => {
     void init()
@@ -54,6 +55,30 @@ export function ThemeWheel({ collapsed }: { collapsed: boolean }): React.JSX.Ele
 
   useDismissableOverlay(open, () => setOpen(false), panelRef)
 
+  // The panel (a ~220px circular wheel plus labels/controls, up to ~400px
+  // tall with the time-based schedule expanded) always opened upward at a
+  // fixed offset regardless of how much room actually existed above the
+  // trigger — a short window, or the trigger sitting near the top of a
+  // scrolled sidebar, ran it off the top of the page entirely with no way
+  // to see or dismiss it except clicking elsewhere. Measure real available
+  // space on open and flip to opening downward, or clamp with a scrollbar,
+  // whichever actually fits.
+  useLayoutEffect(() => {
+    if (!open) return
+    const trigger = ref.current
+    const panel = panelRef.current
+    if (!trigger || !panel) return
+    const triggerRect = trigger.getBoundingClientRect()
+    const panelHeight = panel.scrollHeight
+    const spaceAbove = triggerRect.top - 8
+    const spaceBelow = window.innerHeight - triggerRect.bottom - 8
+    if (panelHeight > spaceAbove && spaceBelow > spaceAbove) {
+      setPanelStyle({ top: 'calc(100% + 8px)', bottom: 'auto', maxHeight: spaceBelow, overflowY: 'auto' })
+    } else {
+      setPanelStyle({ bottom: 'calc(100% + 8px)', top: 'auto', maxHeight: spaceAbove, overflowY: 'auto' })
+    }
+  }, [open, timeBasedEnabled])
+
   const shown: ThemeInfo | null =
     previewId !== undefined
       ? (themes.find((t) => t.id === previewId) ?? null)
@@ -72,7 +97,7 @@ export function ThemeWheel({ collapsed }: { collapsed: boolean }): React.JSX.Ele
       </button>
 
       {open && (
-        <div className="kairo-theme-wheel__panel" ref={panelRef}>
+        <div className="kairo-theme-wheel__panel" ref={panelRef} style={panelStyle}>
           <div className="kairo-theme-wheel__ring">
             <button
               className={`kairo-theme-wheel__center${!activeThemeId ? ' kairo-theme-wheel__center--active' : ''}`}

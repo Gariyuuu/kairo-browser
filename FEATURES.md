@@ -359,6 +359,13 @@ reader consumes — contains the `log`/`status` roles and correctly-named
 | Applied to all three full-viewport overlays sharing the bug | Verified by code inspection (identical `position:fixed;inset:0` architecture in all three) | `OnboardingTour.tsx`, `TabUniverse.tsx`, `AISidebar.tsx` |
 | `hasSeenOnboarding` persists once the tour is actually dismissed | Verified via CDP: real click on Skip, confirmed surviving a real quit/relaunch | `OnboardingTour.tsx` `finish()`, real profile at `~/Library/Application Support/kairo-browser/kairo.db` |
 
+## 1.3.3 — Fix tutorial re-trigger loop and Theme wheel overflow — DONE, verified via CDP
+
+| Feature | Status | Where |
+|---|---|---|
+| Tour marks itself seen on trigger, not just on dismiss | Verified | `OnboardingTour.tsx` — write moved into the same effect that decides to show the tour; confirmed the real profile's `hasSeenOnboarding` was still `false` via direct `sqlite3` inspection before the fix |
+| Theme wheel popover stays within the viewport | Verified | `ThemeWheel.tsx` `useLayoutEffect` measuring real `getBoundingClientRect()`/`window.innerHeight`, applied via inline `top`/`bottom`/`maxHeight`/`overflowY`; confirmed via CDP `Emulation.setDeviceMetricsOverride` simulating a short window — panel stays within `[0, innerHeight]` where the old fixed-offset CSS would have overflowed past the top |
+
 ## Beyond 1.3.0
 
 Every phase in ROADMAP.md's original list is complete, and 1.1.0/1.2.0/

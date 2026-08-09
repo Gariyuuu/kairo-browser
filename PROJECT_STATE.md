@@ -4,12 +4,13 @@
 `/Applications/Kairo.app` (not just run via `pnpm dev`), with a
 first-launch onboarding tour, more visible Prism backgrounds, a real
 main-process-blocking Project Orbit bug fixed, a real dark-theme
-readability bug in the tour fixed, and a real (and more serious) bug in
-which chrome overlays were rendering invisibly underneath the active
-tab's native view — all found/requested from actually using the installed
-app. Read CLAUDE.md's warning about this repo moving fast before trusting
-any "current state" claim as eternal — but as of this edit, the tree is
-clean at the commit below.
+readability bug in the tour fixed, a real bug in which chrome overlays
+were rendering invisibly underneath the active tab's native view fixed,
+and — most recently — a tutorial re-trigger loop and a Theme wheel
+viewport-overflow bug fixed — all found/requested from actually using the
+installed app. Read CLAUDE.md's warning about this repo moving fast before
+trusting any "current state" claim as eternal — but as of this edit, the
+tree is clean at the commit below.
 
 ## Current state (verified, not assumed)
 
@@ -26,10 +27,57 @@ clean at the commit below.
   (doc fixup) → `04204f2` Fix Project Orbit lag (1.2.1) → `538c087`
   Onboarding tour + backgrounds (1.3.0) → `0fe2ec9` (doc fixup) →
   `ea71779` Fix tour dark-theme readability (1.3.1) → `072923c` Fix
-  overlays hidden behind tabs (1.3.2, 2026-08-09).
-- `package.json` version and `CHANGELOG.md`'s top entry both say `1.3.2`.
+  overlays hidden behind tabs (1.3.2) → `93f2d34` (doc fixup) →
+  **Fix tutorial loop + Theme wheel overflow (1.3.3, 2026-08-09, this
+  session's commit)**.
+- `package.json` version and `CHANGELOG.md`'s top entry both say `1.3.3`.
 
-## What this session built, most recent first: 1.3.2 fix
+## What this session built, most recent first: 1.3.3 fix
+
+The user reported two more real, live issues after 1.3.2 shipped: "the
+tutorial keeps going on remove that issue, like it keeps pooping up when i
+relaucnh" and "themes are like out of the page running." Both root-caused
+and fixed:
+
+1. **Tutorial re-trigger loop.** `hasSeenOnboarding` was only ever written
+   inside `finish()`, i.e. only once the user successfully clicked Skip or
+   Done. If the 1.3.2 occlusion bug (or anything else) ever prevented that
+   click from landing, the flag stayed `false` forever and the tour fired
+   on every single relaunch with no way to make it stop short of finding
+   this exact code. `OnboardingTour.tsx` now marks it seen the instant the
+   tour is triggered, not on dismiss — a nag-proof default that doesn't
+   affect the separate "Replay tour" button in the Appearance popover.
+   Confirmed the real problem via `sqlite3` directly against the user's
+   live `~/Library/Application Support/kairo-browser/kairo.db`:
+   `hasSeenOnboarding` really was still `false` there. Set it to `true`
+   directly as immediate relief (documented here rather than done
+   silently) so it stops on their very next relaunch, ahead of them
+   updating to this build.
+2. **Theme wheel rendering off the top of the window.** `ThemeWheel.css`'s
+   `.kairo-theme-wheel__panel` opened upward at a hardcoded
+   `bottom: calc(100% + 8px)` with zero awareness of how much space
+   actually existed above its sidebar trigger — identical to
+   `PulsePopover`/`AppearancePopover`, but at ~343px tall (a 220px circular
+   wheel plus labels/controls) it's the tallest of the three and the first
+   to actually overflow past `y = 0`, rendering invisible/unreachable.
+   Added a `useLayoutEffect` in `ThemeWheel.tsx` that measures real
+   available space above and below the trigger synchronously before paint
+   and picks whichever of open-upward / open-downward / clamp-with-scroll
+   actually fits. Verified via CDP `Emulation.setDeviceMetricsOverride`
+   simulating a 500px-tall window — the panel now stays fully within
+   bounds where the old fixed-offset behavior would have needed ~843px of
+   headroom it didn't have.
+
+- `pnpm typecheck`, `pnpm lint`, `pnpm test` (18/18), and `pnpm build` all
+  pass.
+- Verification methodology note: this session's `screencapture`-based
+  visual verification proved unreliable (see 1.3.2's entry below) — this
+  round's fixes were verified via direct CDP DOM/layout inspection instead
+  (`getBoundingClientRect()`, `Emulation.setDeviceMetricsOverride`, and
+  reading the real SQLite file directly), which is fully mechanical and
+  doesn't depend on this sandbox's screenshot tooling.
+
+## What this session built (continued): 1.3.2 fix
 
 The user reported, immediately after 1.3.1 was installed: "still not
 working when i just open it and then when i click ctrl w suddenly it

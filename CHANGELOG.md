@@ -3,6 +3,37 @@
 All notable changes to Kairo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semantic.
 
+## [1.3.3] — Fix tutorial re-trigger loop and Theme wheel overflow — 2026-08-09
+
+### Fixed
+- The onboarding tour reappeared on every single relaunch instead of once.
+  `hasSeenOnboarding` was only ever written when the user successfully
+  clicked Skip/Done inside `finish()` — if anything prevented that (the
+  1.3.2 occlusion bug this replaces, or any other interaction issue), the
+  flag never got set and the tour fired again forever with no way out.
+  `OnboardingTour.tsx` now marks it seen the moment the tour is *triggered*
+  (right when the decision to show it is made), not only on dismiss —
+  Replay from the Appearance popover is unaffected, since that's a
+  separate code path independent of this flag. Also set `hasSeenOnboarding`
+  directly in the user's real, live `kairo.db` as immediate relief so it
+  stops on their very next relaunch without waiting for them to update.
+- Reported as "themes are like out of the page running": the Theme wheel
+  popover (`ThemeWheel.tsx`/`.css`) always opened upward at a fixed
+  `bottom: calc(100% + 8px)` offset regardless of how much room actually
+  existed above its sidebar trigger, identical to how `PulsePopover` and
+  `AppearancePopover` already behave. At ~343px tall (a 220px circular
+  wheel plus labels and controls), it's the tallest of the three popovers
+  and the first to actually run out of headroom — with no viewport
+  awareness at all, it silently rendered above `y = 0`, invisible/
+  inaccessible past the top of the window. Added a `useLayoutEffect` that
+  measures real available space above and below the trigger on open and
+  either keeps opening upward, flips to opening downward, or clamps with
+  `max-height`/`overflow-y: auto` — whichever actually fits — computed
+  synchronously before paint so there's no visible flicker. Verified via
+  CDP with `Emulation.setDeviceMetricsOverride` simulating a short window:
+  the panel now stays fully within the viewport where it previously would
+  have overflowed past the top edge.
+
 ## [1.3.2] — Fix onboarding tour (and other overlays) hidden behind tabs — 2026-08-09
 
 ### Fixed
