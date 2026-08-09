@@ -1139,3 +1139,54 @@ remains unreproduced.
 
 **End-of-session git state:** 1.3.3 fix plus doc updates committed as one
 commit. No remote exists; nothing was pushed.
+
+## 2026-08-09 — Session 19 (directly observed)
+
+**Purpose:** asked the user to confirm 1.3.3. Response: "it still kinda
+does ttorial fixed" — the tutorial loop was resolved, but the Theme wheel
+issue persisted in some form. A follow-up multiple-choice question
+narrowed it down: still the Theme wheel popover specifically (not the
+background image, not an animation glitch), still "sometimes" rather than
+always — meaning the 1.3.3 fix was on the right track but had a real gap,
+not a wrong diagnosis.
+
+**Found the gap by re-reading the 1.3.3 code rather than guessing again:**
+`ThemeWheel.tsx`'s `useLayoutEffect` had `[open, timeBasedEnabled]` as its
+dependency array — it only measured available space and applied a
+position once, at the moment the panel opened. If the window was resized
+(or the trigger otherwise moved) *while the panel was already open*, the
+applied `top`/`bottom`/`maxHeight` values went stale, since nothing was
+ever listening for that. This is a real, previously-unconsidered gap in
+the original fix, not a sign the underlying approach was wrong.
+
+**Fix:** added a `window.addEventListener('resize', reposition)` for the
+panel's open lifetime (removed on close), reusing the exact same
+measurement logic so opening and resize-while-open are handled by one
+code path instead of two. Also hardened the math: `spaceAbove`/
+`spaceBelow` are now clamped to a minimum of `0` (previously, a trigger
+sitting at or above the window's own top edge could produce a negative
+`max-height`, which is meaningless and could behave unpredictably), and
+the two "fits without any clamp needed" branches now skip `max-height`/
+`overflow-y` entirely instead of applying a scroll clamp that would have
+been functionally harmless but pointless.
+
+**Verification:** via CDP against the real profile (`electron .` launched
+directly, confirmed via a known settings value that it was the real
+`kairo-browser` profile, not a stray default one): opened the panel in a
+tall window and confirmed it fit with no clamping, then used
+`Emulation.setDeviceMetricsOverride` combined with a manually dispatched
+`resize` event to shrink the window *while the panel was still open* —
+confirmed via `getBoundingClientRect()` that the panel correctly
+recomputed and stayed within `[0, innerHeight]` in both states, closing
+the exact gap that caused "sometimes." `pnpm typecheck`/`lint`/`test`
+(18/18)/`build` all pass. `package.json` bumped `1.3.3` → `1.3.4`, full
+`CHANGELOG.md` entry written. Rebuilt via `pnpm dist:mac` and reinstalled
+to `/Applications/Kairo.app`.
+
+**Still open:** the user's "add button"/"can't add my model" report
+remains unreproduced. Whether 1.3.4 fully resolves the Theme wheel issue
+is pending the user's next real-world check — this was the second attempt
+at the same bug, so it's flagged rather than assumed fixed.
+
+**End-of-session git state:** 1.3.4 fix plus doc updates committed as one
+commit. No remote exists; nothing was pushed.

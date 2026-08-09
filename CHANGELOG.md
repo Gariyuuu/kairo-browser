@@ -3,6 +3,31 @@
 All notable changes to Kairo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semantic.
 
+## [1.3.4] — Fix Theme wheel overflow still occurring after a resize — 2026-08-09
+
+### Fixed
+- The 1.3.3 Theme wheel positioning fix only measured available space once,
+  at the moment the panel opened (`useLayoutEffect` with no resize
+  listener). The user confirmed it "still runs off the page sometimes"
+  after 1.3.3 — root cause: if the window was resized (or anything else
+  moved the trigger) *while the panel was already open*, the applied
+  `top`/`bottom`/`maxHeight` went stale, since nothing ever recomputed it.
+  `ThemeWheel.tsx` now adds a `resize` listener for the lifetime of the
+  open panel (removed on close) that re-runs the same measurement, so it
+  stays correctly positioned across a live resize, not just at initial
+  open. Also hardened the underlying math: `spaceAbove`/`spaceBelow` are
+  now clamped to a minimum of `0` (a trigger sitting at or above the
+  window's own top edge previously could produce a negative `max-height`,
+  which is meaningless), and the "fits without any clamping" cases now
+  skip `max-height`/`overflow-y` entirely rather than applying a
+  functionally-equivalent but needless scroll clamp.
+- Verified via CDP: opened the panel in a tall window (fits, no clamp
+  needed), then used `Emulation.setDeviceMetricsOverride` plus a
+  dispatched `resize` event to shrink the window *while the panel stayed
+  open* — confirmed the panel's `getBoundingClientRect()` correctly
+  recomputes and stays within `[0, innerHeight]` in both states, not just
+  at initial open.
+
 ## [1.3.3] — Fix tutorial re-trigger loop and Theme wheel overflow — 2026-08-09
 
 ### Fixed

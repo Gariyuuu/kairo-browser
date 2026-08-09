@@ -277,6 +277,19 @@ state; this file is the durable phase-tracking view.
   inspection and `Emulation.setDeviceMetricsOverride` (not screenshots,
   which proved unreliable in this session's sandbox — see PROJECT_STATE.md).
   See PROJECT_STATE.md and CHANGELOG.md.
+- **1.3.4 — Fix Theme wheel resize-while-open case — DONE.** The user
+  confirmed 1.3.3's tutorial fix worked but the Theme wheel "still kinda
+  does" run off the page, "sometimes" — narrowed via a follow-up question
+  to the same popover, just intermittent. Root cause: the 1.3.3 fix only
+  measured available space once, on open — resizing the window (or
+  anything else moving the trigger) while the panel stayed open never
+  recomputed it. Added a `resize` listener for the panel's open lifetime,
+  plus clamped the space math to a minimum of `0` and skipped the scroll
+  clamp when the panel already fits cleanly. Verified via CDP: shrunk the
+  window with `Emulation.setDeviceMetricsOverride` and a dispatched
+  `resize` event *while the panel was still open*, confirming it now
+  recomputes and stays within bounds in both states. See PROJECT_STATE.md
+  and CHANGELOG.md.
 
 ## Roadmap status
 
@@ -294,13 +307,18 @@ PROJECT_STATE.md's "What's NOT done" for the consolidated list.
 
 ## Also outstanding (not phase work, but real gaps)
 
-- Neither 1.3.2's overlay-visibility fix nor 1.3.3's Theme wheel
-  positioning fix has been visually confirmed by a trustworthy real
-  screenshot — this session's sandbox's `screencapture` output proved
-  unreliable (see PROJECT_STATE.md's 1.3.2/1.3.3 sections for why both
-  were instead verified via direct CDP DOM/layout inspection). Both are
-  correct on inspection and passed every check available in this
-  environment, but treat them as unconfirmed until the user reports back.
+- 1.3.2's overlay-visibility fix (chrome overlays hidden behind the active
+  tab) has still not been directly confirmed — 1.3.3's separate fix to
+  `hasSeenOnboarding` (marking it seen on trigger rather than on dismiss)
+  means the tutorial no longer looping doesn't by itself prove the
+  occlusion fix works, since the tour now stops re-appearing either way.
+  This session's `screencapture` output proved unreliable for visual
+  checks (see PROJECT_STATE.md's 1.3.2 section), so it was verified via
+  CDP DOM/mechanism inspection only. The Theme wheel overflow fix, by
+  contrast, the user directly tested twice — confirming 1.3.3 helped but
+  didn't fully fix it (an unhandled resize-while-open case), then 1.3.4
+  addressed that specific gap; whether 1.3.4 is now fully solved is still
+  pending the user's next real-world check.
 - The user's "add button"/"can't add my model" bug report is unresolved —
   not fixed, because it could not be reproduced despite trying the two
   most plausible candidates (AI settings Save, Shields Add Domain) via

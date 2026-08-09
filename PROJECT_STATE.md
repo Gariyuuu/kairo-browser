@@ -5,12 +5,13 @@
 first-launch onboarding tour, more visible Prism backgrounds, a real
 main-process-blocking Project Orbit bug fixed, a real dark-theme
 readability bug in the tour fixed, a real bug in which chrome overlays
-were rendering invisibly underneath the active tab's native view fixed,
-and — most recently — a tutorial re-trigger loop and a Theme wheel
-viewport-overflow bug fixed — all found/requested from actually using the
-installed app. Read CLAUDE.md's warning about this repo moving fast before
-trusting any "current state" claim as eternal — but as of this edit, the
-tree is clean at the commit below.
+were rendering invisibly underneath the active tab's native view fixed, a
+tutorial re-trigger loop fixed, and — most recently — the Theme wheel
+viewport-overflow fix hardened to also stay correct across a live window
+resize (the first pass only measured once on open) — all found/requested
+from actually using the installed app. Read CLAUDE.md's warning about this
+repo moving fast before trusting any "current state" claim as eternal —
+but as of this edit, the tree is clean at the commit below.
 
 ## Current state (verified, not assumed)
 
@@ -28,10 +29,37 @@ tree is clean at the commit below.
   Onboarding tour + backgrounds (1.3.0) → `0fe2ec9` (doc fixup) →
   `ea71779` Fix tour dark-theme readability (1.3.1) → `072923c` Fix
   overlays hidden behind tabs (1.3.2) → `93f2d34` (doc fixup) →
-  `e7db209` Fix tutorial loop + Theme wheel overflow (1.3.3, 2026-08-09).
-- `package.json` version and `CHANGELOG.md`'s top entry both say `1.3.3`.
+  `e7db209` Fix tutorial loop + Theme wheel overflow (1.3.3) → `d74d782`
+  (doc fixup) → **Fix Theme wheel resize-while-open case (1.3.4,
+  2026-08-09, this session's commit)**.
+- `package.json` version and `CHANGELOG.md`'s top entry both say `1.3.4`.
 
-## What this session built, most recent first: 1.3.3 fix
+## What this session built, most recent first: 1.3.4 fix
+
+Asked the user to confirm 1.3.3; they said the tutorial loop was fixed but
+the Theme wheel "still kinda does" run off the page, "sometimes." A
+follow-up question narrowed it to: the Theme wheel popover specifically,
+still occurring occasionally rather than constantly — pointing at an edge
+case in the fix rather than the fix being wrong in principle. Re-reading
+`ThemeWheel.tsx`'s `useLayoutEffect` found it: the effect only measured
+space and set position once, when the panel opened (dependency array
+`[open, timeBasedEnabled]`) — if the window was resized, or the trigger
+otherwise moved, *while the panel was already open*, nothing ever
+recomputed it, so the applied position could go stale and overflow again.
+Added a `resize` listener for the panel's open lifetime that reruns the
+same measurement, plus hardened the space math to clamp at `0` (a trigger
+at or above the window's own top edge previously could yield a negative
+`max-height`) and to skip the scroll clamp entirely in the common case
+where the panel already fits without one. Verified via CDP: opened the
+panel in a tall window (fits cleanly), then used `Emulation.
+setDeviceMetricsOverride` plus a dispatched `resize` event to shrink the
+window *while the panel remained open* — confirmed it correctly
+recomputes and stays within `[0, innerHeight]` in both states. `pnpm
+typecheck`/`lint`/`test` (18/18)/`build` all pass. `package.json` bumped
+`1.3.3` → `1.3.4`. Rebuilt via `pnpm dist:mac` and reinstalled to
+`/Applications/Kairo.app`.
+
+## What this session built (continued): 1.3.3 fix
 
 The user reported two more real, live issues after 1.3.2 shipped: "the
 tutorial keeps going on remove that issue, like it keeps pooping up when i

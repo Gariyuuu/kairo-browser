@@ -62,21 +62,39 @@ export function ThemeWheel({ collapsed }: { collapsed: boolean }): React.JSX.Ele
   // scrolled sidebar, ran it off the top of the page entirely with no way
   // to see or dismiss it except clicking elsewhere. Measure real available
   // space on open and flip to opening downward, or clamp with a scrollbar,
-  // whichever actually fits.
+  // whichever actually fits. Recomputes on resize too — the first version
+  // of this fix only measured once on open, so resizing the window (or
+  // anything else that moved the trigger) while the panel was already open
+  // went stale and could still run off the page.
   useLayoutEffect(() => {
     if (!open) return
     const trigger = ref.current
     const panel = panelRef.current
     if (!trigger || !panel) return
-    const triggerRect = trigger.getBoundingClientRect()
-    const panelHeight = panel.scrollHeight
-    const spaceAbove = triggerRect.top - 8
-    const spaceBelow = window.innerHeight - triggerRect.bottom - 8
-    if (panelHeight > spaceAbove && spaceBelow > spaceAbove) {
-      setPanelStyle({ top: 'calc(100% + 8px)', bottom: 'auto', maxHeight: spaceBelow, overflowY: 'auto' })
-    } else {
-      setPanelStyle({ bottom: 'calc(100% + 8px)', top: 'auto', maxHeight: spaceAbove, overflowY: 'auto' })
+
+    function reposition(): void {
+      const triggerRect = trigger!.getBoundingClientRect()
+      const panelHeight = panel!.scrollHeight
+      // Clamped to 0: if the trigger itself sits at or above the top edge
+      // (or the window is simply too short for this panel no matter what),
+      // a negative space value would produce a nonsensical negative
+      // max-height instead of a real, if imperfect, clamp.
+      const spaceAbove = Math.max(0, triggerRect.top - 8)
+      const spaceBelow = Math.max(0, window.innerHeight - triggerRect.bottom - 8)
+      if (panelHeight <= spaceAbove) {
+        setPanelStyle({ bottom: 'calc(100% + 8px)', top: 'auto', maxHeight: undefined, overflowY: undefined })
+      } else if (panelHeight <= spaceBelow) {
+        setPanelStyle({ top: 'calc(100% + 8px)', bottom: 'auto', maxHeight: undefined, overflowY: undefined })
+      } else if (spaceBelow > spaceAbove) {
+        setPanelStyle({ top: 'calc(100% + 8px)', bottom: 'auto', maxHeight: spaceBelow, overflowY: 'auto' })
+      } else {
+        setPanelStyle({ bottom: 'calc(100% + 8px)', top: 'auto', maxHeight: spaceAbove, overflowY: 'auto' })
+      }
     }
+
+    reposition()
+    window.addEventListener('resize', reposition)
+    return () => window.removeEventListener('resize', reposition)
   }, [open, timeBasedEnabled])
 
   const shown: ThemeInfo | null =

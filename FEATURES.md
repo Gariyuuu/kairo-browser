@@ -364,7 +364,14 @@ reader consumes — contains the `log`/`status` roles and correctly-named
 | Feature | Status | Where |
 |---|---|---|
 | Tour marks itself seen on trigger, not just on dismiss | Verified | `OnboardingTour.tsx` — write moved into the same effect that decides to show the tour; confirmed the real profile's `hasSeenOnboarding` was still `false` via direct `sqlite3` inspection before the fix |
-| Theme wheel popover stays within the viewport | Verified | `ThemeWheel.tsx` `useLayoutEffect` measuring real `getBoundingClientRect()`/`window.innerHeight`, applied via inline `top`/`bottom`/`maxHeight`/`overflowY`; confirmed via CDP `Emulation.setDeviceMetricsOverride` simulating a short window — panel stays within `[0, innerHeight]` where the old fixed-offset CSS would have overflowed past the top |
+| Theme wheel popover stays within the viewport | Verified, superseded by 1.3.4 below (had a resize-while-open gap) | `ThemeWheel.tsx` `useLayoutEffect` measuring real `getBoundingClientRect()`/`window.innerHeight`, applied via inline `top`/`bottom`/`maxHeight`/`overflowY`; confirmed via CDP `Emulation.setDeviceMetricsOverride` simulating a short window — panel stays within `[0, innerHeight]` where the old fixed-offset CSS would have overflowed past the top |
+
+## 1.3.4 — Fix Theme wheel resize-while-open case — DONE, verified via CDP
+
+| Feature | Status | Where |
+|---|---|---|
+| Theme wheel popover repositions live across a resize while open | Verified | `ThemeWheel.tsx` — `resize` listener added for the panel's open lifetime, reusing the 1.3.3 measurement logic; confirmed via CDP `Emulation.setDeviceMetricsOverride` + a dispatched `resize` event fired *while the panel was already open* — position correctly recomputes and stays within `[0, innerHeight]` |
+| Space math hardened against a trigger near/above the window's own top edge | Verified | `ThemeWheel.tsx` — `spaceAbove`/`spaceBelow` clamped to a minimum of `0`, preventing a nonsensical negative `max-height` |
 
 ## Beyond 1.3.0
 
