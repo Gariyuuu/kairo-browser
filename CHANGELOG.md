@@ -3,6 +3,44 @@
 All notable changes to Kairo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semantic.
 
+## [1.0.0] — Launch — 2026-08-09
+
+### Added
+- A real app icon (`build/icon.icns`): a rounded-square dark tile with a
+  bold "K" mark in Kairo's actual accent color (`#7C9CFF`), generated at
+  every required size from a 1024×1024 source and built via macOS's
+  `iconutil` — not a stock/placeholder icon.
+- A real `electron-builder` "build" config in `package.json` (`appId:
+  com.gariyuu.kairo`, `productName: Kairo`, arm64 `dmg` target,
+  `asarUnpack` for `better-sqlite3`'s native binary) — previously
+  undefined, meaning `pnpm dist:mac` would have run with untuned defaults.
+- Verified, working macOS packaging: `pnpm dist:mac` produces a real
+  `Kairo-1.0.0-arm64.dmg` that mounts cleanly (checksums verified via
+  `hdiutil attach`) and a real `Kairo.app` that was launched directly and
+  driven over CDP — confirming the preload attaches, `window.kairo` is
+  present, and critically that the native `better-sqlite3` module loads
+  correctly from inside the packaged asar archive (settings, the 14 seeded
+  themes, and tab creation all worked against the packaged build, not just
+  `pnpm dev`).
+- A rewritten README.md and DEPLOYMENT.md reflecting real, current status
+  (Phases 1-11 complete, packaging verified) rather than the prior "never
+  packaged" snapshot.
+
+### Known limitation (documented, not hidden)
+- **The packaged app is ad-hoc signed only — not notarized.** Checked
+  directly: `security find-identity -v -p codesigning` reports zero valid
+  identities on this machine, so `electron-builder` skips real code
+  signing, and `codesign -dv` on the output confirms `Signature=adhoc`,
+  `TeamIdentifier=not set`. This was a deliberate choice (asked and
+  confirmed) rather than fabricating a "signed build" claim with no real
+  Apple Developer ID certificate behind it: real notarization requires a
+  paid Apple Developer account, a Developer ID Application certificate,
+  and Apple ID credentials for the notarization step, none of which exist
+  in this environment. Distributing this `.dmg` to another Mac would
+  trigger a Gatekeeper "unidentified developer" warning. See
+  DEPLOYMENT.md for the exact commands/output this was verified against
+  and what real notarization would additionally require.
+
 ## [0.11.0] — Polish — 2026-08-09
 
 ### Added

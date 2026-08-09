@@ -1,19 +1,15 @@
 # Kairo — Deployment
 
-## Current status: never packaged, never distributed, never deployed publicly
+## Current status: packaging verified, distribution not set up
 
-This is a personal desktop app run via `pnpm dev` on the developer's own
-machine. There is no CI, no auto-update mechanism, no code signing set up,
-and no release has ever been built or distributed. This matches prior
-project notes and was verified directly: `out/` (the build output directory)
-exists in the working tree from local `pnpm build` runs during this
-documentation pass, but there is no `release/` or `dist-electron/` directory
-(both are gitignored and, per file inspection, absent) — meaning
-`electron-builder` (the packaging step, `pnpm dist:mac`) has not been run in
-this repo, or at least not recently enough to leave output. **This has not
-been verified by actually running `pnpm dist:mac`** in this pass — that
-command was not exercised, since the point of this documentation pass was
-docs and understanding the tree, not producing a distributable build.
+As of Phase 12 ("Launch"), `pnpm dist:mac` has been run and its output
+directly verified — not just assumed to work because the script exists.
+It's still a personal desktop app: no CI, no auto-update, no distribution
+channel, and — this matters — **no real Apple code signing**. `security
+find-identity -v -p codesigning` on this machine reports zero valid
+identities, so the packaged app is ad-hoc signed only (see "Code signing /
+notarization" below). It has never been distributed to another machine or
+another person.
 
 ## How to run it locally (development)
 
@@ -40,30 +36,66 @@ producing `out/main/index.js`, `out/preload/index.cjs` + `tab.cjs`,
 `out/renderer/*`). This does **not** produce a runnable `.app` — it's the
 JS/asset bundle electron-builder would then package.
 
-## How to package (never verified in this repo)
+## How to package (verified working, Phase 12)
 
 ```bash
 pnpm dist:mac   # electron-vite build && electron-builder --mac
 ```
 
-Defined in `package.json` but **not exercised during this documentation
-pass** and no evidence in the repo (no `release/`ing artifacts, no
-`electron-builder.yml`/`electron-builder.json` config file found) that it
-has ever been run successfully. There is no `electron-builder` config block
-in `package.json` either — electron-builder would run with its defaults
-(app id, product name, etc. inferred from `package.json`'s `name`/
-`description`/`author`), which is very likely not what you'd want for an
-actual signed distributable (no explicit `appId`, no entitlements file for
-`hardenedRuntime`/notarization, no icon configured beyond whatever
-electron-builder defaults to). Treat "1.0.0 — Launch" (ROADMAP.md) as
-requiring real packaging config work, not just running this script.
+`package.json` now has a real `"build"` config block (`appId:
+com.gariyuu.kairo`, `productName: Kairo`, icon at `build/icon.icns`, output
+to `release/`, arm64-only `dmg` target, `asarUnpack` for
+`better-sqlite3`'s native binary so the packaged app can still load it from
+inside the asar archive). Verified end to end in this pass, not just "the
+script ran without erroring":
+
+- `pnpm dist:mac` produces `release/Kairo-<version>-arm64.dmg` (~134MB) and
+  the unpacked `release/mac-arm64/Kairo.app`.
+- The `.dmg` mounts cleanly via `hdiutil attach` (all checksums verified)
+  and contains `Kairo.app` plus the expected `Applications` symlink.
+- The unpacked `.app` was launched directly
+  (`Contents/MacOS/Kairo --remote-debugging-port=... --user-data-dir=...`,
+  with `ELECTRON_RUN_AS_NODE` unset — see the same gotcha in
+  HANDOFF.md/CLAUDE.md) and driven over CDP: `window.kairo` is present, the
+  preload attached correctly, and — critically — **the native
+  `better-sqlite3` module loads correctly from inside the packaged asar**
+  (`window.kairo.settings.get()`, `window.kairo.themes.getAll()` returning
+  the real 14 seeded themes, and tab creation all worked against the
+  packaged build, not just `pnpm dev`).
+- `build/icon.icns` is a real, generated `.icns` (not a placeholder/stock
+  icon) — a rounded-square dark tile with a "K" mark in Kairo's actual
+  accent color (`#7C9CFF`), built via Pillow + macOS's `iconutil` from a
+  1024×1024 source (`build/icon_source.png`, kept in the repo for
+  regeneration) at all required icon sizes.
 
 ## Code signing / notarization
 
-Not configured. No Apple Developer ID, no entitlements file, no
-notarization script found anywhere in the repo. This means even if
-`pnpm dist:mac` were run today, the resulting `.app` would trigger macOS
-Gatekeeper warnings and would not be notarized.
+**Ad-hoc signed only — not notarized, not distributable to another Mac
+without a Gatekeeper warning.** This was checked directly, not assumed:
+`security find-identity -v -p codesigning` reports zero valid identities on
+this machine, so `electron-builder` logs "skipped macOS application code
+signing" during the build. `codesign -dv` on the resulting `.app` shows
+`Signature=adhoc`, `TeamIdentifier=not set` — Electron's own ad-hoc
+signature (required for any binary to execute at all on Apple Silicon) is
+present, but there's no real Developer ID signature layered on top.
+`spctl --assess --type execute` fails against it ("code has no resources
+but signature indicates they must be present") — a real Gatekeeper
+rejection for full re-signing, though this specific check doesn't block
+*locally built, non-quarantined* launches, which is what was verified
+above.
+
+Real distribution (sending this `.dmg` to another Mac, or that Mac
+downloading it) would trigger a full Gatekeeper "unidentified developer"
+block, because there's no `com.apple.quarantine` concern on a locally-built
+file but there would be the moment it crosses a network boundary. Getting
+past that for real requires: a paid Apple Developer Program membership, a
+"Developer ID Application" certificate installed in this machine's
+Keychain, `hardenedRuntime: true` + an entitlements file, and running
+`electron-builder`'s notarization step (Apple ID + app-specific password or
+API key). None of that exists here — this was a deliberate, explicit
+decision (asked and confirmed) to ship real, working, verified *local*
+packaging infrastructure rather than fabricate a "signed" claim with no
+real certificate behind it.
 
 ## Environment / secrets
 

@@ -537,3 +537,76 @@ of the five audit items were already fine), TASKS.md (Phase 11 moved to
 
 **End-of-session git state:** Phase 11 source + doc updates committed as
 one commit. No remote exists; nothing was pushed.
+
+## 2026-08-09 — Session 13 (directly observed)
+
+**Purpose:** Phase 12 ("Launch") from ROADMAP.md — the last phase: macOS
+packaging (`.dmg`), an app icon, a signed build, a README, first stable
+release.
+
+**Checked a hard constraint before writing any config:** ran
+`security find-identity -v -p codesigning`, which reported zero valid
+identities on this machine. Real Apple notarization needs a paid
+Developer account, a Developer ID Application certificate, and Apple ID
+credentials for the notarization step — none of which this session has or
+can fabricate. Asked the user directly how to handle the "signed build"
+requirement rather than guessing or quietly shipping something
+mislabeled; they confirmed: build unsigned/ad-hoc and document it
+honestly rather than trying to wire in credentials that don't exist.
+
+**What was built:** a real app icon generated via a Python/Pillow script
+(`build/icon_source.png`, kept for regeneration) — a rounded-square dark
+tile using Kairo's own `--kairo-bg`/`--kairo-surface` tones with a bold
+"K" in the app's real accent color (`#7C9CFF`, Arial Rounded Bold),
+rendered at 1024×1024, downsampled to all required sizes, and assembled
+into `build/icon.icns` via macOS's `iconutil` — not a stock or
+placeholder icon. A real `electron-builder` "build" config added to
+`package.json` (`appId: com.gariyuu.kairo`, `productName: Kairo`, arm64
+`dmg` target, `asarUnpack` for `better-sqlite3`'s native binary, since
+native modules need explicit handling inside an asar archive).
+README.md and DEPLOYMENT.md rewritten to describe verified current state
+instead of the prior "never packaged" snapshot.
+
+**Verification that actually exercised the packaged artifact, not just
+the build script exiting 0:** ran `pnpm dist:mac`, which produced a real
+`release/Kairo-1.0.0-arm64.dmg` (~134MB) and `release/mac-arm64/Kairo.app`.
+Mounted the `.dmg` via `hdiutil attach` — every checksum (MBR, GPT
+header/table, APFS payload) verified — confirmed it contains `Kairo.app`
+plus the expected `Applications` symlink, then cleanly unmounted it.
+Launched the unpacked `.app` directly
+(`Contents/MacOS/Kairo --remote-debugging-port=...`, with
+`ELECTRON_RUN_AS_NODE` unset — the same recurring environment gotcha
+from every prior phase) and drove it over CDP: `window.kairo` is present,
+and — the part that actually proves the native-module story, not just
+that the app opens a window — `window.kairo.settings.get()`,
+`window.kairo.themes.getAll()` (returning all 14 real seeded themes), and
+tab creation all succeeded against the packaged asar build specifically,
+confirming `better-sqlite3`'s native binary genuinely loads from the
+`asarUnpack` path in a real packaged context, not just `pnpm dev`.
+Checked signing status directly rather than assuming: `codesign -dv`
+showed `Signature=adhoc`, `TeamIdentifier=not set`; `spctl --assess
+--type execute` failed against the bundle — a real, unglossed finding,
+documented in DEPLOYMENT.md rather than omitted or downplayed.
+
+**A note on what "1.0.0" means here:** this is the one ROADMAP.md item
+across all 12 phases that couldn't be verified as "actually working" the
+way every other feature in this project was — not because the code is
+wrong, but because the missing piece (a paid Apple Developer credential)
+is external and this session has no access to it and won't fabricate one.
+That distinction is preserved explicitly in PROJECT_STATE.md,
+DEPLOYMENT.md, and the CHANGELOG rather than blurred into a blanket
+"Launch complete" claim.
+
+**Documentation updated to match:** PROJECT_STATE.md rewritten for Phase
+12 (including an explicit "what Phase 12 actually built" section
+naming the one unverifiable item), TASKS.md (Phase 12 moved to
+"Completed, with one documented exception," plus a new "Roadmap status"
+note that the original phase list is now fully worked through),
+FEATURES.md and CHANGELOG.md (`[1.0.0] — Launch` entry), README.md and
+DEPLOYMENT.md rewrites, `package.json` version bumped to `1.0.0`.
+
+**End-of-session git state:** Phase 12 source + doc updates committed as
+one commit. No remote exists; nothing was pushed. `release/` (the actual
+`.dmg`/`.app` build output) was deleted after verification since it's
+gitignored and regenerable via `pnpm dist:mac` — not something to leave
+sitting in the working tree.

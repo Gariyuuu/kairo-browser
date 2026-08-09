@@ -152,15 +152,34 @@ state; this file is the durable phase-tracking view.
   that exact code; pressing Escape on an open Shields popover closed it
   and returned focus to the trigger button, confirmed via
   `document.activeElement` — see PROJECT_STATE.md and CHANGELOG.md.
+- **Phase 12 — Launch (1.0.0) — DONE, with one documented exception.**
+  A real, generated app icon (`build/icon.icns`, Pillow + `iconutil`, not
+  a stock asset). A real `electron-builder` config added to
+  `package.json`. `pnpm dist:mac` verified end to end: produces a real
+  `.dmg` that mounts cleanly (`hdiutil attach`, checksums verified) and a
+  real `.app` that was launched directly and driven over CDP, confirming
+  `better-sqlite3`'s native module genuinely loads from inside the
+  packaged asar (settings, all 14 seeded themes, and tab creation worked
+  against the packaged build). README.md and DEPLOYMENT.md rewritten to
+  match verified reality. **Exception:** real code signing was not
+  achievable — `security find-identity -v -p codesigning` reports zero
+  identities on this machine, so the build is ad-hoc signed only
+  (`codesign -dv` confirms `Signature=adhoc`, `TeamIdentifier=not set`)
+  and not notarized. This was surfaced to the user directly rather than
+  faked or silently skipped; they confirmed proceeding with a real,
+  honestly-labeled unsigned build — see PROJECT_STATE.md, DEPLOYMENT.md,
+  and CHANGELOG.md.
 
-## Not started (roadmap only, no code exists)
+## Roadmap status
 
-Per ROADMAP.md, in order:
-
-- **1.0.0 — Launch** — macOS packaging (`.dmg`), signed build, first stable
-  release. `electron-builder` is a configured dependency
-  (`dist:mac` script exists in `package.json`) but has never been run/
-  verified in this repo — see DEPLOYMENT.md.
+Every phase in ROADMAP.md's original 0.1.0 → 1.0.0 list is now complete
+(see "Completed" above). Remaining work is either the code-signing gap
+above, or the smaller scope boundaries documented within each phase's own
+entry (Prism's tab/sidebar style selectors, Shields' curated-not-
+comprehensive blocklist, Pulse's lack of historical memory graphs, Ask's
+single provider adapter and lack of persisted history, Polish's lack of
+full focus-trapping) — see PROJECT_STATE.md's "What's NOT done" for the
+consolidated list.
 
 ## Also outstanding (not phase work, but real gaps)
 

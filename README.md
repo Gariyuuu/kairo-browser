@@ -1,9 +1,13 @@
 # Kairo
 
 A personal, Chromium-based desktop browser built on Electron. Real browser
-fundamentals (tabs, history, bookmarks, downloads) plus a project-aware home
-surface ("Project Orbit") that reads `~/Projects`, a synchronized theme
-engine, and workspace/mode support — built on one custom design system.
+fundamentals (tabs, history, bookmarks, downloads), a project-aware home
+surface ("Project Orbit") that reads `~/Projects`, workspaces and modes, a
+full theme engine (Prism) with a live theme wheel and custom theme creator,
+real tracker/ad blocking and a per-site permission manager (Shields), live
+per-tab memory/CPU display and a battery saver mode (Pulse), and an
+AI sidebar / Ask page backed by any OpenAI-compatible endpoint (Ask) — all
+built on one custom design system.
 
 This is a single-user personal project, not a product. See CLAUDE.md for the
 full operating manual and DECISIONS.md/ARCHITECTURE.md for why it's built
@@ -11,10 +15,14 @@ the way it is.
 
 ## Status
 
-Phases 1-6 (Genesis/Facet/Home/Orbit/Workspaces/Modes) are committed and working —
-see PROJECT_STATE.md for the exact current state before assuming anything
-about what's "done." Never packaged or distributed — see
-DEPLOYMENT.md.
+Phases 1-11 (Genesis through Polish) are committed and working — see
+PROJECT_STATE.md for the exact current state before assuming anything about
+what's "done." macOS packaging (`pnpm dist:mac`) has been verified end to
+end: it produces a real, launchable `.dmg`/`.app`, but the build is
+**ad-hoc signed only** — there is no Apple Developer ID on this machine, so
+it is not notarized and would trigger a Gatekeeper warning on any other
+Mac. See DEPLOYMENT.md for exactly what that means and what real
+distribution would require.
 
 ## Requirements
 
@@ -37,7 +45,7 @@ pnpm dev
 | `pnpm typecheck` | `tsc --noEmit` for both main/preload and renderer configs |
 | `pnpm lint` | Currently broken — no ESLint config exists yet, see TESTING.md |
 | `pnpm test` | Currently finds zero tests, see TESTING.md |
-| `pnpm dist:mac` | Build + package for macOS via electron-builder — never verified in this repo, see DEPLOYMENT.md |
+| `pnpm dist:mac` | Build + package for macOS via electron-builder into `release/` — verified working (real `.dmg`, launches, native SQLite module loads correctly), ad-hoc signed only, see DEPLOYMENT.md |
 
 ## Documentation map
 

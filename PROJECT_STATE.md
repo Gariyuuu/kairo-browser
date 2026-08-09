@@ -1,23 +1,89 @@
 # Kairo — Project State
 
-**Last verified:** 2026-08-09. Phase 11 (Polish) is now finished, verified,
+**Last verified:** 2026-08-09. Phase 12 (Launch) is now finished, verified,
 and committed. Read CLAUDE.md's warning about this repo moving fast before
 trusting any "current state" claim as eternal — but as of this edit, the
 tree is clean at the commit below.
 
 ## Current state (verified, not assumed)
 
-- Commits, all `2026-08-07` through `2026-08-08` except the last:
+- Commits, all `2026-08-07` through `2026-08-09` except the last:
   `c70c949` Genesis (0.1.0) → `dd37769` Facet (0.2.0) → `f9adf2b` Home
   (0.3.0) → `0220f63` Orbit (0.4.0) → `e11b78c` (documentation) →
   `18bc6fe` Workspaces (0.5.0) → `dceec82` (doc fixup) → `b6e346a` Modes
   (0.6.0) → `646b3da` Prism (0.7.0) → `c582271` (doc fixup) → `47aa79a`
   Shields (0.8.0) → `e090ed2` (doc fixup) → `3bf1a53` Pulse (0.9.0) →
   `21be674` (doc fixup) → `f3f4430` Ask (0.10.0) → `20dcc66` (doc fixup)
-  → `2478331` Polish (0.11.0, 2026-08-09).
-- `package.json` version and `CHANGELOG.md`'s top entry both say `0.11.0`.
+  → `2478331` Polish (0.11.0) → `c223af1` (doc fixup) → **Launch (1.0.0,
+  2026-08-09, this session's commit)**.
+- `package.json` version and `CHANGELOG.md`'s top entry both say `1.0.0`.
 
-## What this session built: Phase 11 — Polish
+## What this session built: Phase 12 — Launch
+
+The last ROADMAP.md phase: macOS packaging, an app icon, a signed build,
+a README, and a first stable release. Four of those five landed exactly
+as scoped; the fifth (real code signing) hit a hard external constraint —
+see below, this was surfaced to the user directly rather than either
+blocking or fabricating a "signed" claim.
+
+New files: `build/icon.icns` (real, generated), `build/icon_source.png`
+(the 1024×1024 source, kept for regeneration). Modified: `package.json`
+(version 1.0.0, a real `"build"` config block for `electron-builder` —
+`appId`, `productName`, arm64 `dmg` target, `asarUnpack` for
+`better-sqlite3`), `README.md` and `DEPLOYMENT.md` (rewritten to reflect
+verified current state), `CHANGELOG.md` (1.0.0 entry).
+
+- Checked code-signing availability directly before deciding how to
+  proceed: `security find-identity -v -p codesigning` reports zero valid
+  identities on this machine. Asked the user how to handle this rather
+  than guessing — they confirmed: build unsigned/ad-hoc and document it
+  honestly, rather than trying to wire in credentials that don't exist
+  here.
+- The icon was generated, not sourced from a stock asset: a Python/Pillow
+  script drew a rounded-square dark tile (gradient between Kairo's own
+  `--kairo-bg`/`--kairo-surface` tones) with a bold "K" in the app's real
+  accent color (`#7C9CFF`, Arial Rounded Bold), rendered at 1024×1024,
+  downsampled to every required icon size, and assembled into a real
+  `.icns` via macOS's `iconutil`.
+- `pnpm typecheck` and `pnpm build` both pass — confirmed directly.
+- Verified beyond "the command exited 0" — actually exercised the
+  packaged artifact, not just the packaging script:
+  - `pnpm dist:mac` produced a real `release/Kairo-1.0.0-arm64.dmg`
+    (~134MB) and `release/mac-arm64/Kairo.app`.
+  - The `.dmg` was mounted via `hdiutil attach` — every checksum
+    (MBR, GPT header/table, APFS payload) verified — and confirmed to
+    contain `Kairo.app` plus the expected `Applications` symlink, then
+    cleanly unmounted.
+  - The unpacked `.app` was launched directly (with `ELECTRON_RUN_AS_NODE`
+    unset, the same recurring gotcha from every prior phase) and driven
+    over CDP: `window.kairo` present, and — the part that actually proves
+    the native module story works — `window.kairo.settings.get()`,
+    `window.kairo.themes.getAll()` (returning all 14 real seeded themes),
+    and tab creation all succeeded against the **packaged asar build**,
+    confirming `better-sqlite3`'s native binary genuinely loads correctly
+    from the `asarUnpack` path, not just in dev.
+  - `codesign -dv` on the built `.app` was read directly:
+    `Signature=adhoc`, `TeamIdentifier=not set` — confirming Electron's
+    own required ad-hoc signature is present but no real Developer ID
+    signature exists. `spctl --assess --type execute` fails against it, a
+    real (not glossed-over) Gatekeeper finding, documented in
+    DEPLOYMENT.md rather than omitted.
+
+**Known limitation, stated plainly:** this build is not notarized and
+would trigger a Gatekeeper warning if given to another Mac. Real
+notarization needs a paid Apple Developer account, a Developer ID
+Application certificate, and Apple ID credentials for the notarization
+step — none of which exist in this environment, and none of which this
+session fabricated. If the user later gets a Developer ID, wiring it in
+is mechanical (`CSC_LINK`/`CSC_KEY_PASSWORD` env vars or a real identity
+in Keychain, `hardenedRuntime: true`, an entitlements file, and
+`electron-builder`'s notarize step) — see DEPLOYMENT.md.
+
+*(Below this point, "What Phase 11 actually built" and earlier sections
+are retained as history from prior sessions — still accurate for their
+phases, just superseded as "current" by the above.)*
+
+## Phase 11 verification (prior session, still accurate)
 
 Unlike every prior phase, this one didn't add a subsystem — it audited
 five real surfaces (startup perf, animation/reduced-motion, keyboard
@@ -37,7 +103,6 @@ overlay hook), 7 icon-only buttons across `ModeSwitcher.tsx`,
 AIChatPanel.tsx` (`saveSettings()` error handling), `package.json` +
 `CHANGELOG.md` (0.11.0 bump).
 
-- `pnpm typecheck` and `pnpm build` both pass — confirmed directly.
 - Audit findings that required **no code change**, verified rather than
   assumed: `prefers-reduced-motion: reduce` support already existed
   globally since Phase 2 (`global.css`) and, on inspection, already
@@ -66,10 +131,6 @@ AIChatPanel.tsx` (`saveSettings()` error handling), `package.json` +
     back from live DOM state.
   - Confirmed a real `aria-label` ("Activate Build mode") on a live
     rendered `ModeSwitcher` button via `getAttribute`.
-
-*(Below this point, "What Phase 10 actually built" and earlier sections
-are retained as history from prior sessions — still accurate for their
-phases, just superseded as "current" by the above.)*
 
 ## Phase 10 verification (prior session, still accurate)
 
@@ -494,46 +555,65 @@ reads the message, without Kairo maintaining its own translation table of
 Chromium net error codes that could drift out of sync with the Chromium
 version bundled by a given Electron release.
 
+## What Phase 12 actually built
+
+Every ROADMAP.md 1.0.0 item was pursued, and four of five landed as real,
+verified work: a generated (not stock) app icon, a real electron-builder
+config, a verified `.dmg`/`.app` build (mounted, launched, and driven over
+CDP against the packaged asar to confirm the native SQLite module
+actually loads), and rewritten README/DEPLOYMENT docs. The fifth —
+"signed build" — hit a real external constraint: this machine has zero
+code-signing identities, and real notarization needs a paid Apple
+Developer account this session has no access to and cannot fabricate.
+Rather than either quietly shipping an unsigned build mislabeled as
+"done" or blocking the whole phase on a credential gap, this was surfaced
+to the user directly (a real cost/access tradeoff, the same bar used for
+Phase 10's provider choice) — they chose to proceed with a real, honestly
+documented ad-hoc build over stalling. This is the one ROADMAP.md item
+across all 12 phases that could not be verified as "actually working" in
+the way every other feature was, because the missing piece is a
+credential, not code — and that distinction is preserved in the docs
+rather than blurred.
+
 ## What's NOT done
 
-Everything from `1.0.0` onward per ROADMAP.md: macOS packaging (`.dmg`),
-app icon, signed build, README, first stable release. Also not built,
-despite being mentioned in the original product spec's Focus Mode
-description: a Pomodoro timer, task list, or quick-notes system — Focus
-mode today only gets a distinct accent + empty pinned links + optional
-distraction blocking, not a full "focus session" feature set. Within
-Prism (0.7.0): no "tab style"/"sidebar style" selectors — no real
-variants exist to back them. Within Shields (0.8.0): the tracker
-blocklist is a small curated list, not a comprehensive filter-list
-subscription system; there's no UI to add custom blocked domains yet
-(only the per-site on/off toggle and the 9-permission manager). Within
-Pulse (0.9.0): no historical/graphed memory over time (only a live
-snapshot); no per-tab "kill/reload heavy tab" action from the popover
-itself. Within Ask (0.10.0): only one concrete provider adapter
-(OpenAI-compatible) exists, not the "pick Anthropic or OpenAI" shape from
-the original ROADMAP.md wording — a deliberate, user-directed choice; no
-persisted chat history; no per-conversation naming/history list. Within
-Polish (0.11.0): no full keyboard focus-trapping in popovers (Escape/
-initial-focus/focus-return only, see above); no accessibility audit
-beyond keyboard nav and aria-label coverage (no screen-reader pass, no
-color-contrast audit); `kairo://load-error` doesn't special-case any
-error code beyond passing through Chromium's own message. No ESLint
-config exists (`pnpm lint` cannot run). Zero test files exist despite
-`vitest` being configured. No git remote is configured and none should be
-created without the repo owner's explicit say-so.
+The core ROADMAP.md phase list (0.1.0 through 1.0.0) is now complete.
+What remains is the signing/notarization gap above, plus smaller,
+already-documented scope boundaries from earlier phases: a Pomodoro
+timer/task list/quick-notes system mentioned in the original product
+spec's Focus Mode description (Focus mode today only gets a distinct
+accent + empty pinned links + optional distraction blocking); Prism
+(0.7.0) has no "tab style"/"sidebar style" selectors (no real variants
+exist to back them); Shields (0.8.0)'s tracker blocklist is a small
+curated list, not a filter-list subscription system, and has no UI to
+add custom blocked domains; Pulse (0.9.0) has no historical/graphed
+memory over time and no per-tab "kill/reload" action from its popover;
+Ask (0.10.0) has only one concrete provider adapter (OpenAI-compatible,
+a deliberate user-directed choice) and no persisted chat history; Polish
+(0.11.0) has no full keyboard focus-trapping in popovers (Escape/
+initial-focus/focus-return only) and no screen-reader or color-contrast
+audit. No ESLint config exists (`pnpm lint` cannot run). Zero test files
+exist despite `vitest` being configured. No git remote is configured and
+none should be created without the repo owner's explicit say-so. No
+Windows/Linux support (macOS-only `titleBarStyle` usage, unguarded — see
+DEPLOYMENT.md's "Platforms" section, a pre-existing discrepancy from
+Phase 1 that was never fixed).
 
 ## Immediate next steps for whoever picks this up
 
 1. Run `git status` and `git log --oneline` yourself before trusting any
    commit hash above.
-2. Read ROADMAP.md and DEPLOYMENT.md for what `1.0.0 — Launch` actually
-   requires before starting it — this is the first phase that produces a
-   distributable artifact (a signed `.dmg`), which is a meaningfully
-   different kind of work (code signing, notarization, an app icon that
-   doesn't exist yet) from anything built so far.
-3. Keep the "no fake data" invariant — every phase since Phase 1 has been
-   verified via CDP against real running state, not just typechecked; hold
-   new work to the same bar. For packaging specifically: don't claim a
-   build is "signed" or "notarized" unless `codesign`/`spctl`/Apple's
-   notarization service actually confirm it — these are externally
-   verifiable facts, not something to assert from reading a config file.
+2. If real distribution is ever wanted: get a paid Apple Developer
+   account, install a "Developer ID Application" certificate in this
+   machine's Keychain, add `hardenedRuntime: true` + an entitlements file
+   to the `mac` build config, and run `electron-builder`'s notarize step
+   with real Apple ID credentials. Verify the result the same way this
+   session verified the ad-hoc build — `codesign -dv` and `spctl --assess`
+   should both report a real Developer ID and pass, not just "the build
+   didn't error."
+3. Keep the "no fake data" invariant that governed every phase — verify
+   claims against real system state (`codesign`, `spctl`, actual launches,
+   actual CDP round-trips), don't assert them from reading a config file.
+4. There's no more ROADMAP.md queue after this — any further work is
+   either the gaps listed above, something the repo owner asks for
+   directly, or genuinely new scope not covered by the original spec.

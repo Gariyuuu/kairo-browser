@@ -237,8 +237,44 @@ keydown closed it and returned focus to the exact trigger button element,
 confirmed via `document.activeElement` — all against a live running
 instance over CDP, not assumed from reading the code.
 
-## Phases 1.0.0 and beyond
+## Phase 12 — Launch (1.0.0) — DONE, with one documented exception
 
-Not started — no code exists for macOS packaging/signing (Launch).
-See ROADMAP.md for the full phase list and TASKS.md for what specifically
-is missing from each.
+See PROJECT_STATE.md and SESSION_LOG.md's "Session 13" for full detail.
+The final ROADMAP.md phase. A real app icon (`build/icon.icns`) was
+generated — not sourced from a stock asset — via a Pillow script drawing
+a rounded-square dark tile in Kairo's actual `--kairo-bg`/`--kairo-surface`
+tones with a bold "K" mark in the real accent color (`#7C9CFF`), rendered
+at 1024×1024 and assembled into a proper `.icns` via macOS's `iconutil`.
+A real `electron-builder` "build" config was added to `package.json`
+(`appId`, `productName`, arm64 `dmg` target, `asarUnpack` for
+`better-sqlite3`'s native binary). `pnpm dist:mac` was verified end to
+end, not just run once and assumed working: the resulting `.dmg` was
+mounted via `hdiutil attach` with every checksum verified, and the
+unpacked `.app` was launched directly and driven over CDP — confirming
+`window.kairo` is present and, critically, that `better-sqlite3` actually
+loads correctly from inside the packaged asar archive (real settings, all
+14 real seeded themes, and real tab creation all worked against the
+packaged build, not just `pnpm dev`). README.md and DEPLOYMENT.md were
+rewritten to match this verified reality.
+
+**One item was not achievable and is documented as such rather than
+faked:** real code signing. `security find-identity -v -p codesigning`
+reports zero valid identities on this machine, so the packaged app is
+ad-hoc signed only — `codesign -dv` confirms `Signature=adhoc`,
+`TeamIdentifier=not set`, and `spctl --assess --type execute` fails
+against it. This was surfaced to the user directly (real Apple Developer
+credentials are required and none exist here) rather than silently
+shipping an unsigned build mislabeled as complete; they chose to proceed
+with a real, honestly-labeled ad-hoc build. See DEPLOYMENT.md for exactly
+what real notarization would additionally require.
+
+## Beyond 1.0.0
+
+Every phase in ROADMAP.md's original list is now complete. Remaining
+work is the code-signing gap above, plus the smaller scope boundaries
+documented within each phase's own section (Prism's tab/sidebar style
+selectors, Shields' curated blocklist, Pulse's lack of historical memory
+graphs, Ask's single provider adapter, Polish's lack of full
+focus-trapping) — see PROJECT_STATE.md's "What's NOT done" for the
+consolidated list, and TASKS.md for "Also outstanding" gaps that were
+never phase-scoped (no ESLint config, zero tests, no git remote).
