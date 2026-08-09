@@ -294,16 +294,42 @@ get → delete) was confirmed against real SQLite; a screenshot confirmed
 the Shields popover renders the new custom-domains section with a real
 persisted entry.
 
-## Beyond 1.1.0
+## 1.2.0 — Accessibility — DONE, verified via CDP
 
-Every phase in ROADMAP.md's original list is complete, and 1.1.0 closed
-the infrastructure gaps plus the highest-value documented feature
-boundaries. Remaining work is the code-signing gap (Phase 12), full
-popover focus-trapping (deliberately not built, see Polish's section),
-and smaller scope boundaries documented within each phase's own section
-(Prism's tab/sidebar style selectors, Shields' still-curated-not-
-comprehensive blocklist, Pulse's lack of historical memory graphs, Ask's
-single provider adapter) — see PROJECT_STATE.md's "What's NOT done" for
-the consolidated list, and TASKS.md for "Also outstanding" gaps that were
-never phase-scoped (no git remote, no screen-reader/color-contrast audit,
-no real Windows/Linux support).
+See PROJECT_STATE.md and SESSION_LOG.md's "Session 15" for full detail.
+Chosen after asking the user which remaining optional item to pursue —
+real code signing needs a credential this session doesn't have, real
+Windows/Linux support needs platforms this session can't test on, but a
+real WCAG contrast audit and screen-reader semantics pass are both
+achievable and verifiable here. Light theme's `--kairo-text-faint` and
+`--kairo-accent-text` tokens were measurably failing WCAG contrast
+(computed via the actual relative-luminance formula, not eyeballed) and
+were fixed to clear the same bar dark/oled already met. `AIChatPanel`'s
+message transcript gained `role="log"` plus a one-shot,
+per-completed-response live region (deliberately not per streamed
+chunk — a known screen-reader anti-pattern for AI chat UIs). The AI
+settings form's three inputs gained real `<label htmlFor>`/`id`
+associations, replacing a bare `<p>` that had no programmatic link to its
+input — meaning those inputs previously had no accessible name at all.
+Verified beyond reading the JSX: used CDP's `Accessibility` domain
+(`Accessibility.getFullAXTree`) against a live `kairo://ask` page to
+confirm the real Chromium accessibility tree — what an actual screen
+reader consumes — contains the `log`/`status` roles and correctly-named
+`textbox` nodes.
+
+## Beyond 1.2.0
+
+Every phase in ROADMAP.md's original list is complete, and 1.1.0/1.2.0
+closed the infrastructure gaps plus the highest-value documented feature
+and accessibility boundaries that were achievable to verify in this
+environment. Remaining work is the code-signing gap (Phase 12), full
+popover focus-trapping (deliberately not built, see Polish's section), a
+full screen-reader pass beyond the AI chat/settings surfaces 1.2.0
+covered, user-selected-accent-color contrast (not auto-corrected — only
+Kairo's own default token was hardened), and smaller scope boundaries
+documented within each phase's own section (Prism's tab/sidebar style
+selectors, Shields' still-curated-not-comprehensive blocklist, Pulse's
+lack of historical memory graphs, Ask's single provider adapter) — see
+PROJECT_STATE.md's "What's NOT done" for the consolidated list, and
+TASKS.md for "Also outstanding" gaps that were never phase-scoped (no
+git remote, no real Windows/Linux support).

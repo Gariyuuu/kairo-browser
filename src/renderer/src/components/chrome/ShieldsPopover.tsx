@@ -175,6 +175,7 @@ export function ShieldsPopover({ tabId, url }: { tabId: string | undefined; url:
               className="kairo-shields__domain-input"
               value={domainDraft}
               placeholder="ads.example.com"
+              aria-label="Domain to block"
               onChange={(e) => setDomainDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') addCustomDomain()

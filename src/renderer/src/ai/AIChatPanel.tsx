@@ -49,6 +49,7 @@ export function AIChatPanel({
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [srAnnouncement, setSrAnnouncement] = useState('')
   const scrollRef = useRef<HTMLDivElement>(null)
   const assistantContentRef = useRef('')
 
@@ -169,6 +170,11 @@ export function AIChatPanel({
         finalMessages.map(({ role, content }) => ({ role, content }))
       )
       setConversationId(saved.id)
+      // Announced once, on completion — not per streamed chunk. A live
+      // region that re-announces on every delta would fire a screen-reader
+      // interruption per character; this fires exactly once per real
+      // finished response, which is the useful signal.
+      setSrAnnouncement(`Assistant replied: ${assistantContentRef.current}`)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
       setMessages((m) => m.filter((msg) => msg.id !== assistantMessage.id))
@@ -244,18 +250,29 @@ export function AIChatPanel({
 
       {settingsOpen && (
         <div className="kairo-ai__settings">
-          <p className="kairo-ai__label">Base URL</p>
+          <label className="kairo-ai__label" htmlFor="ai-base-url">
+            Base URL
+          </label>
           <input
+            id="ai-base-url"
             value={baseUrlDraft}
             onChange={(e) => setBaseUrlDraft(e.target.value)}
             placeholder="https://api.openai.com/v1"
           />
-          <p className="kairo-ai__label">Model</p>
-          <input value={modelDraft} onChange={(e) => setModelDraft(e.target.value)} placeholder="gpt-4o-mini" />
-          <p className="kairo-ai__label">
-            API key {config?.keyPreview ? `(current: ${config.keyPreview})` : '(none set)'}
-          </p>
+          <label className="kairo-ai__label" htmlFor="ai-model">
+            Model
+          </label>
           <input
+            id="ai-model"
+            value={modelDraft}
+            onChange={(e) => setModelDraft(e.target.value)}
+            placeholder="gpt-4o-mini"
+          />
+          <label className="kairo-ai__label" htmlFor="ai-api-key">
+            API key {config?.keyPreview ? `(current: ${config.keyPreview})` : '(none set)'}
+          </label>
+          <input
+            id="ai-api-key"
             type="password"
             value={apiKeyDraft}
             onChange={(e) => setApiKeyDraft(e.target.value)}
@@ -267,7 +284,17 @@ export function AIChatPanel({
         </div>
       )}
 
-      <div className="kairo-ai__messages" ref={scrollRef}>
+      {/* Visually hidden — updated once per completed response (see send()),
+          not per streamed chunk, so a screen reader gets one meaningful
+          announcement instead of one per character. The visible transcript
+          below is deliberately not itself a live region: making a
+          rapidly-mutating streaming container `aria-live` would announce
+          every delta as it arrives. */}
+      <div className="kairo-ai__sr-only" role="status" aria-live="polite">
+        {srAnnouncement}
+      </div>
+
+      <div className="kairo-ai__messages" ref={scrollRef} role="log" aria-label="Conversation">
         {messages.length === 0 && !settingsOpen && (
           <p className="kairo-ai__empty">
             {config?.hasApiKey
@@ -280,7 +307,11 @@ export function AIChatPanel({
             {m.content || (m.role === 'assistant' && sending ? '…' : '')}
           </div>
         ))}
-        {error && <p className="kairo-ai__error">{error}</p>}
+        {error && (
+          <p className="kairo-ai__error" role="alert">
+            {error}
+          </p>
+        )}
       </div>
 
       {allowPageContext && (

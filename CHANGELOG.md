@@ -3,6 +3,56 @@
 All notable changes to Kairo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semantic.
 
+## [1.2.0] — Accessibility — 2026-08-09
+
+A real, verified accessibility pass — chosen from the remaining optional
+work specifically because it's achievable and verifiable in this
+environment (real WCAG contrast math, real Chromium accessibility-tree
+inspection via CDP), unlike code signing (no credential) or Windows/Linux
+support (no platform to test on).
+
+### Fixed
+- Light theme's `--kairo-text-faint` (`#9797a3`) measured 2.4-2.9:1
+  against its own surfaces — below the 3:1 floor WCAG sets even for
+  large text/UI components. Replaced with `#86868c` (3.08-3.62:1),
+  bringing light theme to parity with dark/oled's existing ~3.1-3.6:1 bar
+  for this same de-emphasized text tier, computed via the real WCAG
+  relative-luminance formula, not eyeballed.
+- Light theme's `--kairo-accent-text` (`color-mix(... 75%, black)`)
+  measured only 3.75-4.41:1 against its surfaces — under full AA
+  (4.5:1) for normal-size text. Changed the mix ratio to 65%, which
+  measures 4.74-5.58:1, clearing AA on every surface it's used against.
+  This is the one accent-derived token actually used as a text color
+  anywhere in the codebase (grepped: nothing sets a bare `--kairo-accent`
+  as a `color`/`border-color`); user-selected accent colors themselves
+  (the 6 presets, 14 Prism theme presets, the custom picker) are not
+  automatically contrast-corrected — stated here rather than implied to
+  be fixed.
+
+### Added
+- `AIChatPanel`'s message transcript now has `role="log"` with an
+  accessible name ("Conversation") — the correct ARIA pattern for
+  appending chat content — plus a separate, visually-hidden
+  `role="status"`/`aria-live="polite"` region that announces once per
+  *completed* response, not per streamed chunk (a live region on the
+  rapidly-mutating streaming text itself would announce every delta as
+  it arrives, a well-known anti-pattern for AI chat UIs).
+- The AI settings form's three inputs (Base URL, Model, API key) now use
+  real `<label htmlFor>`/`id` pairs instead of a plain `<p>` preceding
+  each input — previously these inputs had no programmatic accessible
+  name at all. The Shields custom-domain input gained an explicit
+  `aria-label`. Error messages in the AI chat now use `role="alert"`
+  (assertively announced), distinct from the log's passive semantics.
+- Verified via Chrome DevTools Protocol's Accessibility domain against a
+  live instance — not just reading the JSX and assuming it works: called
+  `Accessibility.getFullAXTree` on a real `kairo://ask` page and
+  confirmed the actual Chromium accessibility tree contains a `log`-role
+  node named "Conversation", a `status`-role node, and `textbox`-role
+  nodes for Base URL/Model/API key each correctly reporting their label
+  text as the accessible name (previously these would have had no
+  accessible name at all, since a bare `<p>` has no programmatic
+  association with a following `<input>`).
+
 ## [1.1.0] — Hardening — 2026-08-09
 
 Beyond ROADMAP.md's original phase list: closed the remaining

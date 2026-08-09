@@ -702,3 +702,77 @@ version bumped to `1.1.0`.
 
 **End-of-session git state:** 1.1.0 source + doc updates committed as one
 commit. No remote exists; nothing was pushed.
+
+## 2026-08-09 — Session 15 (directly observed)
+
+**Purpose:** with 1.1.0 shipped and the roadmap fully worked through, the
+user asked to keep going on whatever remained. Of the three items left
+(real code signing, real Windows/Linux support, a screen-reader/color-
+contrast accessibility pass), the first two need things this session
+doesn't have — a paid Apple Developer credential; an actual Windows/Linux
+machine to test on — so before starting, the user was asked to confirm
+pursuing the third, the one genuinely achievable and verifiable here
+(real WCAG math, real CDP accessibility-tree inspection). Confirmed.
+
+**Real WCAG contrast audit, computed via the actual relative-luminance
+formula (not eyeballed):** wrote a small Python script implementing the
+formula directly and ran it against every text-color/background-color
+pair across all three themes (dark/oled/light) at every surface level.
+Found light theme genuinely failing in two places: `--kairo-text-faint`
+(`#9797a3`) measured 2.4-2.9:1 against its own surfaces — below even the
+3:1 floor WCAG sets for large text/UI components, and dark/oled's
+equivalent tier sits around 3.1-3.6:1 for comparison. `--kairo-accent-text`
+(a `color-mix` derived from the default accent) measured only 3.75-4.41:1
+— under full AA's 4.5:1 for normal-size text. Before touching the accent
+value, grepped the whole codebase for `color: var(--kairo-accent)` and
+`border-color: var(--kairo-accent)` to confirm no component uses the raw
+(non-text-safe) accent token as a foreground color anywhere — confirmed
+zero hits, meaning `--kairo-accent-text` really is the one token that
+needed hardening. Ran a second script trying candidate replacement values
+before picking ones that actually clear the target ratios, then re-ran
+the original audit script against the new values to confirm the fix
+before touching any component code.
+
+**Real screen-reader semantics work in `AIChatPanel.tsx`:** added
+`role="log"` (the correct ARIA pattern for appending chat/transcript
+content) with an accessible name to the message list. Deliberately did
+*not* make the visible streaming content itself an `aria-live` region —
+a live region on text that mutates character-by-character as an AI
+response streams in would announce every delta to a screen reader, a
+well-documented anti-pattern for AI chat UIs. Instead added a separate,
+visually-hidden `role="status"`/`aria-live="polite"` element that's
+updated exactly once, when a response finishes streaming (tracked via an
+`assistantContentRef`, since the final content isn't available in the
+`send()` closure's captured state due to how the streaming updates are
+applied). Also discovered and fixed a real, unrelated gap while in this
+code: the AI settings form's three inputs (Base URL, Model, API key) were
+preceded by a plain `<p className="kairo-ai__label">` — which has *no*
+programmatic association with a following `<input>` — so those inputs
+had no accessible name at all before this session. Converted to real
+`<label htmlFor>`/`id` pairs (and added `display: block` to the label's
+CSS, since `<label>` defaults to inline unlike the `<p>` it replaced).
+The Shields custom-domain input and AI chat error messages
+(`role="alert"`) got the same kind of real fix while auditing nearby
+code.
+
+**Verification beyond reading the JSX and assuming it's correct:**
+`pnpm typecheck`/`lint`/`test`/`build` all passed, then launched the
+built app with `--remote-debugging-port` and used Chrome DevTools
+Protocol's **Accessibility domain** — not the DOM, the actual
+accessibility tree Chromium builds and a real screen reader would consume
+— against a live `kairo://ask` page. `Accessibility.getFullAXTree`
+confirmed: a `log`-role node named exactly "Conversation"; a `status`-role
+node (the one-shot announcement region); and `textbox`-role nodes for
+Base URL, Model, and API key each reporting their label text as the
+accessible name (previously, with the bare `<p>`, these would have had no
+accessible name in this same tree — the fix was confirmed against the
+real before/after state, not assumed from the code change alone).
+
+**Documentation updated to match:** PROJECT_STATE.md rewritten for 1.2.0,
+TASKS.md (1.2.0 moved to "Completed," "Also outstanding" updated to note
+partial screen-reader coverage and uncorrected user-selected accent
+colors), FEATURES.md and CHANGELOG.md (`[1.2.0] — Accessibility` entry),
+`package.json` version bumped to `1.2.0`.
+
+**End-of-session git state:** 1.2.0 source + doc updates committed as one
+commit. No remote exists; nothing was pushed.

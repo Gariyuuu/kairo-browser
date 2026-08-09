@@ -187,25 +187,50 @@ state; this file is the durable phase-tracking view.
   live `fetch()` from resolving to rejecting and back) and a real SQLite
   round-trip for conversation persistence — see PROJECT_STATE.md and
   CHANGELOG.md.
+- **1.2.0 — Accessibility — DONE.** Asked the user which remaining
+  optional item to pursue, since real code signing (no credential) and
+  real Windows/Linux support (no platform to test on) weren't achievable
+  here — they confirmed the accessibility pass. Real WCAG contrast fixes
+  computed via the actual relative-luminance formula: light theme's
+  `--kairo-text-faint` was measurably failing (2.4-2.9:1, below even the
+  3:1 UI-component floor) and now matches dark/oled's bar; light theme's
+  `--kairo-accent-text` was under full AA (3.75-4.41:1) and now clears
+  4.5:1 on every surface. `AIChatPanel`'s message transcript got
+  `role="log"` plus a one-shot-per-completed-response live region
+  (deliberately not per streamed chunk — a known anti-pattern). The AI
+  settings form's three inputs gained real `<label htmlFor>` associations
+  — previously a bare `<p>` with no programmatic link, so they had no
+  accessible name at all. Verified via CDP's `Accessibility` domain
+  against a live `kairo://ask` page — the real Chromium accessibility
+  tree, not just the JSX — confirming the `log`/`status` roles and the
+  three inputs' accessible names all register correctly. See
+  PROJECT_STATE.md and CHANGELOG.md.
 
 ## Roadmap status
 
-Every phase in ROADMAP.md's original 0.1.0 → 1.0.0 list is complete, and
-1.1.0 closed the infrastructure gaps plus three of the highest-value
-documented feature boundaries. Remaining work is the code-signing gap
-(needs a real Apple Developer credential), full popover focus-trapping
-(deliberately not built, see PROJECT_STATE.md), and the smaller scope
-boundaries documented within each phase's own entry (Prism's tab/sidebar
-style selectors, Shields' still-curated-not-comprehensive blocklist,
-Pulse's lack of historical memory graphs, Ask's single provider adapter)
-— see PROJECT_STATE.md's "What's NOT done" for the consolidated list.
+Every phase in ROADMAP.md's original 0.1.0 → 1.0.0 list is complete;
+1.1.0 closed the infrastructure gaps plus three feature boundaries; 1.2.0
+closed the color-contrast/screen-reader gaps that were verifiable in this
+environment. Remaining work is the code-signing gap (needs a real Apple
+Developer credential), full popover focus-trapping (deliberately not
+built, see PROJECT_STATE.md), a full screen-reader pass beyond the AI
+chat/settings surfaces fixed in 1.2.0, and the smaller scope boundaries
+documented within each phase's own entry (Prism's tab/sidebar style
+selectors, Shields' still-curated-not-comprehensive blocklist, Pulse's
+lack of historical memory graphs, Ask's single provider adapter) — see
+PROJECT_STATE.md's "What's NOT done" for the consolidated list.
 
 ## Also outstanding (not phase work, but real gaps)
 
 - No remote/CI exists for this repo at all — none should be created
   without the repo owner's explicit say-so.
-- No screen-reader or color-contrast accessibility audit has been done
-  (Polish's keyboard-nav/aria-label pass is real but partial).
+- Screen-reader/contrast coverage is real but partial (1.2.0 covered the
+  AI chat panel and its settings form specifically) — Sidebar, TabBar,
+  ProjectOrbitPage, and others haven't been run through the same
+  CDP-`Accessibility.getFullAXTree` verification.
+- User-selected accent colors (presets, Prism themes, custom picker) are
+  not automatically contrast-corrected — only Kairo's own default
+  `--kairo-accent-text` derivation was hardened in 1.2.0.
 - No Windows/Linux support in practice — the `titleBarStyle` crash risk
-  is now guarded (1.1.0), but the custom chrome itself has never been
-  built or tested for those platforms.
+  is guarded (1.1.0), but the custom chrome itself has never been built
+  or tested for those platforms.

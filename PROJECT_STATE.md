@@ -1,11 +1,9 @@
 # Kairo — Project State
 
-**Last verified:** 2026-08-09. The 1.1.0 "Hardening" pass — work beyond
-ROADMAP.md's original phase list, closing infrastructure gaps and the
-highest-value documented scope boundaries — is now finished, verified,
-and committed. Read CLAUDE.md's warning about this repo moving fast
-before trusting any "current state" claim as eternal — but as of this
-edit, the tree is clean at the commit below.
+**Last verified:** 2026-08-09. The 1.2.0 "Accessibility" pass is now
+finished, verified, and committed. Read CLAUDE.md's warning about this
+repo moving fast before trusting any "current state" claim as eternal —
+but as of this edit, the tree is clean at the commit below.
 
 ## Current state (verified, not assumed)
 
@@ -17,11 +15,59 @@ edit, the tree is clean at the commit below.
   Shields (0.8.0) → `e090ed2` (doc fixup) → `3bf1a53` Pulse (0.9.0) →
   `21be674` (doc fixup) → `f3f4430` Ask (0.10.0) → `20dcc66` (doc fixup)
   → `2478331` Polish (0.11.0) → `c223af1` (doc fixup) → `6f84774` Launch
-  (1.0.0) → `a1ab964` (doc fixup) → `f0326e0` Hardening (1.1.0,
-  2026-08-09).
-- `package.json` version and `CHANGELOG.md`'s top entry both say `1.1.0`.
+  (1.0.0) → `a1ab964` (doc fixup) → `f0326e0` Hardening (1.1.0) →
+  `ef7c825` (doc fixup) → **Accessibility (1.2.0, 2026-08-09, this
+  session's commit)**.
+- `package.json` version and `CHANGELOG.md`'s top entry both say `1.2.0`.
 
-## What this session built: 1.1.0 — Hardening
+## What this session built: 1.2.0 — Accessibility
+
+Asked the user which of the remaining optional items to pursue, since two
+of the three (real code signing, real Windows/Linux support) require
+things this session doesn't have access to (a paid Apple Developer
+credential; a Windows/Linux machine to actually test on) — they confirmed
+the accessibility pass, the one item genuinely achievable and verifiable
+here.
+
+**Real WCAG contrast fixes** (`tokens.css`), computed via the actual
+relative-luminance formula, not eyeballed: light theme's
+`--kairo-text-faint` measured 2.4-2.9:1 against its surfaces (below even
+the 3:1 floor WCAG sets for large text/UI components) — replaced with a
+value measuring 3.08-3.62:1, matching dark/oled's existing bar for this
+tier. Light theme's `--kairo-accent-text` measured only 3.75-4.41:1
+(under full AA's 4.5:1 for normal text) — the `color-mix` ratio was
+adjusted to clear 4.5:1 on every surface it's used against. Grepped first
+to confirm this token is the *only* accent-derived color actually used as
+text anywhere in the codebase — user-selected accent colors (6 presets,
+14 Prism theme presets, the custom picker) are explicitly not
+auto-corrected, stated rather than implied fixed.
+
+**Real screen-reader semantics**: `AIChatPanel`'s message transcript got
+`role="log"` (the correct ARIA pattern for appending chat content) plus a
+separate visually-hidden live region that announces once per *completed*
+response — deliberately not per streamed chunk, since a live region on
+rapidly-mutating streaming text is a known anti-pattern (it would
+announce every character delta). The AI settings form's three inputs
+gained real `<label htmlFor>`/`id` pairs — previously a bare `<p>`
+preceding each input, which has no programmatic association with it, so
+these inputs had no accessible name at all before this. Error messages
+got `role="alert"` (assertive) distinct from the log's passive semantics.
+
+- `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm build` all pass.
+- Verified beyond code-reading: launched the built app over CDP and used
+  the **Accessibility domain** (`Accessibility.getFullAXTree`) against a
+  live `kairo://ask` page — not just checking the JSX contains the right
+  attributes, but confirming Chromium's actual accessibility tree (what a
+  real screen reader consumes) contains a `log`-role node named
+  "Conversation", a `status`-role node, and `textbox`-role nodes for Base
+  URL/Model/API key each correctly reporting their label text as the
+  accessible name.
+
+*(Below this point, "What this session built: 1.1.0 — Hardening" and
+earlier sections are retained as history from prior sessions — still
+accurate for their phases, just superseded as "current" by the above.)*
+
+## 1.1.0 Hardening (prior session, still accurate)
 
 The user asked to keep going past 1.0.0 and "finish everything," so this
 session triaged the gaps `PROJECT_STATE.md`/`TASKS.md` had already
@@ -649,29 +695,30 @@ rather than blurred.
 
 ## What's NOT done
 
-The core ROADMAP.md phase list (0.1.0 through 1.0.0) is complete, and the
-1.1.0 hardening pass closed the infrastructure gaps (lint, tests,
-platform guard) plus three of the highest-value documented feature
-boundaries (Pulse tab actions, Ask history, Shields custom domains). What
-remains: the signing/notarization gap (needs a real Apple Developer
-credential, see above); full keyboard focus-trapping in popovers
-(Escape/initial-focus/focus-return only, deliberately not built — see
-"What Phase 11 actually built"); a Pomodoro timer/task list/quick-notes
-system mentioned in the original product spec's Focus Mode description
-(Focus mode today only gets a distinct accent + empty pinned links +
-optional distraction blocking); Prism's "tab style"/"sidebar style"
-selectors (no real structural variants exist to back them); Shields'
-tracker blocklist is still a small curated list plus user additions, not
-a filter-list subscription system; Pulse has no historical/graphed memory
-over time; Ask has only one concrete provider adapter (OpenAI-compatible,
-a deliberate user-directed choice) and no per-conversation renaming (only
-auto-derived titles from the first message); no screen-reader or
-color-contrast audit was done. No git remote is configured and none
-should be created without the repo owner's explicit say-so. No real
-Windows/Linux support — the `titleBarStyle` crash risk is now guarded,
-but the custom chrome itself (Toolbar.tsx's drag region, no native window
-controls) has never been built or tested for those platforms; this app
-remains macOS-only in practice.
+The core ROADMAP.md phase list (0.1.0 through 1.0.0) is complete; 1.1.0
+closed the infrastructure gaps (lint, tests, platform guard) plus three
+feature boundaries (Pulse tab actions, Ask history, Shields custom
+domains); 1.2.0 closed the color-contrast and screen-reader semantics
+gaps that were achievable to verify in this environment. What remains:
+the signing/notarization gap (needs a real Apple Developer credential);
+full keyboard focus-trapping in popovers (Escape/initial-focus/focus-
+return only, deliberately not built — see "What Phase 11 actually
+built"); a full screen-reader pass beyond the AI chat panel and settings
+form fixed in 1.2.0 (other components weren't audited); user-selected
+accent colors (6 presets, 14 Prism theme presets, the custom picker) are
+not automatically contrast-corrected — only Kairo's own default
+`--kairo-accent-text` derivation was hardened; a Pomodoro timer/task
+list/quick-notes system mentioned in the original product spec's Focus
+Mode description; Prism's "tab style"/"sidebar style" selectors (no real
+structural variants exist to back them); Shields' tracker blocklist is
+still a small curated list plus user additions, not a filter-list
+subscription system; Pulse has no historical/graphed memory over time;
+Ask has only one concrete provider adapter (OpenAI-compatible, a
+deliberate user-directed choice) and no per-conversation renaming. No git
+remote is configured and none should be created without the repo owner's
+explicit say-so. No real Windows/Linux support — the `titleBarStyle`
+crash risk is guarded, but the custom chrome itself (no native window
+controls) has never been built or tested for those platforms.
 
 ## Immediate next steps for whoever picks this up
 
@@ -685,9 +732,14 @@ remains macOS-only in practice.
    session verified the ad-hoc build — `codesign -dv` and `spctl --assess`
    should both report a real Developer ID and pass, not just "the build
    didn't error."
-3. Keep the "no fake data" invariant that governed every phase — verify
+3. If a further accessibility pass is wanted: extend the same
+   CDP-`Accessibility.getFullAXTree` verification method used in 1.2.0 to
+   the rest of the chrome (Sidebar, TabBar, ProjectOrbitPage) rather than
+   assuming components not yet audited are fine.
+4. Keep the "no fake data" invariant that governed every phase — verify
    claims against real system state (`codesign`, `spctl`, actual launches,
-   actual CDP round-trips), don't assert them from reading a config file.
-4. There's no more ROADMAP.md queue after this — any further work is
+   actual CDP round-trips, actual accessibility-tree queries), don't
+   assert them from reading a config file or JSX source.
+5. There's no more ROADMAP.md queue after this — any further work is
    either the gaps listed above, something the repo owner asks for
    directly, or genuinely new scope not covered by the original spec.
