@@ -67,6 +67,8 @@ function buildKairoApi(): KairoApi {
         ipcRenderer.invoke('tabs:open-split', secondaryTabId, ratio),
       closeSplit: (): Promise<void> => ipcRenderer.invoke('tabs:close-split'),
       getSplitState: (): Promise<SplitState | null> => ipcRenderer.invoke('tabs:get-split-state'),
+      setOverlayVisible: (visible: boolean): Promise<void> =>
+        ipcRenderer.invoke('tabs:set-overlay-visible', visible),
       onStateChanged: (callback: (tabs: TabState[]) => void): (() => void) => {
         const listener = (_e: IpcRendererEvent, tabs: TabState[]): void => callback(tabs)
         ipcRenderer.on('tabs:state-changed', listener)

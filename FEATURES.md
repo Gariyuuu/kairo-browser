@@ -351,6 +351,14 @@ reader consumes — contains the `log`/`status` roles and correctly-named
 | Dim scrim legible against dark theme | Verified | `OnboardingTour.css` `.kairo-tour__dim`/`.kairo-tour__spotlight` — `rgba(0,0,0,0.72)` → `rgba(0,0,0,0.5)`; confirmed via a real `Page.captureScreenshot` before/after, not computed-style checks alone (those all looked "correct" while the bug was still present) |
 | Tour card visually distinct from background | Verified | `OnboardingTour.css` `.kairo-tour__card` — `background: var(--kairo-surface-glass)` (translucent) → `var(--kairo-surface-raised)` (solid, matching `AppearancePopover` and every other real popover in the app) |
 
+## 1.3.2 — Fix overlays hidden behind tabs — DONE, mechanism-verified; visual effect unconfirmed
+
+| Feature | Status | Where |
+|---|---|---|
+| Tab view detach/reattach while a chrome overlay is open | Mechanism verified via CDP (no errors, matches proven `removeChildView`/`addChildView` pattern used for tab switching); **visual on-screen effect not confirmed** — this session's sandboxed `screencapture` proved unreliable for this specific check (see SESSION_LOG.md Session 18) | `tabManager.ts` `setOverlayVisible()`, `tabs:set-overlay-visible` IPC channel |
+| Applied to all three full-viewport overlays sharing the bug | Verified by code inspection (identical `position:fixed;inset:0` architecture in all three) | `OnboardingTour.tsx`, `TabUniverse.tsx`, `AISidebar.tsx` |
+| `hasSeenOnboarding` persists once the tour is actually dismissed | Verified via CDP: real click on Skip, confirmed surviving a real quit/relaunch | `OnboardingTour.tsx` `finish()`, real profile at `~/Library/Application Support/kairo-browser/kairo.db` |
+
 ## Beyond 1.3.0
 
 Every phase in ROADMAP.md's original list is complete, and 1.1.0/1.2.0/

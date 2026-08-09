@@ -17,6 +17,13 @@ export function TabUniverse(): React.JSX.Element | null {
   }, [])
 
   useEffect(() => {
+    // Same reason as OnboardingTour: the active tab's WebContentsView is a
+    // native layer stacked on top of this chrome DOM, so this full-viewport
+    // overlay is invisible underneath it unless detached while open.
+    window.kairo?.tabs.setOverlayVisible(open)
+  }, [open])
+
+  useEffect(() => {
     if (!open) return
     setQuery('')
     Promise.all([window.kairo?.tabs.getAllAcrossWorkspaces(), window.kairo?.workspaces.getAll()]).then(

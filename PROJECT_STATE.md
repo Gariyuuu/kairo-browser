@@ -3,11 +3,13 @@
 **Last verified:** 2026-08-09. Kairo is now installed as a real app at
 `/Applications/Kairo.app` (not just run via `pnpm dev`), with a
 first-launch onboarding tour, more visible Prism backgrounds, a real
-main-process-blocking Project Orbit bug fixed, and a real dark-theme
-readability bug in the tour itself fixed — all found/requested from
-actually using the installed app. Read CLAUDE.md's warning about this
-repo moving fast before trusting any "current state" claim as eternal —
-but as of this edit, the tree is clean at the commit below.
+main-process-blocking Project Orbit bug fixed, a real dark-theme
+readability bug in the tour fixed, and a real (and more serious) bug in
+which chrome overlays were rendering invisibly underneath the active
+tab's native view — all found/requested from actually using the installed
+app. Read CLAUDE.md's warning about this repo moving fast before trusting
+any "current state" claim as eternal — but as of this edit, the tree is
+clean at the commit below.
 
 ## Current state (verified, not assumed)
 
@@ -23,10 +25,55 @@ but as of this edit, the tree is clean at the commit below.
   `ef7c825` (doc fixup) → `358c165` Accessibility (1.2.0) → `075ec09`
   (doc fixup) → `04204f2` Fix Project Orbit lag (1.2.1) → `538c087`
   Onboarding tour + backgrounds (1.3.0) → `0fe2ec9` (doc fixup) →
-  `ea71779` Fix tour dark-theme readability (1.3.1, 2026-08-09).
-- `package.json` version and `CHANGELOG.md`'s top entry both say `1.3.1`.
+  `ea71779` Fix tour dark-theme readability (1.3.1) → **Fix overlays
+  hidden behind tabs (1.3.2, 2026-08-09, this session's commit)**.
+- `package.json` version and `CHANGELOG.md`'s top entry both say `1.3.2`.
 
-## What this session built, most recent first: 1.3.1 fix
+## What this session built, most recent first: 1.3.2 fix
+
+The user reported, immediately after 1.3.1 was installed: "still not
+working when i just open it and then when i click ctrl w suddenly it
+shows a tuturoal and it clsoe." That second clause was the key clue.
+
+**Root cause:** a tab's `WebContentsView` is a separate native layer
+Electron composites on top of the window's own webContents (the chrome
+shell) — `win.contentView.addChildView(tab.view)` in `tabManager.ts`. No
+CSS `z-index` can make chrome-rendered `position: fixed` DOM (the tour,
+and identically `TabUniverse` and `AISidebar`) paint above that layer. In
+real usage there's almost always an active tab, so every one of these
+overlays had been rendering correctly the entire time — just invisibly,
+underneath the active tab. Closing the tab (Ctrl/Cmd+W) removes its view,
+suddenly revealing the tour hidden beneath it; since it was the last tab,
+a replacement is immediately created and reattached, hiding it again a
+moment later. That's exactly "shows a tutorial and it closes."
+
+**Fix:** `TabManager.setOverlayVisible(visible)` detaches the active (and
+split secondary) tab view while a full-viewport chrome overlay is open,
+reattaching on close — depth-counted so overlapping overlays don't fight
+over restoring it. Wired through the full preload triplication and a new
+`tabs:set-overlay-visible` IPC channel, called from `OnboardingTour.tsx`,
+`TabUniverse.tsx`, and `AISidebar.tsx` (all three share the identical
+`position:fixed;inset:0` architecture and therefore the identical defect —
+only the tour was reported, but leaving the other two broken the same way
+made no sense once the mechanism was understood).
+
+**Verification, stated honestly rather than overclaimed:** confirmed via
+CDP that `hasSeenOnboarding` persists correctly across a real quit/
+relaunch once the tour is actually dismissed, and that the fix's IPC call
+runs without error, following the exact `removeChildView`/`addChildView`
+pattern already proven elsewhere in this file for tab switching. However,
+real OS-level screenshot capture (`screencapture`) in this session's
+sandbox turned out to be unreliable for this specific check — across
+several attempts it returned content that direct CDP inspection of the
+very same running process (checking `.kairo-tour`'s presence, the active
+theme, and a screenshot of the tab's own isolated render) proved was not
+what Kairo was actually drawing. Rather than present an inconclusive
+screenshot as proof, this fix is shipped on code-level correctness and
+DOM/mechanism verification — the user should confirm on their own machine
+that the tour, and Cmd+Shift+Space / Cmd+J, now display correctly over a
+real tab.
+
+## What this session built (continued): 1.3.1 fix
 
 Right after 1.3.0 shipped and the app was reinstalled, the user reported
 it live: "kairo doesnt owkr like its suck the tutorial sint showing up

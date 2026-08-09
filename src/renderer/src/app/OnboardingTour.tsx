@@ -92,6 +92,14 @@ export function OnboardingTour(): React.JSX.Element | null {
   }, [])
 
   useEffect(() => {
+    // A tab's WebContentsView is a separate native layer stacked on top of
+    // this chrome DOM within the content region — no CSS z-index makes this
+    // overlay paint above it. Detach the active tab view while the tour is
+    // open so it's actually visible instead of hidden underneath.
+    window.kairo?.tabs.setOverlayVisible(active)
+  }, [active])
+
+  useEffect(() => {
     if (!active) return
     const step = STEPS[stepIndex]
     function update(): void {

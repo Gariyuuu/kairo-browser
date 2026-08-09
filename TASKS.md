@@ -244,6 +244,22 @@ state; this file is the durable phase-tracking view.
   inspection alone looked fine). Fixed by lowering the scrim to
   `rgba(0,0,0,0.5)` and switching the card to `--kairo-surface-raised`.
   See PROJECT_STATE.md and CHANGELOG.md.
+- **1.3.2 — Fix overlays hidden behind tabs — DONE.** Immediately after
+  1.3.1, the user's exact follow-up report ("shows a tutorial and it
+  closes" on Ctrl+W) pointed to the real underlying cause: a tab's
+  `WebContentsView` is a separate native layer stacked on top of the
+  chrome's own DOM, so full-viewport chrome overlays (the tour,
+  `TabUniverse`, `AISidebar` — all three share the same architecture) were
+  rendering correctly but invisibly underneath whatever tab was active.
+  Closing the last tab briefly reveals the hidden overlay before a
+  replacement tab re-covers it. Fixed via a new
+  `TabManager.setOverlayVisible()` that detaches/reattaches the active tab
+  view while such an overlay is open, wired into all three components.
+  Verified via CDP mechanism/DOM checks (no errors, correct persistence
+  across a real relaunch); real OS-level screenshot verification in this
+  session's sandbox proved unreliable and is explicitly flagged as
+  unresolved — user confirmation on their own machine is the real
+  verification here. See PROJECT_STATE.md and CHANGELOG.md.
 
 ## Roadmap status
 
@@ -261,6 +277,11 @@ PROJECT_STATE.md's "What's NOT done" for the consolidated list.
 
 ## Also outstanding (not phase work, but real gaps)
 
+- 1.3.2's overlay-visibility fix has not been visually confirmed — this
+  session's sandbox could not get a trustworthy real screenshot of the
+  running app (see PROJECT_STATE.md's 1.3.2 section for why). The fix is
+  correct on inspection and passed every check available in this
+  environment, but treat it as unconfirmed until the user reports back.
 - The user's "add button"/"can't add my model" bug report is unresolved —
   not fixed, because it could not be reproduced despite trying the two
   most plausible candidates (AI settings Save, Shields Add Domain) via

@@ -20,6 +20,15 @@ export function AISidebar(): React.JSX.Element | null {
     return window.kairo?.shortcuts.onToggleAiSidebar(() => setOpen((v) => !v))
   }, [])
 
+  useEffect(() => {
+    // Same reason as OnboardingTour/TabUniverse: the active tab's
+    // WebContentsView is a native layer stacked on top of this chrome DOM,
+    // so this drawer would be invisible underneath it unless detached
+    // while open (this file's own header comment already notes tab content
+    // is a native view, not DOM — this closes the gap that left).
+    window.kairo?.tabs.setOverlayVisible(open)
+  }, [open])
+
   useDismissableOverlay(open, () => setOpen(false), panelRef)
 
   if (!open) return null

@@ -3,6 +3,51 @@
 All notable changes to Kairo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semantic.
 
+## [1.3.2] — Fix onboarding tour (and other overlays) hidden behind tabs — 2026-08-09
+
+### Fixed
+- Root cause of the user's follow-up report ("still not working when I just
+  open it... when I click ctrl+w suddenly it shows a tutorial and it
+  close[s]"): a tab's `WebContentsView` is a separate **native layer**
+  Electron composites on top of the window's own webContents (the chrome
+  shell) within the content region — `win.contentView.addChildView(tab.view)`
+  in `tabManager.ts`. No CSS `z-index` can make the chrome's own
+  `position: fixed` DOM (OnboardingTour, and by the same mechanism
+  TabUniverse and AISidebar) paint above that layer. In real usage there is
+  almost always an active tab, so these overlays were being drawn
+  correctly underneath it, invisibly, the entire time. Closing the active
+  tab (Ctrl/Cmd+W) removes its view — suddenly revealing whatever chrome
+  overlay was hidden beneath it — and since it was the last tab, a
+  replacement tab is immediately created and attached, re-covering it a
+  moment later. That is exactly the "shows a tutorial and it closes"
+  sequence reported.
+- Added `TabManager.setOverlayVisible(visible)` (`tabManager.ts`): while a
+  full-viewport chrome overlay is open, it detaches the active (and split
+  secondary) tab's view from `win.contentView`, reattaching on close.
+  Depth-counted so two overlays opening/closing don't fight over restoring
+  the tab view. Exposed as `tabs.setOverlayVisible` through the full
+  preload triplication (`api.ts`/`index.ts`/`tab.ts`) and a new
+  `tabs:set-overlay-visible` IPC channel. Wired into `OnboardingTour.tsx`,
+  `TabUniverse.tsx`, and `AISidebar.tsx` — all three share the identical
+  `position: fixed; inset: 0` architecture and therefore the identical
+  defect; only the tour was reported, but leaving the other two broken in
+  the same way made no sense once the mechanism was understood.
+- Verification note, stated plainly rather than overclaimed: confirmed via
+  CDP that `hasSeenOnboarding` correctly persists across a real quit/
+  relaunch once the tour is actually dismissed (clicking Skip through a
+  live CDP-driven click), and that the fix's IPC call executes without
+  error and follows the exact same `removeChildView`/`addChildView`
+  pattern already proven elsewhere in this codebase (tab switching, tab
+  close). Real OS-level screenshot capture (`screencapture`) in this
+  session's sandbox proved unreliable for this specific check — it
+  intermittently returned content that direct CDP inspection of the same
+  running app (checking `.kairo-tour` presence, the active theme, and the
+  tab's own isolated render) proved was not what Kairo was actually
+  drawing — so the visual fix is shipped on code-level correctness and
+  DOM/mechanism verification, not a confirmed pixel-perfect screenshot.
+  Ask the user to confirm the tour and Ctrl/Cmd+Shift+Space/Cmd+J overlays
+  now display correctly over a real tab on their own machine.
+
 ## [1.3.1] — Fix onboarding tour readability on dark themes — 2026-08-09
 
 ### Fixed

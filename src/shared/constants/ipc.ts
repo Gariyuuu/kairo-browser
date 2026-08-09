@@ -22,6 +22,7 @@ export const IpcChannel = {
   TabsOpenSplit: 'tabs:open-split',
   TabsCloseSplit: 'tabs:close-split',
   TabsGetSplitState: 'tabs:get-split-state',
+  TabsSetOverlayVisible: 'tabs:set-overlay-visible',
 
   // Tab state pushed main -> renderer
   TabsStateChanged: 'tabs:state-changed',

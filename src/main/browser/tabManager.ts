@@ -40,6 +40,8 @@ export class TabManager {
   private readonly closedStack: string[] = []
   private leftInset = 0
   private tabLayout: 'horizontal' | 'vertical' = 'horizontal'
+  private overlayDepth = 0
+  private hiddenViews: WebContentsView[] = []
   private sleepAfterMinutes: number | null = 30
   private sleepChecker: ReturnType<typeof setInterval> | null = null
   /** Injected by main/ipc/handlers.ts once modes are wired up — kept as a
@@ -142,6 +144,48 @@ export class TabManager {
   setTabLayout(layout: 'horizontal' | 'vertical'): void {
     this.tabLayout = layout
     this.updateActiveBounds()
+  }
+
+  /**
+   * Full-viewport chrome overlays (OnboardingTour, TabUniverse, AISidebar)
+   * are `position: fixed` DOM rendered in this window's own webContents —
+   * but a tab's WebContentsView is a separate native layer Electron
+   * composites on top of it within the content region. No CSS z-index can
+   * paint the chrome's own DOM above that layer, so those overlays are
+   * invisible (or, per the fullscreen-video repro, fully covered) whenever
+   * a tab occupies that space. Call with `true` while such an overlay is
+   * open to actually detach the active (and split secondary) tab view so
+   * the chrome underneath becomes visible, `false` when it closes.
+   * Depth-counted so two overlays opening/closing don't fight over
+   * restoring the tab view. Known limitation: if the active tab changes
+   * while an overlay is open (e.g. a Cmd+1 workspace switch), normal
+   * tab-switch logic re-attaches the new tab's view immediately, which
+   * would show through the still-open overlay — none of the three current
+   * overlays are designed to stay open across a tab switch, so this isn't
+   * handled specially.
+   */
+  setOverlayVisible(visible: boolean): void {
+    if (visible) {
+      this.overlayDepth++
+      if (this.overlayDepth > 1) return
+      const active = this.activeTab()
+      if (active?.view) {
+        this.win.contentView.removeChildView(active.view)
+        this.hiddenViews.push(active.view)
+      }
+      if (this.split) {
+        const secondary = this.tabs.find((t) => t.id === this.split!.secondaryTabId)
+        if (secondary?.view) {
+          this.win.contentView.removeChildView(secondary.view)
+          this.hiddenViews.push(secondary.view)
+        }
+      }
+    } else {
+      this.overlayDepth = Math.max(0, this.overlayDepth - 1)
+      if (this.overlayDepth > 0) return
+      for (const view of this.hiddenViews) this.win.contentView.addChildView(view)
+      this.hiddenViews = []
+    }
   }
 
   setSleepAfterMinutes(minutes: number | null): void {

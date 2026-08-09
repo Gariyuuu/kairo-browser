@@ -74,6 +74,9 @@ export function registerIpcHandlers(kairoWindow: KairoWindow): void {
   )
   ipcMain.handle(IpcChannel.TabsCloseSplit, () => tabs.closeSplit())
   ipcMain.handle(IpcChannel.TabsGetSplitState, () => tabs.getSplitState())
+  ipcMain.handle(IpcChannel.TabsSetOverlayVisible, (_e, visible: boolean) =>
+    tabs.setOverlayVisible(visible)
+  )
 
   // Workspaces
   const refreshMenu = (): void => installApplicationMenu(win, tabs)

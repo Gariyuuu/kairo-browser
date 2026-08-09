@@ -960,3 +960,103 @@ unreproduced and unanswered.
 
 **End-of-session git state:** 1.3.1 fix plus doc updates committed as one
 commit. No remote exists; nothing was pushed.
+
+## 2026-08-09 — Session 18 (directly observed)
+
+**Purpose:** the user's follow-up after 1.3.1 was installed: "still not
+working when i just open it and then when i click ctrl w suddenly it
+shows a tuturoal and it clsoe." The second half of that sentence was the
+key clue that led to a real, more serious bug than the 1.3.1 contrast fix
+had addressed.
+
+**Diagnosis:** `win.contentView.addChildView(tab.view)` in
+`tabManager.ts` composites a tab's `WebContentsView` as a native layer on
+top of the window's own webContents (the chrome shell). This means no CSS
+`z-index` can make chrome-rendered `position: fixed` DOM — the onboarding
+tour, and by identical construction `TabUniverse` and `AISidebar` — paint
+above an active tab. Since real usage almost always has an active tab,
+these three overlays had been rendering correctly the entire time, just
+invisibly, underneath it. Closing the last tab (Ctrl/Cmd+W) removes its
+view, briefly revealing whatever overlay was hidden beneath — "shows a
+tutorial" — and since it was the last tab, `closeInternal()` immediately
+creates and attaches a replacement, re-covering it a moment later —
+"and it closes." Every detail of the user's report matched this mechanism
+exactly.
+
+**Fix:** added `TabManager.setOverlayVisible(visible)` — detaches the
+active (and split secondary) tab view from `win.contentView` while a
+full-viewport chrome overlay is open, reattaching when it closes;
+depth-counted so two overlays opening/closing don't fight over restoring
+the tab view. Added the `tabs:set-overlay-visible` IPC channel and wired
+it through the full preload triplication (`api.ts`, `index.ts`, `tab.ts`,
+per the established convention). Called from a one-line `useEffect` in
+`OnboardingTour.tsx`. Also applied to `TabUniverse.tsx` and
+`AISidebar.tsx` — both share byte-for-byte the same `position:
+fixed; inset: 0` overlay architecture (confirmed by reading their CSS and
+finding `AISidebar.tsx`'s own header comment already explicitly
+discussing tab content being "a native WebContentsView, not DOM" — the
+gap was real and had simply not been connected to overlay visibility
+before). Only the tour was reported broken, but leaving the other two in
+the identical broken state once the mechanism was understood would have
+been dishonest.
+
+**A long, ultimately inconclusive verification detour, recorded
+honestly:** attempted to re-verify the fix visually via real OS-level
+screenshots (`screencapture`), the same method that successfully verified
+the 1.3.1 contrast fix earlier. This time, screenshots repeatedly showed
+an unrelated fullscreen anime video filling the entire window with zero
+Kairo chrome visible, regardless of what was actually done to the app.
+Extensive debugging followed: discovered a completely separate, stale
+`~/Library/Application Support/Electron` profile (distinct from the real
+`kairo-browser` one) was being used by direct `electron out/main/index.js`
+test launches — Electron falls back to its own default app identity when
+launched against a bare script path with no adjacent `package.json`,
+rather than resolving the project's real name. After correcting to test
+against the real packaged app and real profile, screenshots *still*
+showed the same video. Cross-checked via CDP against the actual running
+process: `.kairo-tour` was correctly present in the DOM, there was
+exactly one real tab (`kairo://home`, plain and correctly rendered,
+confirmed by screenshotting that tab's own isolated CDP target), no
+active theme, and no background images or `<img>` elements anywhere in
+the chrome's DOM — conclusively ruling out both "a real video tab" and
+"a Prism background image" as the source of what the OS screenshots were
+showing. Also discovered this sandbox has no Accessibility permission
+(`osascript`'s System Events calls fail with "not allowed assistive
+access"), and that `document.visibilityState` read `hidden` for *both*
+the chrome shell and the tab regardless of any fix, suggesting the
+sandboxed environment cannot reliably give the real app genuine OS-level
+screen focus at all when launched outside of Launch Services (`open -a`,
+which is what worked for the earlier, trustworthy 1.3.1 screenshots,
+mysteriously failed to even launch the app when combined with
+`--remote-debugging-port`). Conclusion: this sandbox's screen-capture
+tooling is not trustworthy for this specific kind of check, independent
+of anything about the code change itself. Time was still spent trying
+multiple angles (direct binary + `osascript activate`, `open -a --args`,
+window-ID enumeration via a freshly-installed `pyobjc`/Quartz) before
+reaching this conclusion, rather than assuming it early — a genuinely
+different-looking screenshot each time initially looked like real
+evidence of a bug, not a tooling problem.
+
+**What was and wasn't verified, stated plainly:** the persistence
+mechanism was directly confirmed — clicking Skip on the tour via a real
+CDP-driven click sets `hasSeenOnboarding` correctly, and it survives a
+real quit/relaunch of the packaged app. The `setOverlayVisible` IPC call
+executes without error and mirrors the exact `removeChildView`/
+`addChildView` pattern already proven elsewhere in `tabManager.ts` (tab
+switching, tab close) — but the actual on-screen visual effect could not
+be confirmed with a trustworthy screenshot in this environment. This is
+recorded as an open item in TASKS.md's "Also outstanding," not glossed
+over.
+
+**Documentation and verification:** `pnpm typecheck`/`lint`/`test`
+(18/18)/`build` all pass. `package.json` bumped `1.3.1` → `1.3.2`, full
+`CHANGELOG.md` entry written honestly noting the screenshot-verification
+limitation. Rebuilt via `pnpm dist:mac` and reinstalled to
+`/Applications/Kairo.app`.
+
+**Still open:** the user's "add button"/"can't add my model" report from
+two sessions ago remains unreproduced. The visual effect of this
+session's fix is unconfirmed pending the user's own check.
+
+**End-of-session git state:** 1.3.2 fix plus doc updates committed as one
+commit. No remote exists; nothing was pushed.

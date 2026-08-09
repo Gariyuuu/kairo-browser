@@ -57,6 +57,8 @@ export function buildKairoApi() {
       closeSplit: (): Promise<void> => ipcRenderer.invoke(IpcChannel.TabsCloseSplit),
       getSplitState: (): Promise<SplitState | null> =>
         ipcRenderer.invoke(IpcChannel.TabsGetSplitState),
+      setOverlayVisible: (visible: boolean): Promise<void> =>
+        ipcRenderer.invoke(IpcChannel.TabsSetOverlayVisible, visible),
       onStateChanged: (callback: (tabs: TabState[]) => void): (() => void) => {
         const listener = (_e: Electron.IpcRendererEvent, tabs: TabState[]): void => callback(tabs)
         ipcRenderer.on(IpcChannel.TabsStateChanged, listener)
