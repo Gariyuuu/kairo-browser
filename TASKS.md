@@ -232,6 +232,18 @@ state; this file is the durable phase-tracking view.
   Verified via CDP against a live instance, including a real click on the
   gradient chip confirming `surfaceOpacity` and `backdrop-filter` both
   change as designed. See PROJECT_STATE.md and CHANGELOG.md.
+- **1.3.1 — Fix tour dark-theme readability — DONE.** Immediately after
+  1.3.0 was reinstalled, the user hit a real bug live: the tour's dim
+  scrim (`rgba(0,0,0,0.72)`) stacked on the dark theme's own near-black
+  background crushed the whole screen to near-total black, and the tour
+  card used the translucent `--kairo-surface-glass` token instead of the
+  solid `--kairo-surface-raised` every other real popover uses — together
+  making the sidebar read as "greyed out" and the tutorial as "not
+  showing up" even though nothing had crashed. Root-caused via a real CDP
+  screenshot against the user's actual profile (DOM/computed-style
+  inspection alone looked fine). Fixed by lowering the scrim to
+  `rgba(0,0,0,0.5)` and switching the card to `--kairo-surface-raised`.
+  See PROJECT_STATE.md and CHANGELOG.md.
 
 ## Roadmap status
 

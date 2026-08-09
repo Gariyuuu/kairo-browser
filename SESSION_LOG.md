@@ -890,3 +890,73 @@ FEATURES.md, and CHANGELOG.md all updated for the app install, 1.2.1, and
 (`04204f2`) from the 1.3.0 tour/backgrounds feature work, per the user's
 implicit expectation from every prior session that bugfixes and features
 land as distinct commits. No remote exists; nothing was pushed.
+
+## 2026-08-09 — Session 17 (directly observed)
+
+**Purpose:** immediately after 1.3.0 was rebuilt and reinstalled, the user
+hit it live: "kairo doesnt owkr like its suck the tutorial sint showing
+up the sdi bar is greyed out." A real, live bug report on the very feature
+just shipped, worked immediately.
+
+**Reproduction:** quit the running app and relaunched the actual
+`/Applications/Kairo.app` binary directly (not `open -a`, which can't take
+`--remote-debugging-port`) against the user's real profile at `~/Library/
+Application Support/kairo-browser/kairo.db` — deliberately not a fresh
+test profile, since the bug is specifically about the first-launch tour
+trigger (`hasSeenOnboarding: false`), and the user's real profile still
+had that flag unset from the just-completed reinstall. Confirmed
+`ELECTRON_RUN_AS_NODE` (this agent's own sandboxed-shell artifact, not the
+user's environment) was the reason the first relaunch attempt failed with
+"bad option: --remote-debugging-port" — the binary ran as plain Node
+instead of Electron until explicitly unset via `env -u`.
+
+**Why DOM/style inspection alone missed it:** `document.querySelector`,
+`getBoundingClientRect()`, and `getComputedStyle()` all reported the tour
+card present, positioned within the viewport, with non-zero opacity and
+`visibility: visible` — everything "looked correct" by those signals
+alone, and there were zero console errors or exceptions. Only a real
+`Page.captureScreenshot` revealed the actual problem: the whole screen
+rendering as almost pure black, sidebar text barely perceptible, the tour
+card nearly blending into the background around it. This is recorded as a
+methodology note: computed-style assertions can all pass while a UI is
+still genuinely illegible to a human, and a real screenshot is sometimes
+the only check that catches it.
+
+**Root cause, precisely identified:** two compounding issues in
+`OnboardingTour.css`. First, `.kairo-tour__dim`/`.kairo-tour__spotlight`
+used a `rgba(0,0,0,0.72)` scrim — a value that makes sense for dimming
+arbitrary bright page content, but the dark theme's own `--kairo-bg` is
+already `#0a0a0f`, so the composited result was within a few percent of
+pure black, destroying the sidebar/toolbar's legibility (the user's
+"greyed out" description). Second, `.kairo-tour__card` used
+`--kairo-surface-glass` (a translucent token meant for surfaces you see
+*through*, like the toolbar/sidebar's own backdrop-blur) instead of
+`--kairo-surface-raised` (the solid, opaque token every other real
+popover in the app — e.g. `AppearancePopover` — uses for a floating panel
+meant to be read). A translucent dark card over an already-crushed-black
+scrim was barely distinguishable from its surroundings, which is very
+likely the specific reason the user perceived the tutorial as "not
+showing up" at all, despite it being present and correctly positioned in
+the DOM the entire time.
+
+**Fix:** lowered both scrim declarations to `rgba(0,0,0,0.5)` and switched
+the card's background to `--kairo-surface-raised`, dropping the
+now-pointless `backdrop-filter: blur(20px)` on the card (a no-op over a
+fully opaque background). Re-verified with a second real screenshot after
+rebuilding — sidebar nav items, pinned bookmarks, and mode icons are all
+now clearly legible, and the card has a visibly distinct border/background
+rather than blending into the void. Clicked through to step 2 to confirm
+the spotlight cutout around the URL bar is legible too, not just the
+static intro screen.
+
+**Verification:** `pnpm typecheck`, `pnpm lint`, `pnpm test` (18/18), and
+`pnpm build` all pass. `package.json` bumped `1.3.0` → `1.3.1`, full
+`CHANGELOG.md` entry written. Rebuilt via `pnpm dist:mac` and reinstalled
+to `/Applications/Kairo.app`, replacing the just-installed 1.3.0 build.
+
+**Still open, unrelated to this fix:** the user's earlier "add button"/
+"can't add my model" report from the previous session remains
+unreproduced and unanswered.
+
+**End-of-session git state:** 1.3.1 fix plus doc updates committed as one
+commit. No remote exists; nothing was pushed.

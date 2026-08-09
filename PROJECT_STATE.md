@@ -2,15 +2,16 @@
 
 **Last verified:** 2026-08-09. Kairo is now installed as a real app at
 `/Applications/Kairo.app` (not just run via `pnpm dev`), with a
-first-launch onboarding tour, more visible Prism backgrounds, and a real
-main-process-blocking Project Orbit bug fixed — all found/requested from
+first-launch onboarding tour, more visible Prism backgrounds, a real
+main-process-blocking Project Orbit bug fixed, and a real dark-theme
+readability bug in the tour itself fixed — all found/requested from
 actually using the installed app. Read CLAUDE.md's warning about this
 repo moving fast before trusting any "current state" claim as eternal —
 but as of this edit, the tree is clean at the commit below.
 
 ## Current state (verified, not assumed)
 
-- Commits, all `2026-08-07` through `2026-08-09` except the last two:
+- Commits, all `2026-08-07` through `2026-08-09` except the last:
   `c70c949` Genesis (0.1.0) → `dd37769` Facet (0.2.0) → `f9adf2b` Home
   (0.3.0) → `0220f63` Orbit (0.4.0) → `e11b78c` (documentation) →
   `18bc6fe` Workspaces (0.5.0) → `dceec82` (doc fixup) → `b6e346a` Modes
@@ -21,10 +22,41 @@ but as of this edit, the tree is clean at the commit below.
   (1.0.0) → `a1ab964` (doc fixup) → `f0326e0` Hardening (1.1.0) →
   `ef7c825` (doc fixup) → `358c165` Accessibility (1.2.0) → `075ec09`
   (doc fixup) → `04204f2` Fix Project Orbit lag (1.2.1) → `538c087`
-  Onboarding tour + backgrounds (1.3.0, 2026-08-09).
-- `package.json` version and `CHANGELOG.md`'s top entry both say `1.3.0`.
+  Onboarding tour + backgrounds (1.3.0) → `0fe2ec9` (doc fixup) →
+  **Fix tour dark-theme readability (1.3.1, 2026-08-09, this session's
+  commit)**.
+- `package.json` version and `CHANGELOG.md`'s top entry both say `1.3.1`.
 
-## What this session built: real app install + 1.2.1 + 1.3.0
+## What this session built, most recent first: 1.3.1 fix
+
+Right after 1.3.0 shipped and the app was reinstalled, the user reported
+it live: "kairo doesnt owkr like its suck the tutorial sint showing up
+the sdi bar is greyed out." Reproduced by quitting the running app and
+relaunching the actual installed binary with `--remote-debugging-port`
+against the user's real profile/database (`~/Library/Application
+Support/kairo-browser/kairo.db`) — not a synthetic test profile — so the
+`hasSeenOnboarding: false` state that triggers the tour on first real
+launch was genuinely reproduced. DOM inspection and computed-style checks
+both looked "correct" (card present, positioned, no exceptions) — the bug
+only became obvious via an actual `Page.captureScreenshot`: the tour's
+dim scrim (`rgba(0,0,0,0.72)`) sits on top of the dark theme's own
+already-near-black `--kairo-bg` (`#0a0a0f`), crushing the whole screen to
+near-total black. The sidebar became nearly illegible (read by the user
+as "greyed out"), and the tour card itself — which used
+`--kairo-surface-glass` (translucent) instead of `--kairo-surface-raised`
+(the solid token every other real popover in the app uses) — barely
+differentiated from the darkened void behind it, very likely why the user
+thought the tutorial wasn't showing at all despite it being present in
+the DOM the whole time. Fixed by lowering the scrim to `rgba(0,0,0,0.5)`
+(`OnboardingTour.css`, both `.kairo-tour__dim` and the spotlight's
+box-shadow) and switching the card to `--kairo-surface-raised`. Re-verified
+with a second real screenshot showing legible sidebar text and a clearly
+distinct card, plus a real click through to step 2 confirming the
+spotlight cutout is legible too. `pnpm typecheck`/`lint`/`test`(18/18)/
+`build` all pass. Rebuilt via `pnpm dist:mac` and reinstalled to
+`/Applications/Kairo.app`.
+
+## What this session built (continued): real app install + 1.2.1 + 1.3.0
 
 The user asked for Kairo to be a real, always-launchable Mac app rather
 than something only reachable via `pnpm dev` or a temporary CDP test

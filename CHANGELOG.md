@@ -3,6 +3,34 @@
 All notable changes to Kairo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semantic.
 
+## [1.3.1] — Fix onboarding tour readability on dark themes — 2026-08-09
+
+### Fixed
+- The onboarding tour's full-screen dim scrim (`rgba(0,0,0,0.72)`) was
+  tuned assuming it would darken arbitrary page content. Stacked on top of
+  the dark theme's own already-near-black `--kairo-bg` (`#0a0a0f`), it
+  crushed the whole app to near-total black — reported by the user as
+  Kairo looking "stuck" with a "greyed out" sidebar on first real launch.
+  Reduced to `rgba(0,0,0,0.5)` (`OnboardingTour.css`, both `.kairo-tour__dim`
+  and the `.kairo-tour__spotlight` box-shadow cutout) so the sidebar/
+  toolbar stay legible behind it.
+- The tour card itself used `--kairo-surface-glass` (translucent) rather
+  than `--kairo-surface-raised` (solid) — every other real popover in the
+  app (e.g. `AppearancePopover`) uses the solid token for exactly this
+  reason. A translucent dark card over an already-dark scrim over a dark
+  theme was barely distinguishable from the background it sat on, which
+  is very likely why the user perceived the tutorial as "not showing up"
+  even though it was present in the DOM the whole time. Switched to
+  `--kairo-surface-raised` and dropped the now-redundant `backdrop-filter`
+  (a no-op over a fully opaque background).
+- Root-caused via a real CDP screenshot (`Page.captureScreenshot`) against
+  the user's actual profile/database on a relaunch of the installed app,
+  not by reading the code alone — the DOM/computed-style inspection alone
+  showed everything "correctly" positioned and non-crashing, and only the
+  screenshot revealed the actual visual illegibility. Re-verified with a
+  second screenshot after the fix, plus a real click through to step 2 to
+  confirm the spotlight cutout is now legible too.
+
 ## [1.3.0] — Onboarding tour + more prominent backgrounds — 2026-08-09
 
 ### Added

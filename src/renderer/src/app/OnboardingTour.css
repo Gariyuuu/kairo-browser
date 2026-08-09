@@ -7,7 +7,11 @@
 .kairo-tour__dim {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.72);
+  /* Dark themes' own --kairo-bg is already near-black (#0a0a0f) — a scrim
+     tuned for dimming arbitrary page content read as "the app died" here,
+     crushing the sidebar/toolbar behind it to illegible near-total black.
+     0.5 still reads as "inactive" without destroying legibility. */
+  background: rgba(0, 0, 0, 0.5);
 }
 
 /* The classic spotlight technique: the element itself is transparent, but
@@ -16,7 +20,7 @@
 .kairo-tour__spotlight {
   position: fixed;
   border-radius: 12px;
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.72);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5);
   pointer-events: none;
   transition:
     top var(--kairo-duration) var(--kairo-ease),
@@ -33,8 +37,13 @@
   width: 340px;
   max-width: calc(100vw - 48px);
   padding: var(--kairo-space-4);
-  background: var(--kairo-surface-glass);
-  backdrop-filter: blur(20px);
+  /* Solid, not --kairo-surface-glass: glass is for translucent-over-content
+     surfaces (toolbar/sidebar), but here it sat on top of the dim scrim
+     above, which is itself already dark — a translucent dark card over a
+     dark scrim over a dark theme was nearly invisible. Every other real
+     popover in this app (AppearancePopover, etc.) uses surface-raised for
+     exactly this reason. */
+  background: var(--kairo-surface-raised);
   border: 1px solid var(--kairo-border-strong);
   border-radius: var(--kairo-radius-md);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);

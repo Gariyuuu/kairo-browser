@@ -344,6 +344,13 @@ reader consumes — contains the `log`/`status` roles and correctly-named
 | Background visibility auto-nudge | Verified | `ThemeEditPopover.tsx` `commitBackground` — `surfaceOpacity` nudged `1` → `0.82` only the first time a background is turned on, never overriding a user-customized value; confirmed via a real click on the gradient chip changing the stored theme's `surfaceOpacity` |
 | Toolbar/sidebar frosted-glass blur when a background is active | Verified | new `--kairo-backdrop-blur` token (`useThemeSync.ts`, `0px` no-op / `20px` when active) driving `backdrop-filter` in `ChromeShell.css` and `Sidebar.css`; confirmed via computed-style check that it switches to `blur(20px)` on activation |
 
+## 1.3.1 — Fix tour dark-theme readability — DONE, verified via real screenshot
+
+| Feature | Status | Where |
+|---|---|---|
+| Dim scrim legible against dark theme | Verified | `OnboardingTour.css` `.kairo-tour__dim`/`.kairo-tour__spotlight` — `rgba(0,0,0,0.72)` → `rgba(0,0,0,0.5)`; confirmed via a real `Page.captureScreenshot` before/after, not computed-style checks alone (those all looked "correct" while the bug was still present) |
+| Tour card visually distinct from background | Verified | `OnboardingTour.css` `.kairo-tour__card` — `background: var(--kairo-surface-glass)` (translucent) → `var(--kairo-surface-raised)` (solid, matching `AppearancePopover` and every other real popover in the app) |
+
 ## Beyond 1.3.0
 
 Every phase in ROADMAP.md's original list is complete, and 1.1.0/1.2.0/
