@@ -776,3 +776,117 @@ colors), FEATURES.md and CHANGELOG.md (`[1.2.0] — Accessibility` entry),
 
 **End-of-session git state:** 1.2.0 source + doc updates committed as one
 commit. No remote exists; nothing was pushed.
+
+## 2026-08-09 — Session 16 (directly observed)
+
+**Purpose:** the user said Kairo wasn't a real app they could open whenever
+they wanted, and asked for it to be launchable with a single keypress.
+While that was being set up, the user sent two more requests mid-turn: a
+tutorial plus more Opera-like custom backgrounds, and — while actually
+using the freshly-installed app — two live bug reports (lag on the
+Projects page; an AI-settings "add" button not working). All four were
+worked in the order they became blocking.
+
+**Real app install:** ran `pnpm dist:mac` and copied the resulting
+`Kairo.app` to `/Applications`. Verified with a fully clean shell
+(`env -i /usr/bin/open -a /Applications/Kairo.app`) that it launches with
+real main/GPU/renderer/network processes — confirming the
+`ELECTRON_RUN_AS_NODE` quirk seen throughout this project's CDP testing
+was always specific to this agent's own sandboxed Bash environment, never
+the app itself or the user's real login shell.
+
+**Keyboard shortcut, the one piece macOS won't let a script do silently:**
+macOS deliberately requires a human to bind global hotkeys in System
+Settings — no API lets an app or script register one unattended. Built a
+real Automator Quick Action instead (`~/Library/Services/Open
+Kairo.workflow`, a hand-authored `Info.plist` + `document.wflow` running
+`open -a /Applications/Kairo.app`), validated with `plutil -lint`,
+registered via `pbs -flush`, and confirmed end-to-end with a real
+`automator "Open Kairo.workflow"` invocation that actually launched the
+app. The user completes the remaining step themselves: System Settings →
+Keyboard → Keyboard Shortcuts → Services → assign a key combo to "Open
+Kairo."
+
+**1.2.1 — real, live-usage-reported lag, root-caused and fixed:** traced
+to `main/projects/git.ts`, which ran 5 synchronous `execFileSync` git
+subprocesses per project directly inside the `ProjectsGetAll` IPC handler
+— with the user's 51 real `~/Projects` entries, that's up to 250 blocking
+spawns freezing the entire app, not just the Projects page. Rewrote to
+async `execFile`, combined down to 3 calls per project (branch+modified
+count from one `status --porcelain --branch`, remote URL, and
+message+date from one `log` call via a null-byte separator), and ran all
+projects concurrently with `Promise.all`. Measured via CDP against the
+real installed app: 447ms for a full fresh scan of all 51 projects
+(non-blocking), 4ms for a cached re-fetch. `pnpm typecheck` caught 3
+ripple errors in `projects/actions.ts` from `copyProjectContext` not
+awaiting the now-async `getRecentCommits` — fixed by making it `async`.
+Quit the user's live running Kairo gracefully (`osascript … quit`, since
+they were actively using it) and reinstalled to `/Applications/Kairo.app`
+immediately.
+
+**Investigated but could not reproduce the second bug report:** the user
+said "the add button dont work and i cant add my model." A dedicated
+Explore agent traced the full AI-settings-save and Shields-add-domain code
+paths and found no defect. Independently reproduced the user's exact
+described actions via real CDP-driven clicks against the live app — typed
+into the Base URL/Model/API key inputs via native property setters plus
+real `input` events, clicked the real Save button — and the config saved
+correctly (`hasApiKey: true`, masked key preview, panel closed, no
+errors). Did the same for Shields' "Add blocked domain" button — also
+worked, domain persisted and rendered. Reported back to the user that this
+couldn't be reproduced and asked what exactly happened when they clicked
+(silently did nothing? failed on the next step?) rather than guessing at
+and "fixing" an unconfirmed cause. Unanswered as of this entry.
+
+**1.3.0 — the two feature requests, both scoped down via AskUserQuestion
+to what's actually achievable/verifiable here:** "an in-app onboarding
+tour" (over, e.g., a marketing site) and "make existing backgrounds more
+visible/prominent" (over building new Prism background assets). Built
+`OnboardingTour.tsx` — 8 steps, `null`-selector intro/outro plus 6 steps
+each targeting a real chrome element via new `data-tour` attributes on the
+URL bar, Project Orbit, Modes, Themes, Pulse, and Ask nav items, with a
+computed spotlight cutout that CSS-transitions between targets. Backed by
+one new setting, `hasSeenOnboarding` (reusing the existing settings
+get/set/onChanged plumbing — no new IPC needed), auto-triggering once on
+first launch and replayable via a plain `window.dispatchEvent`/
+`addEventListener` custom event wired to a new button in
+`AppearancePopover` (chosen over a new Zustand store since it's the only
+cross-component trigger needed). For background visibility: turning a
+background on for the first time now nudges `surfaceOpacity` from the
+default `1` down to `0.82` (checked against `=== 1` so it never overrides
+a value the user has already customized), and a new `--kairo-backdrop-blur`
+token — `20px` whenever a background is active, `0px` (a no-op)
+otherwise — drives a real `backdrop-filter: blur()` on the toolbar and
+sidebar, closer to how Opera/Arc-style browsers show wallpaper through
+translucent chrome instead of a flat tinted panel.
+
+**A real false alarm, chased down and disproven rather than left
+ambiguous:** early CDP measurements of the tour's spotlight showed its
+`getBoundingClientRect()` not matching its own inline `style` (e.g.
+`top: 0` vs. a styled `top: 36.5px`), which looked like a positioning bug
+worth investigating (`zoom`, `devicePixelRatio`, containing-block quirks
+were all considered). A time-resolved test — polling the rect every 150ms
+after the triggering click — showed it legitimately animating from
+`(0,0)` at t+5ms to the correct final position by t+158-310ms, exactly
+matching the code's existing 200ms CSS transition; the earlier readings
+had simply been taken mid-transition (worsened once by a stale leftover
+Electron process still bound to the same debug port from an earlier test
+run). No code changed as a result — confirmed as working-as-designed, not
+asserted.
+
+**Verification:** `pnpm typecheck`, `pnpm lint`, `pnpm test` (18/18), and
+`pnpm build` all pass. CDP-verified against a live instance: tour
+auto-triggers on a fresh profile; Skip persists `hasSeenOnboarding`;
+replay button reopens it via a real click; a real click on the gradient
+background chip changed the stored theme's `surfaceOpacity` from `1` to
+`0.82` and the toolbar's computed `backdrop-filter` from `none` to
+`blur(20px)`.
+
+**Documentation updated to match:** PROJECT_STATE.md, TASKS.md,
+FEATURES.md, and CHANGELOG.md all updated for the app install, 1.2.1, and
+1.3.0. `package.json` version bumped `1.2.0` → `1.2.1` → `1.3.0`.
+
+**End-of-session git state:** the 1.2.1 lag fix committed separately
+(`04204f2`) from the 1.3.0 tour/backgrounds feature work, per the user's
+implicit expectation from every prior session that bugfixes and features
+land as distinct commits. No remote exists; nothing was pushed.

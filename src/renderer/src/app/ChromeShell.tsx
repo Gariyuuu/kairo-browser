@@ -8,6 +8,7 @@ import { SplitDivider } from '@renderer/components/chrome/SplitDivider'
 import { useTabsStore } from './useTabsStore'
 import { useKeyboardShortcuts } from './useKeyboardShortcuts'
 import { useLayoutSync } from './useLayoutSync'
+import { OnboardingTour } from './OnboardingTour'
 import './ChromeShell.css'
 
 export function ChromeShell(): React.JSX.Element {
@@ -33,6 +34,7 @@ export function ChromeShell(): React.JSX.Element {
       </div>
       <TabUniverse />
       <AISidebar />
+      <OnboardingTour />
     </div>
   )
 }

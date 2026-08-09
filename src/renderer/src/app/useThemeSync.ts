@@ -79,6 +79,18 @@ function applyTheme(settings: KairoSettings, activeTheme: ThemeInfo | null): voi
   root.style.setProperty('--kairo-duration-fast', `${Math.max(10, Math.round(120 * intensity))}ms`)
   root.style.setProperty('--kairo-duration', `${Math.max(15, Math.round(200 * intensity))}ms`)
 
+  // A background image/gradient is painted behind the whole chrome shell
+  // (ThemeBackgroundLayer) but is only visible through the toolbar/sidebar's
+  // translucent surfaces — a flat semi-transparent panel over a busy photo
+  // reads as muddy, so the same "a background is active" signal also turns
+  // on a real frosted-glass blur on those surfaces, matching how Opera/Arc-
+  // style browser wallpapers actually look. Zero cost when no background is
+  // set: blur(0px) is a no-op.
+  root.style.setProperty(
+    '--kairo-backdrop-blur',
+    activeTheme && activeTheme.background.type !== 'none' ? '20px' : '0px'
+  )
+
   root.style.zoom = String(activeTheme?.fontScale ?? 1)
 }
 

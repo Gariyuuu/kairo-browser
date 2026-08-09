@@ -317,19 +317,48 @@ confirm the real Chromium accessibility tree — what an actual screen
 reader consumes — contains the `log`/`status` roles and correctly-named
 `textbox` nodes.
 
-## Beyond 1.2.0
+## Real app install — DONE, verified end-to-end
 
-Every phase in ROADMAP.md's original list is complete, and 1.1.0/1.2.0
-closed the infrastructure gaps plus the highest-value documented feature
-and accessibility boundaries that were achievable to verify in this
-environment. Remaining work is the code-signing gap (Phase 12), full
-popover focus-trapping (deliberately not built, see Polish's section), a
-full screen-reader pass beyond the AI chat/settings surfaces 1.2.0
-covered, user-selected-accent-color contrast (not auto-corrected — only
-Kairo's own default token was hardened), and smaller scope boundaries
-documented within each phase's own section (Prism's tab/sidebar style
-selectors, Shields' still-curated-not-comprehensive blocklist, Pulse's
-lack of historical memory graphs, Ask's single provider adapter) — see
-PROJECT_STATE.md's "What's NOT done" for the consolidated list, and
-TASKS.md for "Also outstanding" gaps that were never phase-scoped (no
-git remote, no real Windows/Linux support).
+| Feature | Status | Where |
+|---|---|---|
+| Installed as a real launchable Mac app | Verified | `/Applications/Kairo.app`, built via `pnpm dist:mac`; launched from a fully clean shell (`env -i`) with real main/GPU/renderer/network processes |
+| Keyboard-shortcut launch | Verified, one manual step by design | `~/Library/Services/Open Kairo.workflow` (hand-authored `Info.plist`+`document.wflow`, `plutil -lint` clean, registered via `pbs -flush`, confirmed via a real `automator` invocation); macOS requires the user assign the key combo themselves in System Settings — no API allows scripting that step |
+
+## 1.2.1 — Fix Project Orbit lag — DONE, verified via CDP
+
+| Feature | Status | Where |
+|---|---|---|
+| Async git info fetching | Verified | `main/projects/git.ts` — `execFile`/`promisify` replacing `execFileSync`, 3 calls per project instead of 5 |
+| Concurrent project scan | Verified | `main/projects/discovery.ts` `discoverProjects` — `Promise.all` over all project dirs instead of a sequential loop |
+| Non-blocking `ProjectsGetAll`/rescan/dev-server IPC | Verified | `main/projects/service.ts`, `main/ipc/handlers.ts` — all made `async`/`await` |
+| Real measured fix | Verified | CDP timing against the live installed app with all 51 real `~/Projects` entries: 447ms fresh scan (non-blocking), 4ms cached re-fetch |
+
+## 1.3.0 — Onboarding tour + backgrounds — DONE, verified via CDP
+
+| Feature | Status | Where |
+|---|---|---|
+| 8-step spotlight onboarding tour | Verified | `app/OnboardingTour.tsx`, targets real elements via `data-tour` attrs on `URLBar`, `Sidebar` (Project Orbit, Ask), `ModeSwitcher`, `ThemeWheel`, `PulsePopover` |
+| Auto-triggers once on first launch | Verified | new `hasSeenOnboarding` setting in `shared/types/storage.ts`, reuses existing settings get/set/onChanged IPC |
+| Replayable from Appearance popover | Verified | `AppearancePopover.tsx` "Take the tour" button, plain `window.dispatchEvent`/`addEventListener` custom event (`REPLAY_TOUR_EVENT`) — no new store added |
+| Spotlight cutout + settle transition | Verified, confirmed working-as-designed not buggy | `OnboardingTour.css` `box-shadow: 0 0 0 9999px` cutout technique; a time-resolved CDP measurement (10 readings at 150ms intervals) confirmed the ~300ms settle is the existing CSS `transition`, not a positioning bug |
+| Background visibility auto-nudge | Verified | `ThemeEditPopover.tsx` `commitBackground` — `surfaceOpacity` nudged `1` → `0.82` only the first time a background is turned on, never overriding a user-customized value; confirmed via a real click on the gradient chip changing the stored theme's `surfaceOpacity` |
+| Toolbar/sidebar frosted-glass blur when a background is active | Verified | new `--kairo-backdrop-blur` token (`useThemeSync.ts`, `0px` no-op / `20px` when active) driving `backdrop-filter` in `ChromeShell.css` and `Sidebar.css`; confirmed via computed-style check that it switches to `blur(20px)` on activation |
+
+## Beyond 1.3.0
+
+Every phase in ROADMAP.md's original list is complete, and 1.1.0/1.2.0/
+1.2.1/1.3.0 closed the infrastructure gaps plus the highest-value
+documented feature, accessibility, and live-usage-reported boundaries that
+were achievable to verify in this environment. Remaining work is the
+code-signing gap (Phase 12), full popover focus-trapping (deliberately not
+built, see Polish's section), a full screen-reader pass beyond the AI
+chat/settings surfaces 1.2.0 covered, user-selected-accent-color contrast
+(not auto-corrected — only Kairo's own default token was hardened),
+smaller scope boundaries documented within each phase's own section
+(Prism's tab/sidebar style selectors, Shields' still-curated-not-
+comprehensive blocklist, Pulse's lack of historical memory graphs, Ask's
+single provider adapter), and the user's still-unresolved "add button"/
+"can't add my model" bug report, which could not be reproduced as of
+1.3.0 — see PROJECT_STATE.md's "What's NOT done" for the consolidated
+list, and TASKS.md for "Also outstanding" gaps that were never
+phase-scoped (no git remote, no real Windows/Linux support).

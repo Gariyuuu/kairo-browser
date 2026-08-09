@@ -9,6 +9,7 @@
   flex-direction: column;
   padding: var(--kairo-space-3);
   background: var(--kairo-surface);
+  backdrop-filter: blur(var(--kairo-backdrop-blur));
   border-right: 1px solid var(--kairo-border);
   animation: kairo-sidebar-in var(--kairo-duration) var(--kairo-ease);
 }

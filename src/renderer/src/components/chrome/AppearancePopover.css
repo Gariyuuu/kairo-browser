@@ -95,3 +95,21 @@
 .kairo-appearance__accent:hover {
   transform: scale(1.12);
 }
+
+.kairo-appearance__replay-tour {
+  display: flex;
+  align-items: center;
+  gap: var(--kairo-space-2);
+  width: 100%;
+  margin-top: var(--kairo-space-4);
+  padding: var(--kairo-space-2);
+  border-top: 1px solid var(--kairo-border);
+  border-radius: var(--kairo-radius-sm);
+  color: var(--kairo-text-muted);
+  font-size: 12px;
+  transition: color var(--kairo-duration-fast) var(--kairo-ease);
+}
+
+.kairo-appearance__replay-tour:hover {
+  color: var(--kairo-text);
+}

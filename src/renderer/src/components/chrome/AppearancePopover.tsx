@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Palette } from 'lucide-react'
+import { Check, Compass, Palette } from 'lucide-react'
 import { ACCENT_PRESETS, SLEEP_TIMEOUT_OPTIONS, type KairoSettings } from '@shared/types/storage'
 import { useDismissableOverlay } from '@renderer/app/useDismissableOverlay'
+import { REPLAY_TOUR_EVENT } from '@renderer/app/OnboardingTour'
 import './AppearancePopover.css'
 
 const THEME_OPTIONS: { value: KairoSettings['theme']; label: string }[] = [
@@ -105,6 +106,16 @@ export function AppearancePopover({ collapsed }: { collapsed: boolean }): React.
               </button>
             ))}
           </div>
+
+          <button
+            className="kairo-appearance__replay-tour"
+            onClick={() => {
+              setOpen(false)
+              window.dispatchEvent(new Event(REPLAY_TOUR_EVENT))
+            }}
+          >
+            <Compass size={13} /> Take the tour
+          </button>
         </div>
       )}
     </div>

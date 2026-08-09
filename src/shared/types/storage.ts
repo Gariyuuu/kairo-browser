@@ -67,6 +67,10 @@ export interface KairoSettings {
    * see main/ipc/handlers.ts's `recomputeBatterySaver`. */
   batterySaverEnabled: boolean
   autoBatterySaver: boolean
+  /** Set once the first-launch spotlight tour (OnboardingTour.tsx) finishes
+   * or is skipped. Replayable anytime from the Appearance popover regardless
+   * of this flag — it only gates the automatic first-launch trigger. */
+  hasSeenOnboarding: boolean
 }
 
 export const DEFAULT_SETTINGS: KairoSettings = {
@@ -82,5 +86,6 @@ export const DEFAULT_SETTINGS: KairoSettings = {
   homeWidgets: ['recent', 'favorites', 'downloads'],
   sleepAfterMinutes: 30,
   batterySaverEnabled: false,
-  autoBatterySaver: false
+  autoBatterySaver: false,
+  hasSeenOnboarding: false
 }

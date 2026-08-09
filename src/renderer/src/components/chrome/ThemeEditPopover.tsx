@@ -73,7 +73,18 @@ export function ThemeEditPopover({
   }
 
   function commitBackground(patch: Partial<ThemeInfo['background']>): void {
-    void commit({ background: { ...draft!.background, ...patch } })
+    // The background layer only shows through translucent chrome — at the
+    // default surfaceOpacity (1, fully opaque) a newly-set background would
+    // have zero visible effect until the user separately discovers and
+    // drags the opacity slider below. Nudging it down the moment a
+    // background is actually turned on (never for later blur/brightness
+    // tweaks, and never once the user has touched opacity themselves) makes
+    // it visible immediately, matching how Opera/Arc-style wallpapers work
+    // out of the box.
+    const turningOn = draft!.background.type === 'none' && !!patch.type && patch.type !== 'none'
+    const opacityNudge: ThemeUpdatePatch =
+      turningOn && draft!.surfaceOpacity === 1 ? { surfaceOpacity: 0.82 } : {}
+    void commit({ background: { ...draft!.background, ...patch }, ...opacityNudge })
   }
 
   function handleImageFile(file: File): void {

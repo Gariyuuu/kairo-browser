@@ -64,6 +64,7 @@ export function ThemeWheel({ collapsed }: { collapsed: boolean }): React.JSX.Ele
       <button
         className="kairo-theme-wheel__trigger"
         aria-label="Themes"
+        data-tour="themes"
         onClick={() => setOpen((v) => !v)}
       >
         <Sparkles size={15} />

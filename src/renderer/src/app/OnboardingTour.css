@@ -1,0 +1,108 @@
+.kairo-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+}
+
+.kairo-tour__dim {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+/* The classic spotlight technique: the element itself is transparent, but
+   its own box-shadow is large enough to cover the entire viewport, darkening
+   everything except the "hole" this element occupies. Avoids SVG masking. */
+.kairo-tour__spotlight {
+  position: fixed;
+  border-radius: 12px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.72);
+  pointer-events: none;
+  transition:
+    top var(--kairo-duration) var(--kairo-ease),
+    left var(--kairo-duration) var(--kairo-ease),
+    width var(--kairo-duration) var(--kairo-ease),
+    height var(--kairo-duration) var(--kairo-ease);
+}
+
+.kairo-tour__card {
+  position: fixed;
+  left: 50%;
+  bottom: var(--kairo-space-8);
+  transform: translateX(-50%);
+  width: 340px;
+  max-width: calc(100vw - 48px);
+  padding: var(--kairo-space-4);
+  background: var(--kairo-surface-glass);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--kairo-border-strong);
+  border-radius: var(--kairo-radius-md);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  animation: kairo-menu-in var(--kairo-duration-fast) var(--kairo-ease);
+}
+
+.kairo-tour__progress {
+  margin: 0 0 var(--kairo-space-2);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--kairo-text-faint);
+}
+
+.kairo-tour__title {
+  margin: 0 0 var(--kairo-space-2);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--kairo-text);
+}
+
+.kairo-tour__description {
+  margin: 0 0 var(--kairo-space-4);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--kairo-text-muted);
+}
+
+.kairo-tour__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.kairo-tour__skip {
+  font-size: 12px;
+  color: var(--kairo-text-faint);
+}
+
+.kairo-tour__skip:hover {
+  color: var(--kairo-text-muted);
+}
+
+.kairo-tour__nav {
+  display: flex;
+  gap: var(--kairo-space-2);
+}
+
+.kairo-tour__btn {
+  padding: 6px var(--kairo-space-3);
+  border-radius: var(--kairo-radius-sm);
+  border: 1px solid var(--kairo-border);
+  color: var(--kairo-text-muted);
+  font-size: 12.5px;
+}
+
+.kairo-tour__btn:hover {
+  background: var(--kairo-surface-raised);
+  color: var(--kairo-text);
+}
+
+.kairo-tour__btn--primary {
+  border-color: var(--kairo-accent);
+  color: var(--kairo-accent-text);
+  background: var(--kairo-accent-dim);
+}
+
+.kairo-tour__btn--primary:hover {
+  background: var(--kairo-accent-glow);
+}

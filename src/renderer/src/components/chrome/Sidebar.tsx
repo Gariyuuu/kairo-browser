@@ -67,11 +67,15 @@ export function Sidebar({
           <Home size={15} />
           <span>Home</span>
         </button>
-        <button className="kairo-sidebar__item" onClick={() => open('kairo://projects')}>
+        <button
+          className="kairo-sidebar__item"
+          data-tour="project-orbit"
+          onClick={() => open('kairo://projects')}
+        >
           <Orbit size={15} />
           <span>Project Orbit</span>
         </button>
-        <button className="kairo-sidebar__item" onClick={() => open('kairo://ask')}>
+        <button className="kairo-sidebar__item" data-tour="ask" onClick={() => open('kairo://ask')}>
           <Bot size={15} />
           <span>Ask</span>
         </button>

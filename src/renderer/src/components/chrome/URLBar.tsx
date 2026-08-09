@@ -44,6 +44,7 @@ export function URLBar({ tab, onNavigate }: Props): React.JSX.Element {
   return (
     <form
       className="kairo-urlbar"
+      data-tour="url-bar"
       onSubmit={(e) => {
         e.preventDefault()
         onNavigate(draft)

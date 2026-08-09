@@ -22,7 +22,7 @@ export function ModeSwitcher(): React.JSX.Element {
   }, [initModes, initWorkspaces])
 
   return (
-    <div className="kairo-modes">
+    <div className="kairo-modes" data-tour="modes">
       {modes.map((mode) => {
         const Icon = MODE_ICONS[mode.icon]
         const isActive = mode.id === activeMode?.id

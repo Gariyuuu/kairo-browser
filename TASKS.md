@@ -205,6 +205,33 @@ state; this file is the durable phase-tracking view.
   tree, not just the JSX — confirming the `log`/`status` roles and the
   three inputs' accessible names all register correctly. See
   PROJECT_STATE.md and CHANGELOG.md.
+- **App install + 1.2.1 + 1.3.0 — DONE.** The user asked for Kairo to be a
+  real, always-launchable Mac app. Installed the built app to
+  `/Applications/Kairo.app` and set up a hand-authored Automator Quick
+  Action (`~/Library/Services/Open Kairo.workflow`) so the user can bind a
+  real keyboard shortcut in System Settings (the one step macOS requires be
+  manual). From actually using the installed app, the user reported real
+  lag on the Projects page — root-caused to `main/projects/git.ts` running
+  5 synchronous `execFileSync` git subprocesses per project directly on the
+  main process, freezing the whole app with 51 real projects. Fixed (1.2.1)
+  by converting to async `execFile`, cutting to 3 calls per project, and
+  running all projects concurrently — measured 447ms for a full fresh scan
+  of all 51 real projects, non-blocking, down from a multi-second freeze.
+  The user also reported an AI-settings "add button"/"can't add my model"
+  bug; reproduced their exact described steps via real UI clicks against a
+  live instance for both the AI settings Save button and Shields' Add
+  Domain button, and both worked correctly — could not reproduce, asked
+  the user for more specifics rather than guessing. Separately, the user
+  asked for a tutorial and more Opera-like backgrounds (1.3.0): added a
+  real 8-step spotlight `OnboardingTour` targeting real chrome elements via
+  `data-tour` attributes (auto-triggers once via a new `hasSeenOnboarding`
+  setting, replayable from the Appearance popover), and made Prism
+  backgrounds actually visible by default — a new background now nudges
+  `surfaceOpacity` to `0.82` (only if untouched) and toolbar/sidebar gained
+  a real `backdrop-filter: blur(20px)` whenever a background is active.
+  Verified via CDP against a live instance, including a real click on the
+  gradient chip confirming `surfaceOpacity` and `backdrop-filter` both
+  change as designed. See PROJECT_STATE.md and CHANGELOG.md.
 
 ## Roadmap status
 
@@ -222,6 +249,11 @@ PROJECT_STATE.md's "What's NOT done" for the consolidated list.
 
 ## Also outstanding (not phase work, but real gaps)
 
+- The user's "add button"/"can't add my model" bug report is unresolved —
+  not fixed, because it could not be reproduced despite trying the two
+  most plausible candidates (AI settings Save, Shields Add Domain) via
+  real UI clicks against a live instance. Awaiting the user's answer to a
+  clarifying question about exactly what happened when they clicked.
 - No remote/CI exists for this repo at all — none should be created
   without the repo owner's explicit say-so.
 - Screen-reader/contrast coverage is real but partial (1.2.0 covered the

@@ -45,6 +45,10 @@
   --kairo-toolbar-height: 88px;
   --kairo-sidebar-width: 220px;
 
+  /* Set by the theme engine (useThemeSync.ts) whenever the active theme has
+     a background image/gradient — 0px (a no-op) otherwise. */
+  --kairo-backdrop-blur: 0px;
+
   color-scheme: dark;
 }
 

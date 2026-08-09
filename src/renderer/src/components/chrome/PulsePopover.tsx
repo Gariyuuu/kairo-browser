@@ -55,6 +55,7 @@ export function PulsePopover(): React.JSX.Element {
       <button
         className="kairo-pulse__trigger"
         aria-label="Pulse"
+        data-tour="pulse"
         onClick={() => setOpen((v) => !v)}
       >
         <Activity size={15} />

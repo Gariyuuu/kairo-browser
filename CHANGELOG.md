@@ -3,6 +3,41 @@
 All notable changes to Kairo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semantic.
 
+## [1.3.0] — Onboarding tour + more prominent backgrounds — 2026-08-09
+
+### Added
+- A real spotlight onboarding tour (`OnboardingTour.tsx`): 8 steps, each
+  pointing at a real, working element (`data-tour` attributes added to
+  the URL bar, Project Orbit nav, Modes, Themes, Pulse, and Ask) via a
+  computed `getBoundingClientRect()` spotlight cutout, not a static
+  screenshot or a generic "here are the features" list. Auto-triggers
+  once on first launch (a new `hasSeenOnboarding` setting, using the
+  existing settings infrastructure — no new IPC needed) and can be
+  replayed anytime via a "Take the tour" button in the Appearance
+  popover, wired through a plain DOM event rather than a new store since
+  it's the only cross-component trigger needed.
+- Prism theme backgrounds are now visible by default the moment they're
+  turned on, instead of requiring the user to separately discover and
+  drag the surface-opacity slider first: turning on a background for the
+  first time (type transitioning from `none`) now also nudges
+  `surfaceOpacity` to `0.82` — but only if the user hasn't already
+  touched that slider (never overrides an explicit choice made
+  afterward). A real frosted-glass `backdrop-filter: blur(20px)` is now
+  applied to the toolbar and sidebar whenever a background is active (a
+  new `--kairo-backdrop-blur` token, `0px`/no-op otherwise), matching how
+  Opera/Arc-style browser wallpapers actually look through translucent
+  chrome, rather than a flat semi-transparent panel.
+- Verified via CDP against a live instance: the tour auto-triggers on a
+  fresh profile, each step's spotlight correctly aligns with the real
+  target element (confirmed the coordinates settle via the intended CSS
+  transition, not a bug — measured the full time-course), Skip persists
+  `hasSeenOnboarding`, and the Appearance popover's replay button reopens
+  it via a real click. Clicking the real "gradient" chip in the theme
+  editor was confirmed to change `surfaceOpacity` from `1` to `0.82` in
+  the actual stored theme (not just asserted from reading the code), and
+  the computed `backdrop-filter` on the toolbar was confirmed to switch
+  from `none` to `blur(20px)` when that theme is activated.
+
 ## [1.2.1] — Fix Project Orbit lag — 2026-08-09
 
 A real bug reported by the user while actively using the packaged

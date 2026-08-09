@@ -1,13 +1,16 @@
 # Kairo — Project State
 
-**Last verified:** 2026-08-09. The 1.2.0 "Accessibility" pass is now
-finished, verified, and committed. Read CLAUDE.md's warning about this
+**Last verified:** 2026-08-09. Kairo is now installed as a real app at
+`/Applications/Kairo.app` (not just run via `pnpm dev`), with a
+first-launch onboarding tour, more visible Prism backgrounds, and a real
+main-process-blocking Project Orbit bug fixed — all found/requested from
+actually using the installed app. Read CLAUDE.md's warning about this
 repo moving fast before trusting any "current state" claim as eternal —
 but as of this edit, the tree is clean at the commit below.
 
 ## Current state (verified, not assumed)
 
-- Commits, all `2026-08-07` through `2026-08-09` except the last:
+- Commits, all `2026-08-07` through `2026-08-09` except the last two:
   `c70c949` Genesis (0.1.0) → `dd37769` Facet (0.2.0) → `f9adf2b` Home
   (0.3.0) → `0220f63` Orbit (0.4.0) → `e11b78c` (documentation) →
   `18bc6fe` Workspaces (0.5.0) → `dceec82` (doc fixup) → `b6e346a` Modes
@@ -16,10 +19,82 @@ but as of this edit, the tree is clean at the commit below.
   `21be674` (doc fixup) → `f3f4430` Ask (0.10.0) → `20dcc66` (doc fixup)
   → `2478331` Polish (0.11.0) → `c223af1` (doc fixup) → `6f84774` Launch
   (1.0.0) → `a1ab964` (doc fixup) → `f0326e0` Hardening (1.1.0) →
-  `ef7c825` (doc fixup) → `358c165` Accessibility (1.2.0, 2026-08-09).
-- `package.json` version and `CHANGELOG.md`'s top entry both say `1.2.0`.
+  `ef7c825` (doc fixup) → `358c165` Accessibility (1.2.0) → `075ec09`
+  (doc fixup) → `04204f2` Fix Project Orbit lag (1.2.1) → **Onboarding
+  tour + backgrounds (1.3.0, 2026-08-09, this session's commit)**.
+- `package.json` version and `CHANGELOG.md`'s top entry both say `1.3.0`.
 
-## What this session built: 1.2.0 — Accessibility
+## What this session built: real app install + 1.2.1 + 1.3.0
+
+The user asked for Kairo to be a real, always-launchable Mac app rather
+than something only reachable via `pnpm dev` or a temporary CDP test
+profile. Ran `pnpm dist:mac` and copied the resulting `Kairo.app` to
+`/Applications` — verified with a fully clean environment
+(`env -i /usr/bin/open -a /Applications/Kairo.app`) that it launches
+correctly with real main/GPU/renderer/network processes, confirming the
+earlier `ELECTRON_RUN_AS_NODE` issues seen throughout this project were
+always specific to this agent's own sandboxed shell, not the app or the
+user's real environment. For a dedicated keyboard shortcut (macOS won't
+let a script silently bind a global hotkey — a deliberate security
+boundary), built a real Automator Quick Action/Service
+(`~/Library/Services/Open Kairo.workflow`, hand-authored `Info.plist` +
+`document.wflow`, validated with `plutil -lint` and confirmed registered
+via `pbs -dump_pboard` and a real end-to-end `automator` invocation) that
+the user assigns a key combo to in System Settings — the one manual step
+macOS requires.
+
+**1.2.1 — a real bug found from live usage, not invented work:** the user
+hit real lag using the installed app. Root cause: `main/projects/git.ts`
+ran 5 synchronous `execFileSync` git subprocesses per project, directly
+inside the `ProjectsGetAll` IPC handler — with 51 real projects, up to
+250 blocking spawns froze the *entire app*, not just the Projects page.
+Fixed by converting to async `execFile`, cutting to 3 calls per project,
+and running every project concurrently via `Promise.all`. Measured via
+CDP: 447ms for a full fresh scan of all 51 real projects, non-blocking.
+Reinstalled to `/Applications/Kairo.app` immediately after quitting the
+user's live running instance, since they were actively testing it.
+
+Also investigated a second report ("the add button dont work and i cant
+add my model") by reproducing the user's exact described steps — opening
+AI settings, typing a base URL/model/API key, clicking the real Save
+button via simulated real clicks (not direct API calls) — and the same
+for Shields' "Add blocked domain" button. Both worked correctly and
+persisted real state. Could not reproduce the reported bug; asked the
+user for more specifics rather than guessing further or claiming a fix
+for something unconfirmed.
+
+**1.3.0 — two features the user asked for by name:**
+1. A real spotlight onboarding tour (`OnboardingTour.tsx`) — 8 steps,
+   each targeting a real element via `data-tour` attributes added to the
+   URL bar, Project Orbit, Modes, Themes, Pulse, and Ask nav items, with
+   a computed spotlight cutout. Auto-triggers once on first launch (a new
+   `hasSeenOnboarding` setting, reusing the existing settings
+   infrastructure), replayable via a button in the Appearance popover.
+2. Prism backgrounds are now visible immediately when turned on — a
+   background type change from `none` now nudges `surfaceOpacity` to
+   `0.82` (only if the user hasn't already touched that slider), and a
+   real `backdrop-filter: blur(20px)` now applies to the toolbar/sidebar
+   whenever a background is active, matching Opera/Arc-style wallpapers
+   instead of a flat translucent panel.
+
+- `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm build` all pass.
+- Verified via CDP against a live instance: the tour auto-triggers on a
+  fresh profile; spent real debugging effort chasing what looked like a
+  spotlight-positioning bug (measured coordinates not matching the target
+  element) before proving via a time-resolved measurement (10 readings at
+  150ms intervals) that it was the intended CSS transition settling
+  within ~300ms, not a defect — a real negative result worth recording,
+  not just asserting "it works." Confirmed via a real click on the
+  gradient background chip in the theme editor that `surfaceOpacity`
+  actually changes from `1` to `0.82` in the stored theme, and that the
+  toolbar's computed `backdrop-filter` switches from `none` to
+  `blur(20px)` when that theme activates.
+
+*(Below this point, "What this session built: 1.2.0 — Accessibility" and
+earlier sections are retained as history from prior sessions — still
+accurate for their phases, just superseded as "current" by the above.)*
+
+## 1.2.0 Accessibility (prior session, still accurate)
 
 Asked the user which of the remaining optional items to pursue, since two
 of the three (real code signing, real Windows/Linux support) require
