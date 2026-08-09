@@ -5,18 +5,22 @@ import type { CreateTabOptions } from '@shared/types/tabs'
 import type { KairoSettings } from '@shared/types/storage'
 import type { ProjectInfo, ProjectOverride } from '@shared/types/projects'
 import type { ModeUpdatePatch } from '@shared/types/modes'
+import type { ThemeUpdatePatch } from '@shared/types/themes'
+import { TIME_THEME_SCHEDULE } from '@shared/types/themes'
 import type { KairoWindow } from '@main/browser/windowManager'
 import { installApplicationMenu } from '@main/browser/menu'
 import {
   broadcastSettings,
   broadcastProjectsChanged,
-  broadcastModesChanged
+  broadcastModesChanged,
+  broadcastThemesChanged
 } from '@main/browser/broadcast'
 import * as history from '@main/storage/history'
 import * as bookmarks from '@main/storage/bookmarks'
 import * as downloads from '@main/storage/downloads'
 import * as settings from '@main/storage/settings'
 import * as modesStore from '@main/storage/modes'
+import * as themesStore from '@main/storage/themes'
 import { openDownload, showDownloadInFolder } from '@main/downloads/downloadManager'
 import * as projectsService from '@main/projects/service'
 import * as projectActions from '@main/projects/actions'
@@ -137,6 +141,67 @@ export function registerIpcHandlers(kairoWindow: KairoWindow): void {
 
     return modesStore.getMode(id)
   })
+
+  // Themes (Prism) — a theme is a named bundle of accent/secondary accent,
+  // surface opacity, border brightness, radius, animation intensity, font
+  // scale, and background, applied app-wide by the renderer's theme engine.
+  // Only settings.themeId is authoritative for "which theme is active" —
+  // there's no separate "active" flag on the row itself.
+  themesStore.seedBuiltInThemesIfEmpty()
+
+  ipcMain.handle(IpcChannel.ThemesGetAll, () => themesStore.getAllThemes())
+  ipcMain.handle(IpcChannel.ThemesCreate, (_e, name: string) => {
+    const theme = themesStore.createTheme(name)
+    broadcastThemesChanged(kairoWindow)
+    return theme
+  })
+  ipcMain.handle(IpcChannel.ThemesUpdate, (_e, id: string, patch: ThemeUpdatePatch) => {
+    const theme = themesStore.updateTheme(id, patch)
+    broadcastThemesChanged(kairoWindow)
+    return theme
+  })
+  ipcMain.handle(IpcChannel.ThemesDelete, (_e, id: string) => {
+    themesStore.deleteTheme(id)
+    if (settings.getSettings().themeId === id) {
+      settings.setSetting('themeId', null)
+      broadcastSettings(kairoWindow, settings.getSettings())
+    }
+    broadcastThemesChanged(kairoWindow)
+  })
+  ipcMain.handle(IpcChannel.ThemesActivate, (_e, id: string | null) => {
+    if (id !== null && !themesStore.getTheme(id)) return null
+    settings.setSetting('themeId', id)
+    broadcastSettings(kairoWindow, settings.getSettings())
+    return id ? themesStore.getTheme(id) : null
+  })
+
+  // Time-based automatic theme switching (spec section 19) — off by default
+  // via KairoSettings.timeBasedThemeEnabled. Checked once at startup and
+  // then every minute; only actually changes settings.themeId when the
+  // resolved slot's theme differs from what's currently active, so it never
+  // fights a manual activation mid-slot.
+  function resolveTimeSlotThemeName(now: Date): string | null {
+    const sorted = [...TIME_THEME_SCHEDULE].sort((a, b) => a.hour - b.hour)
+    const hour = now.getHours()
+    let current = sorted[sorted.length - 1]!
+    for (const slot of sorted) {
+      if (slot.hour <= hour) current = slot
+    }
+    return current.themeName
+  }
+  function runTimeBasedThemeCheck(): void {
+    const current = settings.getSettings()
+    if (!current.timeBasedThemeEnabled) return
+    const themeName = resolveTimeSlotThemeName(new Date())
+    const targetId = themeName ? (themesStore.getThemeByName(themeName)?.id ?? null) : null
+    if (targetId !== current.themeId) {
+      settings.setSetting('themeId', targetId)
+      broadcastSettings(kairoWindow, settings.getSettings())
+    }
+  }
+  runTimeBasedThemeCheck()
+  const timeThemeChecker = setInterval(runTimeBasedThemeCheck, 60_000)
+  win.on('closed', () => clearInterval(timeThemeChecker))
 
   // Window chrome
   ipcMain.handle(IpcChannel.WindowMinimize, () => win.minimize())

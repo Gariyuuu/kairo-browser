@@ -3,7 +3,64 @@
 All notable changes to Kairo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semantic.
 
-## [0.6.0] — Modes — Unreleased
+## [0.7.0] — Prism — 2026-08-08
+
+### Added
+- Themes (Prism): 14 named built-in presets (Void, Midnight, Cyber, Tokyo
+  Night, Sakura, Aurora, OLED, Frost, Sunset, Matrix, Cosmic, Mono, Neon
+  City, Midnight Purple) plus unlimited user-created custom themes, stored
+  in a new `themes` SQLite table and applied app-wide the same way accent/
+  theme already were: `settings.themeId` selects the active theme, pushed
+  live to every window (chrome shell + every `kairo://` page) via
+  `themes:changed`/`settings:changed`.
+- A theme is a real, verifiable bundle — not just an accent swap: base
+  (dark/oled/light), accent + secondary accent, surface opacity, border
+  brightness, corner radius, animation intensity, font scale, and an
+  optional background (gradient derived from the theme's two accents, or a
+  user-uploaded image with blur/brightness/contrast/saturation/overlay
+  controls). All of these are computed into real CSS custom properties at
+  runtime (`useThemeSync`) — surface/border colors via `color-mix`-free
+  alpha math against the exact hex values `tokens.css` used to hardcode, so
+  "no theme active" reproduces pixel-identical output to before this phase.
+  Font scale uses Chromium's `zoom` (real, since most component CSS here is
+  px-based, not rem — a root font-size change wouldn't have cascaded).
+- Radial "Theme Wheel" picker in the sidebar: 14+ preset swatches arranged
+  in a circle, hover shows a live local preview in the center (not a global
+  broadcast — hovering many segments quickly never fights the real active
+  theme), click commits. A background layer (`ThemeBackgroundLayer`) sits
+  behind the chrome shell, visible wherever the shell's own surfaces are
+  translucent; it intentionally never covers actual tab content, since
+  that's a native `WebContentsView`, not DOM.
+- Custom Theme Creator: editing a built-in preset transparently forks a
+  real, independent custom theme on first change (no fabricated "editing"
+  of an immutable row) — a duplicate is created via the same storage layer
+  as user-created themes, then all further edits target that. Includes
+  color pickers, opacity/brightness/radius/intensity/scale sliders, an
+  image upload (real `FileReader` → data URL, stored in SQLite), and JSON
+  export/import (download a `.kairotheme.json`, or load one back in) for
+  moving a theme between installs.
+- Time-based automatic theme switching, off by default: a 5-slot daily
+  schedule (Dawn/Frost at 6am, Light/none at noon, Sunset at 6pm, Neon
+  Night at 9pm, OLED at midnight), checked once at startup and then every
+  minute in the main process. Only changes `settings.themeId` when the
+  resolved slot's theme actually differs from what's active, so it never
+  fights a manual activation mid-slot.
+- Verified via CDP against a live instance: all 14 presets seed exactly
+  once; activating Cyber correctly updates `settings.themeId` and computed
+  `--kairo-accent`/`--kairo-accent-secondary`/`--kairo-duration-fast`
+  (120ms × 1.3 intensity = 156ms, exactly as configured); creating a custom
+  theme, setting `surfaceOpacity: 0.6` + `radius: 20`, and activating it
+  produces `--kairo-surface: rgba(18, 18, 24, 0.6)` (dark base surface hex
+  with the configured alpha) and `--kairo-radius-md: 20px`; deleting the
+  active custom theme correctly resets `settings.themeId` to `null`.
+
+### Improved
+- N/A
+
+### Fixed
+- N/A
+
+## [0.6.0] — Modes — 2026-08-07
 
 ### Added
 - Modes: Build/Focus/Markets/Anime/Drama/Gaming/Chill presets (plus

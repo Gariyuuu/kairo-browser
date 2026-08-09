@@ -10,6 +10,7 @@ import type {
 import type { CommitEntry, ProjectInfo, ProjectOverride } from '@shared/types/projects'
 import type { SplitState, WorkspaceInfo } from '@shared/types/workspaces'
 import type { ModeInfo, ModeUpdatePatch } from '@shared/types/modes'
+import type { ThemeInfo, ThemeUpdatePatch } from '@shared/types/themes'
 
 /**
  * Full window.kairo surface. Only ever exposed to trusted origins: the chrome
@@ -93,6 +94,21 @@ export function buildKairoApi() {
         const listener = (): void => callback()
         ipcRenderer.on(IpcChannel.ModesChanged, listener)
         return () => ipcRenderer.removeListener(IpcChannel.ModesChanged, listener)
+      }
+    },
+    themes: {
+      getAll: (): Promise<ThemeInfo[]> => ipcRenderer.invoke(IpcChannel.ThemesGetAll),
+      create: (name: string): Promise<ThemeInfo> =>
+        ipcRenderer.invoke(IpcChannel.ThemesCreate, name),
+      update: (id: string, patch: ThemeUpdatePatch): Promise<ThemeInfo | null> =>
+        ipcRenderer.invoke(IpcChannel.ThemesUpdate, id, patch),
+      delete: (id: string): Promise<void> => ipcRenderer.invoke(IpcChannel.ThemesDelete, id),
+      activate: (id: string | null): Promise<ThemeInfo | null> =>
+        ipcRenderer.invoke(IpcChannel.ThemesActivate, id),
+      onChanged: (callback: () => void): (() => void) => {
+        const listener = (): void => callback()
+        ipcRenderer.on(IpcChannel.ThemesChanged, listener)
+        return () => ipcRenderer.removeListener(IpcChannel.ThemesChanged, listener)
       }
     },
     window: {

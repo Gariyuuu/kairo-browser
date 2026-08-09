@@ -70,6 +70,23 @@ CREATE TABLE IF NOT EXISTS modes (
   created_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS themes (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  base TEXT NOT NULL,
+  accent TEXT NOT NULL,
+  secondary_accent TEXT NOT NULL,
+  background_json TEXT NOT NULL DEFAULT '{}',
+  surface_opacity REAL NOT NULL DEFAULT 1,
+  border_brightness REAL NOT NULL DEFAULT 1,
+  radius INTEGER NOT NULL DEFAULT 10,
+  animation_intensity REAL NOT NULL DEFAULT 1,
+  font_scale REAL NOT NULL DEFAULT 1,
+  built_in INTEGER NOT NULL DEFAULT 0,
+  position INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL

@@ -198,3 +198,73 @@ entry), `package.json` version bumped to `0.6.0`.
 
 **End-of-session git state:** Phase 6 source + doc updates committed as one
 commit. No remote exists; nothing was pushed.
+
+## 2026-08-08 — Session 8 (directly observed)
+
+**Purpose:** Phase 7 ("Prism") from ROADMAP.md — the theme system.
+
+**Design decisions made before writing code:** (1) Prism is additive to
+Phase 2's `theme`/`accent` settings, not a replacement — `settings.themeId`
+is `null` by default and the old system keeps working standalone; a
+`ThemeInfo` preset is an optional richer layer on top. (2) The surface/
+border opacity-and-brightness math is keyed off hardcoded per-base hex
+constants that exactly mirror `tokens.css`'s existing values, specifically
+so that the *default* theme state (`surfaceOpacity: 1`, `borderBrightness:
+1`, `radius: 10`) reproduces pixel-identical output to pre-Phase-7 — this
+was verified directly via CDP, not assumed. (3) Deliberately skipped "tab
+style"/"sidebar style" controls from the spec's section 20 — no real
+structural variants exist behind them in this codebase, and a selector
+with no real effect would be exactly the kind of fabricated UI the product
+spec explicitly rules out. (4) The background engine only paints behind
+browser chrome (toolbar/sidebar), never behind tab content, because tab
+content is a native `WebContentsView` composited by the OS — a CSS
+background literally cannot show through it, so scoping to chrome-only
+isn't a limitation, it's the only place a real effect exists. (5) "Hover
+to preview" on the Theme Wheel updates only a local preview swatch, never
+a global broadcast — hovering across many wheel segments quickly never
+fights the real active theme. (6) Editing a built-in preset transparently
+forks a real, independent custom theme on the first field change (same
+storage path as user-created themes), rather than either silently no-op'ing
+or allowing built-in rows to mutate.
+
+**What was built:** `shared/types/themes.ts` (`ThemeInfo`, 14 named
+built-in presets matching spec section 17 exactly, the 5-slot
+`TIME_THEME_SCHEDULE` from section 19), `main/storage/themes.ts` (SQLite
+CRUD + one-time seed, following `main/storage/modes.ts`'s established
+pattern), Themes IPC section in `main/ipc/handlers.ts` (CRUD + activate +
+a `setInterval`-based time-based scheduler checked every 60s, cleaned up
+on window close), `themes` namespace added to all three preload files,
+`renderer/src/app/useThemesStore.ts` (Zustand store, mirrors
+`useModesStore.ts`), a much-extended `useThemeSync.ts` (now computes base,
+accent, secondary accent, surface opacity, border brightness, radius,
+animation intensity, and font scale — previously just base + accent),
+`ThemeBackgroundLayer.tsx` (fixed full-viewport layer behind the chrome
+shell), `ThemeWheel.tsx` (radial picker, positions computed via
+trigonometry, hover-preview, time-based-switching checkbox), and
+`ThemeEditPopover.tsx` (Custom Theme Creator: color pickers, five
+sliders, image upload via `FileReader`, JSON export/import via `Blob` +
+temporary anchor / file input).
+
+**Verification beyond typecheck/build:** launched the built app with
+`--remote-debugging-port` and drove it over CDP. Confirmed: all 14 presets
+seed exactly once with the correct names; activating "Cyber"
+(`animationIntensity: 1.3`) persists `settings.themeId` and immediately
+updates `--kairo-accent`, `--kairo-accent-secondary`, and
+`--kairo-duration-fast` to `156ms` (120ms × 1.3 — a real computed value,
+confirmed by checking the math, not just that *some* value changed);
+creating a custom theme, setting `surfaceOpacity: 0.6` + `radius: 20`, and
+activating it produces `--kairo-surface: rgba(18, 18, 24, 0.6)` (18,18,24
+being the real dark-base surface hex converted to rgb) and
+`--kairo-radius-md: 20px`; deleting the active custom theme resets
+`settings.themeId` to `null`. Screenshot confirmed the Theme Wheel renders
+all 14 gradient swatches in a circle, the "NONE" center state, and the
+time-based-switching checkbox.
+
+**Documentation updated to match:** PROJECT_STATE.md rewritten for Phase
+7 (including an explicit "uncommitted work" section, since this session
+ended before committing), TASKS.md (Phase 7 moved to "Completed, uncommitted"),
+FEATURES.md and CHANGELOG.md (`[0.7.0] — Prism` entry), `package.json`
+version bumped to `0.7.0`.
+
+**End-of-session git state:** Phase 7 source + doc updates committed as
+one commit. No remote exists; nothing was pushed.

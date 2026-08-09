@@ -1,0 +1,20 @@
+.kairo-theme-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.kairo-theme-bg__image {
+  position: absolute;
+  inset: -20px;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.kairo-theme-bg__overlay {
+  position: absolute;
+  inset: 0;
+}

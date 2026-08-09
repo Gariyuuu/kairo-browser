@@ -48,6 +48,12 @@ export const SLEEP_TIMEOUT_OPTIONS = [null, 15, 30, 60, 240] as const
 export interface KairoSettings {
   theme: 'dark' | 'oled' | 'light' | 'system'
   accent: string
+  /** Selected theme preset (built-in or custom) from the `themes` table.
+   * null = plain base theme, no preset overlay (surface opacity, border
+   * brightness, radius, animation intensity, font scale, background all
+   * revert to defaults). */
+  themeId: string | null
+  timeBasedThemeEnabled: boolean
   defaultSearchEngine: 'google' | 'brave' | 'duckduckgo' | 'bing' | 'kagi'
   homeUrl: string
   tabLayout: 'horizontal' | 'vertical'
@@ -60,6 +66,8 @@ export interface KairoSettings {
 export const DEFAULT_SETTINGS: KairoSettings = {
   theme: 'dark',
   accent: ACCENT_PRESETS[0],
+  themeId: null,
+  timeBasedThemeEnabled: false,
   defaultSearchEngine: 'google',
   homeUrl: 'kairo://home',
   tabLayout: 'horizontal',

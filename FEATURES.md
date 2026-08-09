@@ -90,8 +90,34 @@ block → blocked-page → click-disable → continue round-trip all confirmed
 against real state via CDP, including actually clicking the DOM button
 rather than calling the underlying IPC method directly.
 
-## Phases 0.6.0 and beyond
+## Phase 7 — Prism (0.7.0) — DONE, verified via CDP
 
-Not started — no code exists for Modes, Prism, Shields, Pulse, Ask, Polish,
-or Launch packaging. See ROADMAP.md for the full phase list and TASKS.md for
-what specifically is missing from each.
+See PROJECT_STATE.md and SESSION_LOG.md's "Session 8" for full detail. 14
+named built-in theme presets (Void, Midnight, Cyber, Tokyo Night, Sakura,
+Aurora, OLED, Frost, Sunset, Matrix, Cosmic, Mono, Neon City, Midnight
+Purple) plus user-created custom themes, selected via `settings.themeId`
+— additive to, not replacing, Phase 2's standalone `theme`/`accent`
+settings. Each theme bundles base/accent/secondary accent/surface opacity/
+border brightness/radius/animation intensity/font scale/background, all
+computed into live CSS custom properties by an extended `useThemeSync`
+(default values reproduce pre-Phase-7 pixel output exactly, verified
+directly). Radial Theme Wheel picker (`ThemeWheel.tsx`) in the sidebar
+with local-only hover preview. `ThemeBackgroundLayer` paints a gradient or
+uploaded image behind the chrome shell only (never behind tab content,
+which is a native `WebContentsView`, not DOM). Custom Theme Creator
+(`ThemeEditPopover.tsx`) forks a real independent theme on first edit to a
+built-in, with color pickers, five sliders, image upload, and JSON export/
+import. Time-based auto-switching (5-slot daily schedule), off by default,
+checked every 60s in the main process. Verified beyond typecheck/build:
+preset seeding, live activation reflected in computed CSS vars (including
+a correctly-scaled animation duration), custom theme creation/update/
+activation producing the exact expected computed surface color and
+radius, and delete-active-theme correctly resetting `settings.themeId` —
+all confirmed via CDP against a live running instance, plus a screenshot
+of the rendered Theme Wheel.
+
+## Phases 0.8.0 and beyond
+
+Not started — no code exists for Shields, Pulse, Ask, Polish, or Launch
+packaging. See ROADMAP.md for the full phase list and TASKS.md for what
+specifically is missing from each.

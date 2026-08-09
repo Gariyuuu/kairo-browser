@@ -1,19 +1,71 @@
 # Kairo — Project State
 
-**Last verified:** 2026-08-07, later same day as the Phase 5 verification
-above was written. Phase 6 (Modes) is now also finished, verified, and
-committed. Read CLAUDE.md's warning about this repo moving fast before
-trusting any "current state" claim as eternal — but as of this edit, the
-tree is clean at the commit below.
+**Last verified:** 2026-08-08. Phase 7 (Prism — themes) is now finished,
+verified, and committed. Read CLAUDE.md's warning about this repo moving
+fast before trusting any "current state" claim as eternal — but as of this
+edit, the tree is clean at the commit below.
 
 ## Current state (verified, not assumed)
 
-- Commits, all `2026-08-07`: `c70c949` Genesis (0.1.0) → `dd37769` Facet
-  (0.2.0) → `f9adf2b` Home (0.3.0) → `0220f63` Orbit (0.4.0) →
-  `e11b78c` (documentation) → `18bc6fe` Workspaces (0.5.0) → `dceec82`
-  (doc fixup) → **Modes (0.6.0, this session's commit)**.
-- `package.json` version and `CHANGELOG.md`'s top entry both say `0.6.0`.
+- Commits, all `2026-08-07` except the last: `c70c949` Genesis (0.1.0) →
+  `dd37769` Facet (0.2.0) → `f9adf2b` Home (0.3.0) → `0220f63` Orbit
+  (0.4.0) → `e11b78c` (documentation) → `18bc6fe` Workspaces (0.5.0) →
+  `dceec82` (doc fixup) → `b6e346a` Modes (0.6.0) → **Prism (0.7.0,
+  2026-08-08, this session's commit)**.
+- `package.json` version and `CHANGELOG.md`'s top entry both say `0.7.0`.
+
+## What this session built: Phase 7 — Prism (themes)
+
+New files: `shared/types/themes.ts`, `main/storage/themes.ts`,
+`renderer/src/app/useThemesStore.ts`, `renderer/src/app/
+ThemeBackgroundLayer.{tsx,css}`, `renderer/src/components/chrome/
+ThemeWheel.{tsx,css}`, `renderer/src/components/chrome/
+ThemeEditPopover.{tsx,css}`. Modified: `main/storage/db.ts` (new `themes`
+table), `main/ipc/handlers.ts` (Themes IPC + time-based scheduler),
+`main/browser/broadcast.ts` (`broadcastThemesChanged`), all three preload
+files, `shared/constants/ipc.ts`, `shared/types/storage.ts` (`themeId`,
+`timeBasedThemeEnabled`), `renderer/src/app/useThemeSync.ts` (now the full
+theme-application engine, not just accent+base), `renderer/src/app/App.tsx`
+(mounts `ThemeBackgroundLayer`), `renderer/src/components/chrome/
+Sidebar.tsx` (mounts `ThemeWheel`), `renderer/src/styles/tokens.css`
+(`--kairo-accent-secondary` fallback), `package.json` + `CHANGELOG.md`
+(0.7.0 bump).
+
 - `pnpm typecheck` and `pnpm build` both pass — confirmed directly.
+- Verified beyond typecheck/build, same bar as every phase since Phase 1:
+  launched the actual built app (`out/main/index.js`) with
+  `--remote-debugging-port` and drove it over CDP against real IPC round
+  trips, not just reading code:
+  - `window.kairo.themes.getAll()` returns exactly 14 rows with the exact
+    names from `BUILT_IN_THEME_PRESETS`, seeded once (idempotent — the seed
+    function checks `COUNT(*)` first).
+  - Activating "Cyber" (`animationIntensity: 1.3`) persists
+    `settings.themeId` to that theme's real id, and the computed styles on
+    `document.documentElement` immediately reflect it:
+    `--kairo-accent: #00F0FF`, `--kairo-accent-secondary: #FF00E5`,
+    `--kairo-duration-fast: 156ms` (120ms base × 1.3 — not a hardcoded
+    value, actually computed from the theme's stored intensity).
+  - Creating a custom theme, updating it to `surfaceOpacity: 0.6` +
+    `radius: 20`, then activating it produces
+    `--kairo-surface: rgba(18, 18, 24, 0.6)` (18,18,24 is the exact dark
+    base surface hex `#121218` converted to rgb, confirming the alpha math
+    reads the real base color, not a placeholder) and
+    `--kairo-radius-md: 20px`.
+  - Deleting the currently-active custom theme correctly resets
+    `settings.themeId` to `null` (the IPC handler's cleanup path, not just
+    the row disappearing from the list).
+  - Screenshot confirmed the sidebar's radial Theme Wheel renders all 14
+    preset swatches (each a real two-color gradient of that theme's
+    accent/secondaryAccent) positioned in a circle via the wheel's
+    trigonometry, a "NONE" center state, "No preset" label, "New theme"
+    button, and the "Switch by time of day" checkbox.
+
+*(Below this point, "What Phase 6 actually built" and earlier sections are
+retained as history from the prior session — still accurate for Phase 6,
+just superseded as "current" by the above.)*
+
+## Phase 6 verification (prior session, still accurate)
+
 - Phase 6 was verified beyond typecheck/build, same bar as every phase
   since Phase 1: launched the actual built app and drove it over CDP
   against real IPC round-trips, not just reading code:
@@ -87,11 +139,47 @@ BlockedPage.tsx`) with one honest action — "Disable blocking & continue" —
 no separate silent one-time bypass, matching "easy to disable, not easy to
 covertly circumvent."
 
+## What Phase 7 actually built
+
+Themes are additive to, not a replacement for, the existing
+theme/accent settings from Phase 2: `settings.theme` (dark/oled/light/
+system) and `settings.accent` still exist and still work exactly as
+before when `settings.themeId` is `null` — the "Appearance" popover is
+unchanged. A Prism theme (`ThemeInfo`, `shared/types/themes.ts`) is an
+optional richer preset layered on top, selected via `settings.themeId`
+and applied by an extended `useThemeSync`, which now computes seven
+things instead of two: base, accent, secondary accent, surface opacity,
+border brightness, radius, animation intensity, and font scale. The
+surface/border math is deliberately keyed off hardcoded per-base hex
+constants that mirror `tokens.css` exactly (`BASE_SURFACE`/`BASE_BORDER`
+in `useThemeSync.ts`) so that the *default* values (`surfaceOpacity: 1`,
+`borderBrightness: 1`, `radius: 10`) reproduce the exact pre-Phase-7
+pixel output — verified directly, not assumed.
+
+"Tab style" and "sidebar style" controls mentioned in the original spec's
+section 20 were deliberately **not** built — there's no real structural
+variant behind them in this codebase (only one tab bar layout, one
+sidebar layout exists), and building a fake selector with no real effect
+would violate the no-fabricated-features rule. If a future phase adds
+real structural tab/sidebar variants, add the controls then.
+
+The background engine only paints behind the browser chrome (toolbar,
+sidebar), never behind actual tab content — tab content is a native
+`WebContentsView` composited by the OS, not part of this app's DOM, so a
+CSS background could never show through it anyway; treating that as an
+intentional scope boundary (matching how every other Chromium-based
+browser's "wallpaper" feature works) rather than a limitation to fix.
+
+Built-in presets are immutable database rows (`built_in: 1`). The
+Custom Theme Creator (`ThemeEditPopover.tsx`) handles "editing" one by
+transparently forking a real custom theme (same storage path as
+user-created themes) on the first field change, then redirecting all
+further edits in that session to the fork — never a fake no-op edit UI
+on an immutable row.
+
 ## What's NOT done
 
-Everything from `0.7.0` onward per ROADMAP.md: theme wheel/Prism (Modes
-got a basic accent-per-mode story, but no background images/wallpapers,
-no time-based themes, no custom theme editor), Shields (real per-site
+Everything from `0.8.0` onward per ROADMAP.md: Shields (real per-site
 privacy panel — `security/permissions.ts` is still a blanket allow/deny
 list), Pulse (memory display, heavy-tab detection, battery mode — tab
 sleeping already exists from Phase 5), AI/Ask, Polish, and
@@ -99,18 +187,20 @@ packaging/Launch. Also not built, despite being mentioned in the original
 product spec's Focus Mode description: a Pomodoro timer, task list, or
 quick-notes system — Focus mode today only gets a distinct accent + empty
 pinned links + optional distraction blocking, not a full "focus session"
-feature set. No ESLint config exists (`pnpm lint` cannot run). Zero test
-files exist despite `vitest` being configured. No git remote is configured
-and none should be created without the repo owner's explicit say-so.
+feature set. Within Prism itself: no "tab style"/"sidebar style" selectors
+(see above — no real variants exist to back them). No ESLint config exists
+(`pnpm lint` cannot run). Zero test files exist despite `vitest` being
+configured. No git remote is configured and none should be created without
+the repo owner's explicit say-so.
 
 ## Immediate next steps for whoever picks this up
 
 1. Run `git status` and `git log --oneline` yourself before trusting any
    commit hash above.
-2. Read ROADMAP.md for what `0.7.0 — Prism` actually requires before
+2. Read ROADMAP.md for what `0.8.0 — Shields` actually requires before
    starting it.
 3. Keep the "no fake data" invariant — every phase since Phase 1 has been
    verified via CDP against real running state, not just typechecked; hold
-   new work to the same bar. In particular, don't let a future "Modes"
-   extension (e.g. a Focus timer) fake its state — if it's not real and
-   working, mark it experimental or don't ship the UI for it yet.
+   new work to the same bar. In particular, don't let a future privacy
+   panel (Shields) fake its per-site counters — if a count isn't backed by
+   real tracked state, don't show a number.

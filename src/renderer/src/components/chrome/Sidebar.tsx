@@ -5,6 +5,7 @@ import { useTabsStore } from '@renderer/app/useTabsStore'
 import { useWorkspacesStore } from '@renderer/app/useWorkspacesStore'
 import { useActiveMode } from '@renderer/app/useModesStore'
 import { AppearancePopover } from './AppearancePopover'
+import { ThemeWheel } from './ThemeWheel'
 import { WorkspacePills } from './WorkspacePills'
 import { VerticalTabList } from './VerticalTabList'
 import { ModeSwitcher } from './ModeSwitcher'
@@ -86,6 +87,7 @@ export function Sidebar({
           Modes
         </p>
         <ModeSwitcher />
+        <ThemeWheel collapsed={false} />
         <AppearancePopover collapsed={false} />
       </div>
     </div>

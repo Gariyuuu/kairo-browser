@@ -10,6 +10,7 @@ import type {
 import type { CommitEntry, ProjectInfo, ProjectOverride } from '@shared/types/projects'
 import type { SplitState, WorkspaceInfo } from '@shared/types/workspaces'
 import type { ModeInfo, ModeUpdatePatch } from '@shared/types/modes'
+import type { ThemeInfo, ThemeUpdatePatch } from '@shared/types/themes'
 
 /**
  * Tab preload — attached to every WebContentsView a tab can load, including
@@ -93,6 +94,20 @@ function buildKairoApi(): KairoApi {
         const listener = (): void => callback()
         ipcRenderer.on('modes:changed', listener)
         return () => ipcRenderer.removeListener('modes:changed', listener)
+      }
+    },
+    themes: {
+      getAll: (): Promise<ThemeInfo[]> => ipcRenderer.invoke('themes:get-all'),
+      create: (name: string): Promise<ThemeInfo> => ipcRenderer.invoke('themes:create', name),
+      update: (id: string, patch: ThemeUpdatePatch): Promise<ThemeInfo | null> =>
+        ipcRenderer.invoke('themes:update', id, patch),
+      delete: (id: string): Promise<void> => ipcRenderer.invoke('themes:delete', id),
+      activate: (id: string | null): Promise<ThemeInfo | null> =>
+        ipcRenderer.invoke('themes:activate', id),
+      onChanged: (callback: () => void): (() => void) => {
+        const listener = (): void => callback()
+        ipcRenderer.on('themes:changed', listener)
+        return () => ipcRenderer.removeListener('themes:changed', listener)
       }
     },
     window: {

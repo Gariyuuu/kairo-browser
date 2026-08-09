@@ -45,6 +45,14 @@ export const IpcChannel = {
   ModesActivate: 'modes:activate',
   ModesChanged: 'modes:changed',
 
+  // Themes
+  ThemesGetAll: 'themes:get-all',
+  ThemesCreate: 'themes:create',
+  ThemesUpdate: 'themes:update',
+  ThemesDelete: 'themes:delete',
+  ThemesActivate: 'themes:activate',
+  ThemesChanged: 'themes:changed',
+
   // Window chrome
   WindowMinimize: 'window:minimize',
   WindowMaximize: 'window:maximize',

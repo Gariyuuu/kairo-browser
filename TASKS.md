@@ -44,26 +44,45 @@ state; this file is the durable phase-tracking view.
   round-trip all confirmed against real state, not just typechecked. One
   real bug (active tab's URL could persist empty under a race) found and
   fixed during that verification — see PROJECT_STATE.md and CHANGELOG.md.
-- **Phase 6 — Modes (0.6.0) — DONE.** Build/Focus/Markets/Anime/Drama/
-  Gaming/Chill presets plus user-created Custom modes, each a thin layer
-  over Phase 5 Workspaces (bound 1:1, workspace created lazily on first
-  activation, "active mode" derived rather than separately tracked so it
-  can't desync). Activating a mode switches workspace and applies its
-  accent. Mode editing: rename/icon/accent/pinned sidebar links/distraction
-  blocking. Distraction blocking (off by default, per-mode domain
-  blocklist) enforced at all three navigation-initiating call sites, not
-  just `will-navigate` — redirects to a real `kairo://blocked` page with a
-  single honest disable-and-continue action. Verified via CDP: preset
-  seeding, lazy workspace binding on activation, accent application, and
-  the full block → blocked-page → disable → continue round-trip all
-  confirmed against real state — see PROJECT_STATE.md and CHANGELOG.md.
+- **Phase 6 — Modes (0.6.0, commit `b6e346a`) — DONE.** Build/Focus/
+  Markets/Anime/Drama/Gaming/Chill presets plus user-created Custom modes,
+  each a thin layer over Phase 5 Workspaces (bound 1:1, workspace created
+  lazily on first activation, "active mode" derived rather than separately
+  tracked so it can't desync). Activating a mode switches workspace and
+  applies its accent. Mode editing: rename/icon/accent/pinned sidebar
+  links/distraction blocking. Distraction blocking (off by default,
+  per-mode domain blocklist) enforced at all three navigation-initiating
+  call sites, not just `will-navigate` — redirects to a real
+  `kairo://blocked` page with a single honest disable-and-continue action.
+  Verified via CDP: preset seeding, lazy workspace binding on activation,
+  accent application, and the full block → blocked-page → disable →
+  continue round-trip all confirmed against real state — see
+  PROJECT_STATE.md and CHANGELOG.md.
+- **Phase 7 — Prism (0.7.0) — DONE.** 14 named built-in theme
+  presets plus user-created custom themes, stored in a new `themes` SQLite
+  table, selected via `settings.themeId` (additive to, not replacing,
+  Phase 2's `theme`/`accent` settings — those still work standalone when
+  `themeId` is `null`). Each theme is a real bundle: base, accent +
+  secondary accent, surface opacity, border brightness, radius, animation
+  intensity, font scale, and an optional background (accent-derived
+  gradient or uploaded image with blur/brightness/contrast/saturation/
+  overlay), all computed into live CSS custom properties by an extended
+  `useThemeSync`. Radial Theme Wheel picker in the sidebar with local
+  hover-preview (never a global broadcast on hover). Custom Theme Creator
+  forks a real independent theme on first edit to a built-in (never a fake
+  no-op edit on an immutable row), with JSON export/import. Time-based
+  auto-switching (5-slot daily schedule), off by default, checked every
+  minute in the main process. Verified via CDP: preset seeding, live
+  activation reflected in computed CSS vars (including a scaled animation
+  duration, not a hardcoded one), custom theme creation/update/activation
+  producing the exact expected computed surface color and radius, and
+  delete-active-theme correctly resetting `settings.themeId` — see
+  PROJECT_STATE.md and CHANGELOG.md.
 
 ## Not started (roadmap only, no code exists)
 
 Per ROADMAP.md, in order:
 
-- **0.7.0 — Prism** — Theme wheel, background engine, time-based themes,
-  custom theme editor, import/export.
 - **0.8.0 — Shields** — Privacy: request blocking, privacy panel, per-site
   settings, permission manager with real (non-fabricated) counters. Note:
   today's permission model (`security/permissions.ts`) is a blanket

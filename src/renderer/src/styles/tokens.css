@@ -18,6 +18,11 @@
   --kairo-accent-glow: color-mix(in srgb, var(--kairo-accent) 45%, transparent);
   --kairo-accent-text: color-mix(in srgb, var(--kairo-accent) 82%, white);
 
+  /* Set inline on :root alongside --kairo-accent whenever a Prism theme
+     preset is active (falls back to --kairo-accent itself otherwise). Used
+     by the Theme Wheel and theme-generated gradient backgrounds. */
+  --kairo-accent-secondary: #4c5578;
+
   --kairo-radius-sm: 6px;
   --kairo-radius-md: 10px;
   --kairo-radius-lg: 16px;
