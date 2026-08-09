@@ -36,8 +36,8 @@ below.
   `e7db209` Fix tutorial loop + Theme wheel overflow (1.3.3) → `d74d782`
   (doc fixup) → `150de8a` Fix Theme wheel resize-while-open case (1.3.4)
   → `b21c876` Fix real root cause via portal (1.3.5) → `0371bea` (doc
-  fixup) → **Fix Theme wheel hidden behind active tab (1.3.6, 2026-08-09,
-  this session's commit)**.
+  fixup) → `5f1e678` Fix Theme wheel hidden behind active tab (1.3.6,
+  2026-08-09).
 - `package.json` version and `CHANGELOG.md`'s top entry both say `1.3.6`.
 
 ## What this session built, most recent first: 1.3.6 fix
