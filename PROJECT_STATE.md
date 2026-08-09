@@ -16,8 +16,7 @@ but as of this edit, the tree is clean at the commit below.
   `21be674` (doc fixup) → `f3f4430` Ask (0.10.0) → `20dcc66` (doc fixup)
   → `2478331` Polish (0.11.0) → `c223af1` (doc fixup) → `6f84774` Launch
   (1.0.0) → `a1ab964` (doc fixup) → `f0326e0` Hardening (1.1.0) →
-  `ef7c825` (doc fixup) → **Accessibility (1.2.0, 2026-08-09, this
-  session's commit)**.
+  `ef7c825` (doc fixup) → `358c165` Accessibility (1.2.0, 2026-08-09).
 - `package.json` version and `CHANGELOG.md`'s top entry both say `1.2.0`.
 
 ## What this session built: 1.2.0 — Accessibility
