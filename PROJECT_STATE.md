@@ -11,8 +11,7 @@ edit, the tree is clean at the commit below.
   → `dd37769` Facet (0.2.0) → `f9adf2b` Home (0.3.0) → `0220f63` Orbit
   (0.4.0) → `e11b78c` (documentation) → `18bc6fe` Workspaces (0.5.0) →
   `dceec82` (doc fixup) → `b6e346a` Modes (0.6.0) → `646b3da` Prism (0.7.0)
-  → `c582271` (doc fixup) → **Shields (0.8.0, 2026-08-08, this session's
-  commit)**.
+  → `c582271` (doc fixup) → `47aa79a` Shields (0.8.0, 2026-08-08).
 - `package.json` version and `CHANGELOG.md`'s top entry both say `0.8.0`.
 
 ## What this session built: Phase 8 — Shields (privacy)
