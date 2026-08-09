@@ -10,8 +10,8 @@ edit, the tree is clean at the commit below.
 - Commits, all `2026-08-07` except the last: `c70c949` Genesis (0.1.0) →
   `dd37769` Facet (0.2.0) → `f9adf2b` Home (0.3.0) → `0220f63` Orbit
   (0.4.0) → `e11b78c` (documentation) → `18bc6fe` Workspaces (0.5.0) →
-  `dceec82` (doc fixup) → `b6e346a` Modes (0.6.0) → **Prism (0.7.0,
-  2026-08-08, this session's commit)**.
+  `dceec82` (doc fixup) → `b6e346a` Modes (0.6.0) → `646b3da` Prism
+  (0.7.0, 2026-08-08).
 - `package.json` version and `CHANGELOG.md`'s top entry both say `0.7.0`.
 
 ## What this session built: Phase 7 — Prism (themes)
