@@ -108,6 +108,11 @@ export function installApplicationMenu(win: BrowserWindow, tabs: TabManager): vo
           accelerator: 'CmdOrCtrl+Shift+Space',
           click: () => win.webContents.send('shortcut:toggle-tab-universe')
         },
+        {
+          label: 'AI Sidebar',
+          accelerator: 'CmdOrCtrl+J',
+          click: () => win.webContents.send('shortcut:toggle-ai-sidebar')
+        },
         { type: 'separator' },
         { role: 'toggleDevTools' },
         { type: 'separator' },

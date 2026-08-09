@@ -10,6 +10,10 @@ import { TIME_THEME_SCHEDULE } from '@shared/types/themes'
 import type { ManagedPermission, PermissionState, ShieldsStats } from '@shared/types/privacy'
 import { BATTERY_SAVER_SLEEP_MINUTES } from '@shared/types/performance'
 import { getPulseSnapshot } from '@main/performance/metrics'
+import type { AIConfigPatch, AIMessage } from '@shared/types/ai'
+import { AI_CONTEXT_MAX_CHARS } from '@shared/types/ai'
+import * as aiConfig from '@main/storage/aiConfig'
+import { streamChatCompletion } from '@main/ai/openAICompatibleProvider'
 import type { KairoWindow } from '@main/browser/windowManager'
 import { installApplicationMenu } from '@main/browser/menu'
 import {
@@ -295,6 +299,27 @@ export function registerIpcHandlers(kairoWindow: KairoWindow): void {
   powerMonitor.on('on-ac', recomputeBatterySaver)
 
   ipcMain.handle(IpcChannel.PulseGetSnapshot, () => getPulseSnapshot(tabs))
+
+  // Ask (Phase 10 — AI): one OpenAI-compatible provider adapter, real
+  // safeStorage-encrypted key at rest, real streamed network calls — no
+  // simulated responses anywhere in this path.
+  ipcMain.handle(IpcChannel.AiGetConfig, () => aiConfig.getAIConfig())
+  ipcMain.handle(IpcChannel.AiSetConfig, (_e, patch: AIConfigPatch) => aiConfig.setAIConfig(patch))
+  ipcMain.handle(IpcChannel.AiExtractPageContext, async (_e, tabId: string) => {
+    const extracted = await tabs.extractPageText(tabId)
+    if (!extracted) return null
+    return { ...extracted, text: extracted.text.slice(0, AI_CONTEXT_MAX_CHARS) }
+  })
+  ipcMain.handle(
+    IpcChannel.AiSendMessage,
+    async (event, requestId: string, messages: AIMessage[]) => {
+      await streamChatCompletion(messages, (delta) => {
+        if (!event.sender.isDestroyed()) {
+          event.sender.send(IpcChannel.AiStreamChunk, requestId, delta)
+        }
+      })
+    }
+  )
 
   // Settings
   ipcMain.handle(IpcChannel.SettingsGet, () => settings.getSettings())

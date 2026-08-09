@@ -13,6 +13,7 @@ import type { ModeInfo, ModeUpdatePatch } from '@shared/types/modes'
 import type { ThemeInfo, ThemeUpdatePatch } from '@shared/types/themes'
 import type { ManagedPermission, PermissionState, ShieldsStats } from '@shared/types/privacy'
 import type { PulseSnapshot } from '@shared/types/performance'
+import type { AIConfig, AIConfigPatch, AIMessage, AIPageContext } from '@shared/types/ai'
 
 /**
  * Tab preload — attached to every WebContentsView a tab can load, including
@@ -131,6 +132,21 @@ function buildKairoApi(): KairoApi {
     pulse: {
       getSnapshot: (): Promise<PulseSnapshot> => ipcRenderer.invoke('pulse:get-snapshot')
     },
+    ai: {
+      getConfig: (): Promise<AIConfig> => ipcRenderer.invoke('ai:get-config'),
+      setConfig: (patch: AIConfigPatch): Promise<AIConfig> =>
+        ipcRenderer.invoke('ai:set-config', patch),
+      extractPageContext: (tabId: string): Promise<AIPageContext | null> =>
+        ipcRenderer.invoke('ai:extract-page-context', tabId),
+      sendMessage: (requestId: string, messages: AIMessage[]): Promise<void> =>
+        ipcRenderer.invoke('ai:send-message', requestId, messages),
+      onStreamChunk: (callback: (requestId: string, delta: string) => void): (() => void) => {
+        const listener = (_e: IpcRendererEvent, requestId: string, delta: string): void =>
+          callback(requestId, delta)
+        ipcRenderer.on('ai:stream-chunk', listener)
+        return () => ipcRenderer.removeListener('ai:stream-chunk', listener)
+      }
+    },
     window: {
       minimize: (): Promise<void> => ipcRenderer.invoke('window:minimize'),
       maximize: (): Promise<void> => ipcRenderer.invoke('window:maximize'),
@@ -188,6 +204,11 @@ function buildKairoApi(): KairoApi {
         const listener = (): void => callback()
         ipcRenderer.on('shortcut:toggle-tab-universe', listener)
         return () => ipcRenderer.removeListener('shortcut:toggle-tab-universe', listener)
+      },
+      onToggleAiSidebar: (callback: () => void): (() => void) => {
+        const listener = (): void => callback()
+        ipcRenderer.on('shortcut:toggle-ai-sidebar', listener)
+        return () => ipcRenderer.removeListener('shortcut:toggle-ai-sidebar', listener)
       }
     },
     projects: {

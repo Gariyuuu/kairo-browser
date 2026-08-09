@@ -62,6 +62,13 @@ export const IpcChannel = {
   // Pulse (Phase 9 — performance)
   PulseGetSnapshot: 'pulse:get-snapshot',
 
+  // Ask (Phase 10 — AI)
+  AiGetConfig: 'ai:get-config',
+  AiSetConfig: 'ai:set-config',
+  AiExtractPageContext: 'ai:extract-page-context',
+  AiSendMessage: 'ai:send-message',
+  AiStreamChunk: 'ai:stream-chunk',
+
   // Window chrome
   WindowMinimize: 'window:minimize',
   WindowMaximize: 'window:maximize',
@@ -116,7 +123,8 @@ export const IpcChannel = {
   // Shortcuts pushed main -> renderer (accelerators live in the app menu,
   // main process, so they work regardless of which view has focus)
   ShortcutFocusUrlBar: 'shortcut:focus-url-bar',
-  ShortcutToggleTabUniverse: 'shortcut:toggle-tab-universe'
+  ShortcutToggleTabUniverse: 'shortcut:toggle-tab-universe',
+  ShortcutToggleAiSidebar: 'shortcut:toggle-ai-sidebar'
 } as const
 
 export type IpcChannelName = (typeof IpcChannel)[keyof typeof IpcChannel]

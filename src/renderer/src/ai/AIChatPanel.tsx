@@ -1,0 +1,215 @@
+import { useEffect, useRef, useState } from 'react'
+import { Loader2, Send, Settings2, X } from 'lucide-react'
+import type { AIConfig, AIMessage, AIPageContext } from '@shared/types/ai'
+import { useTabsStore } from '@renderer/app/useTabsStore'
+import './AIChatPanel.css'
+
+interface ChatMessage extends AIMessage {
+  id: string
+}
+
+/**
+ * Shared chat UI used by both AISidebar (an overlay within the chrome
+ * shell, with access to the currently browsed tab) and AskPage (a
+ * standalone kairo://ask tab, which — being a tab itself — has no "other
+ * current tab" to share context from). Conversation history is
+ * intentionally in-memory only, cleared on close/reload; Phase 10's scope
+ * is the adapter + UI + context-sharing, not chat persistence.
+ */
+export function AIChatPanel({
+  allowPageContext,
+  onClose
+}: {
+  allowPageContext: boolean
+  onClose?: () => void
+}): React.JSX.Element {
+  const activeTab = useTabsStore((s) => (allowPageContext ? s.activeTab : null))
+
+  const [config, setConfig] = useState<AIConfig | null>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [baseUrlDraft, setBaseUrlDraft] = useState('')
+  const [modelDraft, setModelDraft] = useState('')
+  const [apiKeyDraft, setApiKeyDraft] = useState('')
+
+  const [shareContext, setShareContext] = useState(false)
+  const [pageContext, setPageContext] = useState<AIPageContext | null>(null)
+
+  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [input, setInput] = useState('')
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    window.kairo?.ai.getConfig().then((c) => {
+      setConfig(c)
+      setBaseUrlDraft(c.baseUrl)
+      setModelDraft(c.model)
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!shareContext || !activeTab?.id || !window.kairo) {
+      setPageContext(null)
+      return
+    }
+    window.kairo.ai.extractPageContext(activeTab.id).then(setPageContext)
+  }, [shareContext, activeTab?.id])
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight })
+  }, [messages])
+
+  async function saveSettings(): Promise<void> {
+    const next = await window.kairo?.ai.setConfig({
+      baseUrl: baseUrlDraft.trim(),
+      model: modelDraft.trim(),
+      apiKey: apiKeyDraft.trim() ? apiKeyDraft.trim() : undefined
+    })
+    if (next) setConfig(next)
+    setApiKeyDraft('')
+    setSettingsOpen(false)
+  }
+
+  async function send(): Promise<void> {
+    if (!input.trim() || sending || !window.kairo) return
+    if (!config?.hasApiKey) {
+      setError('Add an API key in AI settings first.')
+      setSettingsOpen(true)
+      return
+    }
+
+    const contextBlock =
+      shareContext && pageContext
+        ? `Context from the page "${pageContext.title}" (${pageContext.url}):\n\n${pageContext.text}\n\n---\n\n`
+        : ''
+    const userMessage: ChatMessage = { id: crypto.randomUUID(), role: 'user', content: input.trim() }
+    const assistantMessage: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', content: '' }
+    const outgoing: AIMessage[] = [
+      ...messages.map(({ role, content }) => ({ role, content })),
+      { role: 'user' as const, content: contextBlock + userMessage.content }
+    ]
+
+    setMessages((m) => [...m, userMessage, assistantMessage])
+    setInput('')
+    setSending(true)
+    setError(null)
+
+    const requestId = crypto.randomUUID()
+    const off = window.kairo.ai.onStreamChunk((id, delta) => {
+      if (id !== requestId) return
+      setMessages((m) =>
+        m.map((msg) => (msg.id === assistantMessage.id ? { ...msg, content: msg.content + delta } : msg))
+      )
+    })
+
+    try {
+      await window.kairo.ai.sendMessage(requestId, outgoing)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+      setMessages((m) => m.filter((msg) => msg.id !== assistantMessage.id))
+    } finally {
+      off()
+      setSending(false)
+    }
+  }
+
+  return (
+    <div className="kairo-ai">
+      <div className="kairo-ai__header">
+        <span className="kairo-ai__title">Ask</span>
+        <div className="kairo-ai__header-actions">
+          <button
+            className="kairo-ai__icon-btn"
+            aria-label="AI settings"
+            onClick={() => setSettingsOpen((v) => !v)}
+          >
+            <Settings2 size={14} />
+          </button>
+          {onClose && (
+            <button className="kairo-ai__icon-btn" aria-label="Close" onClick={onClose}>
+              <X size={14} />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {settingsOpen && (
+        <div className="kairo-ai__settings">
+          <p className="kairo-ai__label">Base URL</p>
+          <input
+            value={baseUrlDraft}
+            onChange={(e) => setBaseUrlDraft(e.target.value)}
+            placeholder="https://api.openai.com/v1"
+          />
+          <p className="kairo-ai__label">Model</p>
+          <input value={modelDraft} onChange={(e) => setModelDraft(e.target.value)} placeholder="gpt-4o-mini" />
+          <p className="kairo-ai__label">
+            API key {config?.keyPreview ? `(current: ${config.keyPreview})` : '(none set)'}
+          </p>
+          <input
+            type="password"
+            value={apiKeyDraft}
+            onChange={(e) => setApiKeyDraft(e.target.value)}
+            placeholder={config?.hasApiKey ? 'Leave blank to keep current key' : 'sk-...'}
+          />
+          <button className="kairo-ai__save" onClick={saveSettings}>
+            Save
+          </button>
+        </div>
+      )}
+
+      <div className="kairo-ai__messages" ref={scrollRef}>
+        {messages.length === 0 && !settingsOpen && (
+          <p className="kairo-ai__empty">
+            {config?.hasApiKey
+              ? `Ask anything. Using ${config.model} via ${config.baseUrl}.`
+              : 'No API key configured yet — click the gear icon to add one.'}
+          </p>
+        )}
+        {messages.map((m) => (
+          <div key={m.id} className={`kairo-ai__msg kairo-ai__msg--${m.role}`}>
+            {m.content || (m.role === 'assistant' && sending ? '…' : '')}
+          </div>
+        ))}
+        {error && <p className="kairo-ai__error">{error}</p>}
+      </div>
+
+      {allowPageContext && (
+        <label className="kairo-ai__context-toggle">
+          <input
+            type="checkbox"
+            checked={shareContext}
+            onChange={(e) => setShareContext(e.target.checked)}
+          />
+          {shareContext && pageContext
+            ? `Sharing: ${pageContext.title || pageContext.url}`
+            : 'Share this page as context'}
+        </label>
+      )}
+
+      <div className="kairo-ai__input-row">
+        <input
+          className="kairo-ai__input"
+          value={input}
+          placeholder="Message..."
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault()
+              void send()
+            }
+          }}
+        />
+        <button
+          className="kairo-ai__send"
+          aria-label="Send"
+          disabled={sending || !input.trim()}
+          onClick={() => void send()}
+        >
+          {sending ? <Loader2 size={14} className="kairo-ai__spin" /> : <Send size={14} />}
+        </button>
+      </div>
+    </div>
+  )
+}

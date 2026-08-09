@@ -13,6 +13,7 @@ import type { ModeInfo, ModeUpdatePatch } from '@shared/types/modes'
 import type { ThemeInfo, ThemeUpdatePatch } from '@shared/types/themes'
 import type { ManagedPermission, PermissionState, ShieldsStats } from '@shared/types/privacy'
 import type { PulseSnapshot } from '@shared/types/performance'
+import type { AIConfig, AIConfigPatch, AIMessage, AIPageContext } from '@shared/types/ai'
 
 /**
  * Full window.kairo surface. Only ever exposed to trusted origins: the chrome
@@ -132,6 +133,21 @@ export function buildKairoApi() {
     pulse: {
       getSnapshot: (): Promise<PulseSnapshot> => ipcRenderer.invoke(IpcChannel.PulseGetSnapshot)
     },
+    ai: {
+      getConfig: (): Promise<AIConfig> => ipcRenderer.invoke(IpcChannel.AiGetConfig),
+      setConfig: (patch: AIConfigPatch): Promise<AIConfig> =>
+        ipcRenderer.invoke(IpcChannel.AiSetConfig, patch),
+      extractPageContext: (tabId: string): Promise<AIPageContext | null> =>
+        ipcRenderer.invoke(IpcChannel.AiExtractPageContext, tabId),
+      sendMessage: (requestId: string, messages: AIMessage[]): Promise<void> =>
+        ipcRenderer.invoke(IpcChannel.AiSendMessage, requestId, messages),
+      onStreamChunk: (callback: (requestId: string, delta: string) => void): (() => void) => {
+        const listener = (_e: Electron.IpcRendererEvent, requestId: string, delta: string): void =>
+          callback(requestId, delta)
+        ipcRenderer.on(IpcChannel.AiStreamChunk, listener)
+        return () => ipcRenderer.removeListener(IpcChannel.AiStreamChunk, listener)
+      }
+    },
     window: {
       minimize: (): Promise<void> => ipcRenderer.invoke(IpcChannel.WindowMinimize),
       maximize: (): Promise<void> => ipcRenderer.invoke(IpcChannel.WindowMaximize),
@@ -191,6 +207,11 @@ export function buildKairoApi() {
         const listener = (): void => callback()
         ipcRenderer.on(IpcChannel.ShortcutToggleTabUniverse, listener)
         return () => ipcRenderer.removeListener(IpcChannel.ShortcutToggleTabUniverse, listener)
+      },
+      onToggleAiSidebar: (callback: () => void): (() => void) => {
+        const listener = (): void => callback()
+        ipcRenderer.on(IpcChannel.ShortcutToggleAiSidebar, listener)
+        return () => ipcRenderer.removeListener(IpcChannel.ShortcutToggleAiSidebar, listener)
       }
     },
     projects: {

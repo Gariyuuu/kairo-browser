@@ -114,14 +114,28 @@ state; this file is the durable phase-tracking view.
   memory figures; Battery Saver on/off produced the exact expected
   effective sleep timeout in both directions — see PROJECT_STATE.md and
   CHANGELOG.md.
+- **Phase 10 — Ask (0.10.0) — DONE.** One provider-agnostic AI adapter
+  (OpenAI-compatible `/chat/completions`, base URL configurable — matches
+  the user's own self-hosted gateway pattern used across their other
+  apps, chosen after asking directly rather than guessing). Real streamed
+  responses via SSE, real `safeStorage`-encrypted API key at rest (never
+  returned to the renderer, only a masked preview). AI Sidebar (`Cmd+J`,
+  same overlay pattern as Tab Universe) and a standalone `kairo://ask`
+  page, sharing one `AIChatPanel` component. Explicit opt-in per-message
+  context sharing — a checkbox showing the real page title before
+  anything is sent, backed by real `document.body.innerText` extraction.
+  Verified via CDP with real network calls to the real OpenAI API (not
+  mocked): an invalid key produced a genuine HTTP 401 with OpenAI's actual
+  error body, confirming the full fetch/streaming/error path works
+  end-to-end at zero cost; a `safeStorage` encrypt/decrypt round-trip was
+  confirmed by matching the real key's suffix in the returned preview;
+  page-context extraction returned real title/URL/text from a live tab —
+  see PROJECT_STATE.md and CHANGELOG.md.
 
 ## Not started (roadmap only, no code exists)
 
 Per ROADMAP.md, in order:
 
-- **0.10.0 — Ask** — AI: provider-agnostic adapter, AI sidebar, Ask Page,
-  explicit per-use context sharing. No AI provider code exists anywhere in
-  this repo yet — confirmed via search.
 - **0.11.0 — Polish** — Startup perf, animation pass, accessibility audit,
   error/empty states, keyboard-only pass.
 - **1.0.0 — Launch** — macOS packaging (`.dmg`), signed build, first stable

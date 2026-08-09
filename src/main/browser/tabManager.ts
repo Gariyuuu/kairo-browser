@@ -161,6 +161,19 @@ export class TabManager {
     return tab.view.webContents.getOSProcessId()
   }
 
+  /** Real extracted page text for AI context-sharing (Phase 10) — never a
+   * summary or fabrication, just the actual visible text of the actual
+   * page, truncated by the caller. null for a sleeping tab or unknown id. */
+  async extractPageText(tabId: string): Promise<{ url: string; title: string; text: string } | null> {
+    const tab = this.tabs.find((t) => t.id === tabId)
+    if (!tab?.view || tab.view.webContents.isDestroyed()) return null
+    const wc = tab.view.webContents
+    const text: string = await wc
+      .executeJavaScript('document.body ? document.body.innerText : ""')
+      .catch(() => '')
+    return { url: wc.getURL(), title: wc.getTitle(), text }
+  }
+
   // ------------------------------------------------------------ workspaces
 
   private activeTab(): Tab | undefined {

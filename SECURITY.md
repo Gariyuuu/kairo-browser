@@ -44,9 +44,10 @@
   commit metadata. No write commands (`commit`, `push`, `reset`, `checkout`) are
   ever issued without an explicit, single-purpose user action — none exist yet
   in Phase 1–4.
-- API keys for optional AI providers (Phase 10) are entered by the user and
-  stored via OS-secure storage (macOS Keychain through `safeStorage`/
-  `keytar`-equivalent), never hardcoded, never shipped, never logged.
+- API keys for AI providers (Phase 10) are entered by the user and stored
+  encrypted via Electron's `safeStorage` (backed by the real macOS
+  Keychain) in the `ai_config` table — never hardcoded, never shipped,
+  never logged. See "AI (Phase 10)" below for the full model.
 - `~/Projects` is treated as read-only. No file inside any discovered project is
   ever written, moved, deleted, or has its git history altered by Kairo.
 
@@ -80,6 +81,29 @@
   inside Electron's synchronous permission callbacks and the `webRequest`
   filter — no async round-trip, no in-memory cache to fall out of sync with
   the database.
+
+## AI (Phase 10)
+
+- Exactly one class of backend is supported: any OpenAI-compatible
+  `/chat/completions` endpoint, selected by a user-entered base URL
+  (`main/ai/openAICompatibleProvider.ts`) — Kairo never calls a hardcoded
+  AI provider on the user's behalf, and no request is ever sent without
+  the user having typed something into the chat UI first.
+- The API key is encrypted with `safeStorage.encryptString` before being
+  written to SQLite (`ai_config.api_key_encrypted`, base64 of the
+  encrypted buffer) and decrypted only inside
+  `main/storage/aiConfig.ts:getAPIKeyForRequest`, which is never exposed
+  over IPC — only `getAIConfig()` is, and it returns a masked preview
+  (e.g. `sk-...ab12`), never the raw key. The renderer has no code path
+  that can retrieve a previously-saved key's full value.
+- Context sharing is opt-in per message, not automatic: the "Share this
+  page" checkbox in the AI Sidebar must be explicitly checked, and the
+  checkbox's own label shows the real page title being shared before
+  anything is sent — there's no silent/background context collection.
+- The extracted context is the page's real, unmodified visible text
+  (`document.body.innerText`, truncated), executed via
+  `webContents.executeJavaScript` against the tab's own already-sandboxed
+  renderer — never eval'd in the AI Sidebar's own privileged context.
 
 ## Reporting
 

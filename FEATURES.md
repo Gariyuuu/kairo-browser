@@ -168,8 +168,37 @@ directions — all confirmed via CDP against a live running instance, plus
 a screenshot of the rendered Pulse popover showing real, non-placeholder
 numbers.
 
-## Phases 0.10.0 and beyond
+## Phase 10 — Ask (0.10.0) — DONE, verified via CDP
 
-Not started — no code exists for Ask, Polish, or Launch packaging.
+See PROJECT_STATE.md and SESSION_LOG.md's "Session 11" for full detail.
+One provider-agnostic AI adapter (`main/ai/openAICompatibleProvider.ts`)
+targeting any OpenAI-compatible `/chat/completions` endpoint via a
+configurable base URL — a deliberate choice, made after asking the user
+directly, to match the self-hosted-gateway pattern they already use
+across other apps rather than building direct Anthropic/OpenAI-specific
+adapters. Real streamed responses (SSE parsed as they arrive, forwarded
+chunk-by-chunk over IPC). API keys encrypted at rest via `safeStorage`
+(real macOS Keychain) in a new `ai_config` table; the raw key is never
+returned to the renderer, only a masked preview derived from successfully
+decrypting the real stored value. AI Sidebar (`Cmd+J`, same overlay
+pattern as Tab Universe) and a standalone `kairo://ask` page share one
+`AIChatPanel` component. Explicit opt-in context sharing: a "Share this
+page" checkbox shows the real page title before anything is sent, backed
+by real `document.body.innerText` extraction
+(`TabManager.extractPageText`) — not available on the standalone Ask
+page, which is itself a tab with no other "current page" to share.
+Verified beyond typecheck/build with real network calls to a real
+third-party API: a `safeStorage` round-trip was confirmed by matching a
+set key's real suffix in the returned preview; a chat request sent with
+an invalid key against the real OpenAI API returned a genuine HTTP 401
+with OpenAI's actual error body, confirming the full path works
+end-to-end at zero cost; page-context extraction from a live
+`https://example.com` tab returned its real title, URL, and text — all
+confirmed via CDP against a live running instance, plus a screenshot of
+`kairo://ask` showing real configured values.
+
+## Phases 0.11.0 and beyond
+
+Not started — no code exists for Polish or Launch packaging.
 See ROADMAP.md for the full phase list and TASKS.md for what specifically
 is missing from each.

@@ -4,6 +4,7 @@ import { BookmarksPage } from '@renderer/internal/BookmarksPage'
 import { DownloadsPage } from '@renderer/internal/DownloadsPage'
 import { NotFoundPage } from '@renderer/internal/NotFoundPage'
 import { BlockedPage } from '@renderer/internal/BlockedPage'
+import { AskPage } from '@renderer/internal/AskPage'
 import { ProjectOrbitPage } from '@renderer/projects/ProjectOrbitPage'
 
 const PAGES: Record<string, () => React.JSX.Element> = {
@@ -12,6 +13,7 @@ const PAGES: Record<string, () => React.JSX.Element> = {
   bookmarks: BookmarksPage,
   downloads: DownloadsPage,
   projects: ProjectOrbitPage,
+  ask: AskPage,
   blocked: BlockedPage
 }
 

@@ -3,6 +3,52 @@
 All notable changes to Kairo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semantic.
 
+## [0.10.0] — Ask — 2026-08-08
+
+### Added
+- Provider-agnostic AI adapter: one real implementation
+  (`main/ai/openAICompatibleProvider.ts`) targeting any OpenAI-compatible
+  `/chat/completions` endpoint — real OpenAI, a self-hosted gateway, or a
+  local model server, selected purely by a user-configured base URL. Kept
+  behind a narrow interface specifically so a second concrete provider
+  (e.g. a native Anthropic adapter) could be added later without touching
+  storage, IPC, or the renderer UI.
+- Real streamed responses: Server-Sent Events parsed as they arrive and
+  forwarded to the renderer chunk-by-chunk over IPC — no simulated
+  typing effect, no buffering the full response before displaying it.
+- API keys are encrypted at rest via Electron's `safeStorage` (backed by
+  the real macOS Keychain) in a new `ai_config` table; the raw key is
+  never sent back to the renderer once saved, only a masked preview (e.g.
+  `sk-...ab12`) derived from successfully decrypting the real stored
+  value — verified directly, not assumed.
+- AI Sidebar (`Cmd+J`, mirroring Tab Universe's existing overlay pattern)
+  and a standalone `kairo://ask` page, both built on one shared
+  `AIChatPanel` component so the chat logic isn't duplicated.
+- Explicit per-use context sharing: a "Share this page" checkbox in the
+  sidebar shows exactly what's being sent — the real page title and URL
+  — before anything is sent, backed by a real `document.body.innerText`
+  extraction (`TabManager.extractPageText`) rather than an AI-generated
+  summary. Not available on the standalone Ask page, which is itself a
+  tab with no other "current page" to share.
+- Verified via CDP against a live instance, including real network calls
+  to a real third-party API (not just Kairo's own IPC round-trips):
+  setting a key and reading it back produced a `keyPreview` matching the
+  real key's actual suffix, proving the encrypt/decrypt round-trip; a
+  chat request sent with an invalid key against the real
+  `https://api.openai.com/v1/chat/completions` returned a real HTTP 401
+  with OpenAI's actual error body, correctly surfaced as a real error in
+  the renderer (no request ever succeeds far enough to incur real usage
+  cost when unconfigured/misconfigured); extracting context from a live
+  `https://example.com` tab returned its real title, URL, and visible
+  text. Screenshot confirmed the Ask page renders real configured values
+  (base URL, model, masked key) in its settings form.
+
+### Improved
+- N/A
+
+### Fixed
+- N/A
+
 ## [0.9.0] — Pulse — 2026-08-08
 
 ### Added

@@ -3,6 +3,7 @@ import { TabBar } from '@renderer/components/chrome/TabBar'
 import { Toolbar } from '@renderer/components/chrome/Toolbar'
 import { Sidebar } from '@renderer/components/chrome/Sidebar'
 import { TabUniverse } from '@renderer/components/chrome/TabUniverse'
+import { AISidebar } from '@renderer/components/chrome/AISidebar'
 import { SplitDivider } from '@renderer/components/chrome/SplitDivider'
 import { useTabsStore } from './useTabsStore'
 import { useKeyboardShortcuts } from './useKeyboardShortcuts'
@@ -31,6 +32,7 @@ export function ChromeShell(): React.JSX.Element {
         </div>
       </div>
       <TabUniverse />
+      <AISidebar />
     </div>
   )
 }

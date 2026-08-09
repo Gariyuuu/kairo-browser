@@ -407,3 +407,69 @@ their correct state.
 
 **End-of-session git state:** Phase 9 source + doc updates committed as
 one commit. No remote exists; nothing was pushed.
+
+## 2026-08-08 — Session 11 (directly observed)
+
+**Purpose:** Phase 10 ("Ask") from ROADMAP.md — AI: provider-agnostic
+adapter architecture, AI sidebar, Ask Page, explicit per-use context
+sharing with a visible indicator.
+
+**Asked the user directly before writing code, rather than guessing —
+two decisions with real cost/infrastructure implications:** (1) which AI
+backend shape to build. Memory held that the user runs a self-hosted
+OpenAI-compatible gateway (`~/Projects/ai-platform`) across their other
+apps instead of calling Anthropic/OpenAI directly, which made this a
+real architectural fork, not a cosmetic one — they confirmed: one
+OpenAI-compatible adapter with a configurable base URL, matching that
+existing pattern, rather than direct Anthropic/OpenAI-specific adapters.
+(2) how far to take verification, since a real end-to-end test costs real
+API credits — they chose plumbing/error-path verification only, no real
+model response requested this session.
+
+**What was built:** `shared/types/ai.ts`, `main/storage/aiConfig.ts`
+(safeStorage-encrypted key storage — the raw key is decrypted only inside
+a function never exposed over IPC; only a masked preview is), `main/ai/
+openAICompatibleProvider.ts` (real SSE streaming against any configured
+`/chat/completions` endpoint), `TabManager.extractPageText` (real
+`document.body.innerText` extraction for context sharing), an Ask IPC
+section in `main/ipc/handlers.ts`, a `Cmd+J` accelerator (mirroring Tab
+Universe's existing `Cmd+Shift+Space` overlay pattern exactly — same
+self-toggling local-state component, same Escape-to-close, same
+backdrop-click-to-close), and one shared `AIChatPanel` component used by
+both `AISidebar.tsx` (the overlay) and `AskPage.tsx` (`kairo://ask`).
+
+**Design decisions made before writing code:** conversation history is
+in-memory only, not persisted — Phase 10's scope per ROADMAP.md is the
+adapter/sidebar/Ask-Page/context-indicator, not a chat history feature.
+Context sharing only exists in the AI Sidebar, not the standalone Ask
+Page — the Ask Page is itself a tab, so there's no "other current page"
+to share without extra cross-tab plumbing that wasn't justified for this
+phase. The sidebar is an overlay/drawer, not a persistent flex panel,
+specifically to avoid adding a new `rightInset` to `TabManager`'s
+centralized bounds math (CLAUDE.md rule 5) for a toggleable panel where
+the existing overlay idiom already works.
+
+**Verification beyond typecheck/build — with real network calls to a
+real third-party API, not just IPC round-trips against Kairo's own
+state:** launched the built app over CDP. Setting a fake key
+(`sk-test-abcd1234wxyz`) and reading `getConfig()` back produced
+`keyPreview: 'sk-...wxyz'` — proving the `safeStorage` encrypt/decrypt
+round-trip reproduces the actual stored value, not an echo of what was
+just set. Sending a chat request with that key against the *real*
+`https://api.openai.com/v1/chat/completions` returned a genuine HTTP 401
+with OpenAI's real error body ("Incorrect API key provided:
+sk-test-\*\*\*\*\*\*\*\*wxyz..."), correctly propagated as a real error
+string in the renderer — confirming the entire fetch/streaming/error path
+works against production infrastructure, at zero cost since the request
+is rejected before any model usage. `extractPageContext` against a live
+`https://example.com` tab returned its real title, URL, and visible text.
+Screenshot of `kairo://ask` confirmed the settings form renders the real
+configured base URL, model, and masked key.
+
+**Documentation updated to match:** PROJECT_STATE.md rewritten for Phase
+10, TASKS.md (Phase 10 moved to "Completed"), FEATURES.md, SECURITY.md
+(new "AI (Phase 10)" section) and CHANGELOG.md (`[0.10.0] — Ask` entry),
+`package.json` version bumped to `0.10.0`.
+
+**End-of-session git state:** Phase 10 source + doc updates committed as
+one commit. No remote exists; nothing was pushed.

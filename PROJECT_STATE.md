@@ -1,21 +1,69 @@
 # Kairo — Project State
 
-**Last verified:** 2026-08-08. Phase 9 (Pulse — performance) is now
-finished, verified, and committed. Read CLAUDE.md's warning about this
-repo moving fast before trusting any "current state" claim as eternal —
-but as of this edit, the tree is clean at the commit below.
+**Last verified:** 2026-08-08. Phase 10 (Ask — AI) is now finished,
+verified, and committed. Read CLAUDE.md's warning about this repo moving
+fast before trusting any "current state" claim as eternal — but as of this
+edit, the tree is clean at the commit below.
 
 ## Current state (verified, not assumed)
 
-- Commits, all `2026-08-07` except the last four: `c70c949` Genesis
-  (0.1.0) → `dd37769` Facet (0.2.0) → `f9adf2b` Home (0.3.0) → `0220f63`
-  Orbit (0.4.0) → `e11b78c` (documentation) → `18bc6fe` Workspaces (0.5.0)
-  → `dceec82` (doc fixup) → `b6e346a` Modes (0.6.0) → `646b3da` Prism
-  (0.7.0) → `c582271` (doc fixup) → `47aa79a` Shields (0.8.0) → `e090ed2`
-  (doc fixup) → `3bf1a53` Pulse (0.9.0, 2026-08-08).
-- `package.json` version and `CHANGELOG.md`'s top entry both say `0.9.0`.
+- Commits, all `2026-08-07` except the last six: `c70c949` Genesis (0.1.0)
+  → `dd37769` Facet (0.2.0) → `f9adf2b` Home (0.3.0) → `0220f63` Orbit
+  (0.4.0) → `e11b78c` (documentation) → `18bc6fe` Workspaces (0.5.0) →
+  `dceec82` (doc fixup) → `b6e346a` Modes (0.6.0) → `646b3da` Prism (0.7.0)
+  → `c582271` (doc fixup) → `47aa79a` Shields (0.8.0) → `e090ed2` (doc
+  fixup) → `3bf1a53` Pulse (0.9.0) → `21be674` (doc fixup) → **Ask (0.10.0,
+  2026-08-08, this session's commit)**.
+- `package.json` version and `CHANGELOG.md`'s top entry both say `0.10.0`.
 
-## What this session built: Phase 9 — Pulse (performance)
+## What this session built: Phase 10 — Ask (AI)
+
+New files: `shared/types/ai.ts`, `main/storage/aiConfig.ts`,
+`main/ai/openAICompatibleProvider.ts`, `renderer/src/ai/
+AIChatPanel.{tsx,css}`, `renderer/src/components/chrome/
+AISidebar.{tsx,css}`, `renderer/src/internal/AskPage.{tsx,css}`. Modified:
+`main/storage/db.ts` (new `ai_config` table), `main/browser/tabManager.ts`
+(`extractPageText`), `main/browser/menu.ts` (`Cmd+J` accelerator),
+`main/ipc/handlers.ts` (Ask IPC section), `shared/constants/ipc.ts`, all
+three preload files, `renderer/src/app/ChromeShell.tsx` (mounts
+`AISidebar`), `renderer/src/app/InternalRouter.tsx` (registers
+`kairo://ask`), `renderer/src/components/chrome/Sidebar.tsx` (nav link),
+`package.json` + `CHANGELOG.md` (0.10.0 bump).
+
+- User choices this phase (asked directly rather than guessed, since real
+  API costs and an existing infra pattern were both at stake): a single
+  OpenAI-compatible adapter (matching the user's existing `ai-platform`
+  gateway pattern used across their other apps, rather than direct
+  Anthropic/OpenAI-specific adapters), and CDP verification without
+  spending real API credits — real plumbing/error-path verification only,
+  no real model response requested.
+- `pnpm typecheck` and `pnpm build` both pass — confirmed directly.
+- Verified beyond typecheck/build with real network calls to a real
+  third-party API, not just Kairo's own IPC round-trips: launched the
+  built app with `--remote-debugging-port` and drove it over CDP.
+  - Setting a fake key (`sk-test-abcd1234wxyz`) and reading `getConfig()`
+    back produced `keyPreview: 'sk-...wxyz'` — proving the
+    `safeStorage.encryptString`/`decryptString` round-trip actually
+    reproduces the real stored value, not a cached copy of what was set.
+  - Sending a chat request with that fake key against the *real*
+    `https://api.openai.com/v1/chat/completions` returned a genuine HTTP
+    401 with OpenAI's actual error body ("Incorrect API key provided:
+    sk-test-\*\*\*\*\*\*\*\*wxyz..."), correctly propagated through
+    `ipcMain.handle`'s promise rejection to a real error string in the
+    renderer — confirming the whole fetch/streaming/error-handling path
+    works against production infrastructure, at zero cost (rejected
+    before any model usage).
+  - `extractPageContext` against a live `https://example.com` tab
+    returned the real title ("Example Domain"), real URL, and real
+    visible text (confirmed it contains "Example Domain").
+  - Screenshot of `kairo://ask` confirmed the settings form renders the
+    real configured base URL, model, and masked key preview.
+
+*(Below this point, "What Phase 9 actually built" and earlier sections are
+retained as history from prior sessions — still accurate for their phases,
+just superseded as "current" by the above.)*
+
+## Phase 9 verification (prior session, still accurate)
 
 New files: `shared/types/performance.ts`, `main/performance/metrics.ts`,
 `renderer/src/app/usePulseSnapshot.ts`,
@@ -31,7 +79,6 @@ would have clobbered the battery-saver-aware value set moments earlier by
 `registerIpcHandlers`), `renderer/src/components/chrome/TabBar.tsx` (heavy-
 tab flame indicator), `package.json` + `CHANGELOG.md` (0.9.0 bump).
 
-- `pnpm typecheck` and `pnpm build` both pass — confirmed directly.
 - Verified beyond typecheck/build, cross-checked against the real OS where
   possible (not just Kairo's own internal state): launched the built app
   with `--remote-debugging-port` and drove it over CDP.
@@ -52,10 +99,6 @@ tab flame indicator), `package.json` + `CHANGELOG.md` (0.9.0 bump).
     ("304 MB across 1 tab process"), a real per-tab breakdown ("Kairo —
     62 MB"), the real "On AC power" status, and both Battery Saver
     checkboxes in their correct (unchecked) state.
-
-*(Below this point, "What Phase 8 actually built" and earlier sections are
-retained as history from prior sessions — still accurate for their phases,
-just superseded as "current" by the above.)*
 
 ## Phase 8 verification (prior session, still accurate)
 
@@ -327,9 +370,45 @@ that the same `recomputeBatterySaver()` function serves *was* verified
 directly, and the auto-tie code path is the same function, not a separate
 untested one.
 
+## What Phase 10 actually built
+
+The user was asked directly (rather than guessed) which AI backend shape
+to build, since real API costs and an existing infra pattern were both at
+stake: they run a self-hosted OpenAI-compatible gateway
+(`~/Projects/ai-platform`) across their other apps rather than calling
+Anthropic/OpenAI directly, so Kairo's adapter targets any
+OpenAI-compatible endpoint via a configurable base URL — one real,
+working adapter rather than two-or-three provider-specific ones, with the
+interface kept narrow enough that a second concrete provider could be
+added later without touching storage, IPC, or UI.
+
+They also chose (again asked directly) to verify plumbing/error paths
+only this session, not spend real API credits on a live model response —
+which shaped the verification strategy: a deliberately-invalid key sent
+against the *real* `https://api.openai.com/v1/chat/completions` endpoint
+proves the entire fetch/streaming/error-propagation path works against
+real production infrastructure, while a 401 response guarantees zero
+token usage. This is a different, and arguably stronger, verification
+than a mocked response would have been — it's a real HTTP round-trip to
+a real API, just one that fails before costing anything.
+
+Conversation history is deliberately in-memory only (cleared on
+close/reload), not persisted to SQLite — Phase 10's ROADMAP.md scope is
+the adapter, sidebar, Ask Page, and context-sharing indicator, not a chat
+history feature; adding persistence later is straightforward (the
+`ChatMessage[]` shape already exists) but wasn't built speculatively.
+
+The AI Sidebar was built as an overlay/drawer (like Tab Universe,
+`Cmd+J`), not a persistent flex panel that would narrow the browser
+content — a real flex panel would require a new `rightInset` pushed live
+into `TabManager`'s bounds math (per CLAUDE.md rule 5, that math is
+deliberately centralized) purely for a toggleable panel, which wasn't
+judged worth the complexity versus the already-proven overlay idiom this
+app uses for Tab Universe.
+
 ## What's NOT done
 
-Everything from `0.10.0` onward per ROADMAP.md: AI/Ask, Polish, and
+Everything from `0.11.0` onward per ROADMAP.md: Polish and
 packaging/Launch. Also not built, despite being mentioned in the original
 product spec's Focus Mode description: a Pomodoro timer, task list, or
 quick-notes system — Focus mode today only gets a distinct accent + empty
@@ -341,22 +420,25 @@ filter-list subscription system; there's no UI to add custom blocked
 domains yet (only the per-site on/off toggle and the 9-permission
 manager). Within Pulse (0.9.0): no historical/graphed memory over time
 (only a live snapshot); no per-tab "kill/reload heavy tab" action from the
-popover itself (the flame indicator is informational — closing/reloading
-a heavy tab still works via the existing tab context menu, just not a
-dedicated Pulse-panel button). No ESLint config exists (`pnpm lint` cannot
-run). Zero test files exist despite `vitest` being configured. No git
-remote is configured and none should be created without the repo owner's
-explicit say-so.
+popover itself. Within Ask (0.10.0): only one concrete provider adapter
+(OpenAI-compatible) exists, not the "pick Anthropic or OpenAI" shape from
+the original ROADMAP.md wording — a deliberate, user-directed choice, see
+above; no persisted chat history; no per-conversation naming/history list
+(each sidebar/Ask-page session starts fresh). No ESLint config exists
+(`pnpm lint` cannot run). Zero test files exist despite `vitest` being
+configured. No git remote is configured and none should be created
+without the repo owner's explicit say-so.
 
 ## Immediate next steps for whoever picks this up
 
 1. Run `git status` and `git log --oneline` yourself before trusting any
    commit hash above.
-2. Read ROADMAP.md for what `0.10.0 — Ask` actually requires before
+2. Read ROADMAP.md for what `0.11.0 — Polish` actually requires before
    starting it.
 3. Keep the "no fake data" invariant — every phase since Phase 1 has been
    verified via CDP against real running state, not just typechecked; hold
-   new work to the same bar. In particular, don't let a future AI sidebar
-   (Ask) fake a response or a "context shared" indicator — if the model
-   call didn't actually happen or the context wasn't actually sent, don't
-   show a state claiming it was.
+   new work to the same bar. Polish work (animation/accessibility/perf
+   passes) is especially prone to "looks done" without being real — verify
+   actual behavior (keyboard-only navigation actually reaches every
+   control, `prefers-reduced-motion` actually suppresses animations),
+   don't just eyeball the CSS.

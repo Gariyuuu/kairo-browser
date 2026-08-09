@@ -99,6 +99,13 @@ CREATE TABLE IF NOT EXISTS site_permissions (
   PRIMARY KEY (origin, permission)
 );
 
+CREATE TABLE IF NOT EXISTS ai_config (
+  id TEXT PRIMARY KEY,
+  base_url TEXT NOT NULL,
+  model TEXT NOT NULL,
+  api_key_encrypted TEXT
+);
+
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL

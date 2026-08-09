@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Home, Orbit } from 'lucide-react'
+import { Bot, Home, Orbit } from 'lucide-react'
 import { QUICK_LINKS } from '@renderer/home/quickLinks'
 import { useTabsStore } from '@renderer/app/useTabsStore'
 import { useWorkspacesStore } from '@renderer/app/useWorkspacesStore'
@@ -70,6 +70,10 @@ export function Sidebar({
         <button className="kairo-sidebar__item" onClick={() => open('kairo://projects')}>
           <Orbit size={15} />
           <span>Project Orbit</span>
+        </button>
+        <button className="kairo-sidebar__item" onClick={() => open('kairo://ask')}>
+          <Bot size={15} />
+          <span>Ask</span>
         </button>
       </nav>
 

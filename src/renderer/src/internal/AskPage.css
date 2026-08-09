@@ -1,0 +1,12 @@
+.kairo-ask-page {
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  background: var(--kairo-bg);
+}
+
+.kairo-ask-page__panel {
+  width: 100%;
+  max-width: 720px;
+  height: 100%;
+}
