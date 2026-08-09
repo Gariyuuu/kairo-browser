@@ -6,12 +6,13 @@ first-launch onboarding tour, more visible Prism backgrounds, a real
 main-process-blocking Project Orbit bug fixed, a real dark-theme
 readability bug in the tour fixed, a real bug in which chrome overlays
 were rendering invisibly underneath the active tab's native view fixed, a
-tutorial re-trigger loop fixed, and — most recently — the Theme wheel
-viewport-overflow fix hardened to also stay correct across a live window
-resize (the first pass only measured once on open) — all found/requested
-from actually using the installed app. Read CLAUDE.md's warning about this
-repo moving fast before trusting any "current state" claim as eternal —
-but as of this edit, the tree is clean at the commit below.
+tutorial re-trigger loop fixed, and — most recently — the *actual* root
+cause of the Theme wheel overflow found and fixed (a CSS containing-block
+interaction with the sidebar's `backdrop-filter`, not a positioning-math
+bug at all) — all found/requested from actually using the installed app.
+Read CLAUDE.md's warning about this repo moving fast before trusting any
+"current state" claim as eternal — but as of this edit, the tree is clean
+at the commit below.
 
 ## Current state (verified, not assumed)
 
@@ -30,11 +31,50 @@ but as of this edit, the tree is clean at the commit below.
   `ea71779` Fix tour dark-theme readability (1.3.1) → `072923c` Fix
   overlays hidden behind tabs (1.3.2) → `93f2d34` (doc fixup) →
   `e7db209` Fix tutorial loop + Theme wheel overflow (1.3.3) → `d74d782`
-  (doc fixup) → `150de8a` Fix Theme wheel resize-while-open case (1.3.4,
-  2026-08-09).
-- `package.json` version and `CHANGELOG.md`'s top entry both say `1.3.4`.
+  (doc fixup) → `150de8a` Fix Theme wheel resize-while-open case (1.3.4)
+  → **Fix real root cause via portal (1.3.5, 2026-08-09, this session's
+  commit)**.
+- `package.json` version and `CHANGELOG.md`'s top entry both say `1.3.5`.
 
-## What this session built, most recent first: 1.3.4 fix
+## What this session built, most recent first: 1.3.5 fix
+
+The user tried 1.3.4 and reported it "still does" run off the page, and
+suggested making the popover draggable so they could see the whole wheel.
+Rather than build drag-to-reposition (a real feature, but one that treats
+the symptom — "let me manually fix wherever it lands" — instead of the
+cause), re-examined why *two* independent measurement-based fixes both
+still failed intermittently. Found it: `.kairo-sidebar` has
+`backdrop-filter` applied (1.3.0's background-visibility work). Per the
+CSS spec, `filter`/`backdrop-filter` on an ancestor makes it the
+*containing block* for `position: fixed` descendants — meaning the Theme
+wheel's fixed-position backdrop, nested inside the sidebar, was never
+actually being measured against the real window at all; the browser was
+sizing/positioning it relative to the sidebar's own ~220px box the whole
+time. Both prior fixes had correct math against the wrong reference
+frame — this is why they intermittently "worked" (whenever the real
+overflow happened to also overflow the sidebar's own confined box) and
+intermittently didn't.
+
+Fixed at the actual source: `ThemeWheel`'s overlay (and two sibling
+popovers with the identical latent defect, `ThemeEditPopover` and
+`ModeEditPopover` — both also mounted inside the sidebar, also
+`position: fixed`, never previously reported broken by the user but
+structurally identical and clearly going to fail the same way) now render
+via `createPortal(..., document.body)`, escaping the sidebar's DOM
+subtree so they're positioned against the real viewport. This also let
+the 1.3.3/1.3.4 measurement-based positioning logic be deleted entirely —
+a portaled, centered overlay doesn't need it.
+
+Verified by checking real rendered geometry, not just "does it fit":
+confirmed via CDP that the panel's `x`/`y` land exactly at
+`(innerWidth - width) / 2` / `(innerHeight - height) / 2` at a normal
+window size, and again after shrinking to `500×350` both live (while
+already open) and on a fresh open — for all three fixed components. `pnpm
+typecheck`/`lint`/`test` (18/18)/`build` all pass. `package.json` bumped
+`1.3.4` → `1.3.5`. Rebuilt via `pnpm dist:mac` and reinstalled to
+`/Applications/Kairo.app`.
+
+## What this session built (continued): 1.3.4 fix
 
 Asked the user to confirm 1.3.3; they said the tutorial loop was fixed but
 the Theme wheel "still kinda does" run off the page, "sometimes." A

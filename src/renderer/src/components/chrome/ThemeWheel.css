@@ -20,19 +20,35 @@
   color: var(--kairo-text);
 }
 
+/* Centered backdrop overlay rather than anchored to the sidebar trigger —
+   two attempts at anchored positioning (measuring space around the
+   trigger, then also handling a live resize) still wasn't enough to
+   guarantee this ~343px-tall circular wheel stayed on-screen at every
+   window size. A centered overlay (matching ThemeEditPopover) is always
+   fully visible regardless of window size or where the trigger sits. */
+.kairo-theme-wheel__backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+  z-index: 250;
+  animation: kairo-fade-in var(--kairo-duration) var(--kairo-ease);
+}
+
 .kairo-theme-wheel__panel {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  left: 0;
   width: 260px;
+  max-height: 84vh;
+  overflow-y: auto;
   padding: var(--kairo-space-4) var(--kairo-space-3) var(--kairo-space-3);
   background: var(--kairo-surface-glass);
   backdrop-filter: blur(20px);
   border: 1px solid var(--kairo-border-strong);
   border-radius: var(--kairo-radius-md);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-  z-index: 50;
-  animation: kairo-menu-in var(--kairo-duration-fast) var(--kairo-ease);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+  animation: kairo-cc-in var(--kairo-duration) var(--kairo-ease);
   display: flex;
   flex-direction: column;
   align-items: center;

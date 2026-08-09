@@ -370,8 +370,16 @@ reader consumes — contains the `log`/`status` roles and correctly-named
 
 | Feature | Status | Where |
 |---|---|---|
-| Theme wheel popover repositions live across a resize while open | Verified | `ThemeWheel.tsx` — `resize` listener added for the panel's open lifetime, reusing the 1.3.3 measurement logic; confirmed via CDP `Emulation.setDeviceMetricsOverride` + a dispatched `resize` event fired *while the panel was already open* — position correctly recomputes and stays within `[0, innerHeight]` |
-| Space math hardened against a trigger near/above the window's own top edge | Verified | `ThemeWheel.tsx` — `spaceAbove`/`spaceBelow` clamped to a minimum of `0`, preventing a nonsensical negative `max-height` |
+| Theme wheel popover repositions live across a resize while open | Verified, superseded by 1.3.5 below (measurement logic removed, no longer needed) | `ThemeWheel.tsx` — `resize` listener added for the panel's open lifetime, reusing the 1.3.3 measurement logic; confirmed via CDP `Emulation.setDeviceMetricsOverride` + a dispatched `resize` event fired *while the panel was already open* — position correctly recomputes and stays within `[0, innerHeight]` |
+| Space math hardened against a trigger near/above the window's own top edge | Verified, superseded by 1.3.5 below | `ThemeWheel.tsx` — `spaceAbove`/`spaceBelow` clamped to a minimum of `0`, preventing a nonsensical negative `max-height` |
+
+## 1.3.5 — Fix real root cause of Theme wheel overflow — DONE, verified via CDP
+
+| Feature | Status | Where |
+|---|---|---|
+| Root cause identified: sidebar `backdrop-filter` creates a containing block for `position: fixed` descendants | Verified | `Sidebar.css` `.kairo-sidebar { backdrop-filter: ... }` (1.3.0) confining any inline `position: fixed` descendant to the sidebar's own box, per the CSS spec |
+| Theme wheel overlay renders via a portal, positioned against the real viewport | Verified | `ThemeWheel.tsx` — `createPortal(..., document.body)`; confirmed via CDP that the panel's real `x`/`y` exactly match `(innerWidth - width) / 2` / `(innerHeight - height) / 2` at multiple window sizes, live-resized and freshly opened |
+| Same fix applied to two sibling popovers with the identical latent defect | Verified | `ThemeEditPopover.tsx`, `ModeEditPopover.tsx` — both sidebar-nested and `position: fixed`, never previously reported broken but structurally identical; both now portal to `document.body`, confirmed centered via their real edit-button triggers |
 
 ## Beyond 1.3.0
 

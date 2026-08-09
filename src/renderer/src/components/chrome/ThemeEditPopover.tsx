@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Check, Download, Trash2, Upload, X } from 'lucide-react'
 import type { ThemeInfo, ThemeUpdatePatch } from '@shared/types/themes'
 import { DEFAULT_THEME_BACKGROUND } from '@shared/types/themes'
@@ -143,7 +144,13 @@ export function ThemeEditPopover({
 
   const bg = draft.background
 
-  return (
+  // Portal to document.body — this is mounted inside ThemeWheel, which
+  // lives inside .kairo-sidebar. That sidebar has backdrop-filter applied
+  // (for the Prism background-visibility feature), and per spec any
+  // ancestor with filter/backdrop-filter becomes the containing block for
+  // position: fixed descendants, confining this backdrop to the sidebar's
+  // own ~220px box instead of the real viewport if left inline.
+  return createPortal(
     <div className="kairo-theme-edit-backdrop" onClick={onClose}>
       <div className="kairo-theme-edit" ref={panelRef} onClick={(e) => e.stopPropagation()}>
         <div className="kairo-theme-edit__header">
@@ -376,6 +383,7 @@ export function ThemeEditPopover({
           </button>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Check, Plus, Trash2, X } from 'lucide-react'
 import type { ModeInfo, ModePinnedLink } from '@shared/types/modes'
 import { ACCENT_PRESETS } from '@shared/types/storage'
@@ -65,7 +66,14 @@ export function ModeEditPopover({
     update(mode.id, { blockedDomains: mode.blockedDomains.filter((d) => d !== domain) })
   }
 
-  return (
+  // Portal to document.body — mounted inside ModeSwitcher, which lives
+  // inside .kairo-sidebar. That sidebar has backdrop-filter applied (for
+  // the Prism background-visibility feature), and per spec any ancestor
+  // with filter/backdrop-filter becomes the containing block for
+  // position: fixed descendants, confining this backdrop to the sidebar's
+  // own ~220px box instead of the real viewport if left inline — the same
+  // bug found and fixed in ThemeWheel/ThemeEditPopover.
+  return createPortal(
     <div className="kairo-mode-edit-backdrop" onClick={onClose}>
       <div className="kairo-mode-edit" ref={panelRef} onClick={(e) => e.stopPropagation()}>
         <div className="kairo-mode-edit__header">
@@ -183,6 +191,7 @@ export function ModeEditPopover({
           <Trash2 size={12} /> Delete Mode
         </button>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

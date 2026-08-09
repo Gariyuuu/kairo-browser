@@ -290,6 +290,24 @@ state; this file is the durable phase-tracking view.
   `resize` event *while the panel was still open*, confirming it now
   recomputes and stays within bounds in both states. See PROJECT_STATE.md
   and CHANGELOG.md.
+- **1.3.5 — Fix real root cause of Theme wheel overflow — DONE.** The user
+  said 1.3.4 "still does" it and suggested making the popover draggable.
+  Instead of building drag-to-reposition, re-investigated why two
+  measurement-based fixes both kept intermittently failing and found the
+  actual cause: `.kairo-sidebar` has `backdrop-filter` (1.3.0), and per
+  the CSS spec that makes it the *containing block* for `position: fixed`
+  descendants — the Theme wheel's overlay, nested inside the sidebar, was
+  never being measured against the real window; the browser was
+  positioning it relative to the sidebar's own ~220px box the whole time.
+  Fixed by rendering `ThemeWheel`'s overlay via `createPortal(...,
+  document.body)`, escaping the sidebar's DOM subtree — plus two sibling
+  popovers with the identical latent defect (`ThemeEditPopover`,
+  `ModeEditPopover`, both also fixed-position and sidebar-nested, never
+  previously reported broken but structurally identical). This let the
+  1.3.3/1.3.4 measurement logic be deleted entirely. Verified via CDP by
+  checking the panel's real `x`/`y` exactly match true viewport centering
+  at multiple window sizes, not just "does it fit." See PROJECT_STATE.md
+  and CHANGELOG.md.
 
 ## Roadmap status
 

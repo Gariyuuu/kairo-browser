@@ -1190,3 +1190,81 @@ at the same bug, so it's flagged rather than assumed fixed.
 
 **End-of-session git state:** 1.3.4 fix plus doc updates committed as one
 commit. No remote exists; nothing was pushed.
+
+## 2026-08-09 — Session 20 (directly observed)
+
+**Purpose:** the user tried 1.3.4 and said it "still does" run off the
+page, suggesting making the popover draggable so they could see the whole
+wheel manually. Draggable positioning would treat the symptom rather than
+the cause, so before building it, took one more real look at why two
+independent, individually-verified measurement-based fixes could both
+still fail.
+
+**Found the actual root cause:** re-testing the centered-overlay approach
+(the direction being considered as a more robust alternative to continued
+anchored-position patching) via CDP revealed the new panel rendering at
+`x: 0`, width `219px` — clearly confined to something ~220px wide, not
+the real ~1400px window. That width matches the sidebar almost exactly.
+Checked `Sidebar.css` and confirmed `.kairo-sidebar` has
+`backdrop-filter: blur(var(--kairo-backdrop-blur))`, added in 1.3.0 for
+the Prism background-visibility feature. Per the CSS spec, any ancestor
+with a `filter` or `backdrop-filter` property (any value, including
+`blur(0px)`) becomes the *containing block* for `position: fixed`
+descendants — a well-documented but easy-to-forget interaction. Since
+`ThemeWheel`'s overlay is rendered inline inside `.kairo-sidebar`, its
+`position: fixed; inset: 0` was never actually being sized against the
+real window at all; the browser had been positioning and clamping it
+relative to the sidebar's own box the entire time. This retroactively
+explains why 1.3.3 and 1.3.4's `getBoundingClientRect()`/`innerHeight`
+math — which was measuring the real, correct viewport-relative trigger
+position — kept intermittently "not quite working": the panel itself
+(`position: absolute` in those versions, not `fixed`) wasn't actually
+subject to this specific containing-block quirk, so that wasn't the
+cause of THEIR failures — but confirms this fix's own first attempt (the
+centered `position: fixed` version, tested this session before the CSS
+cause was identified) hit a related-but-distinct bug from the same
+underlying sidebar CSS.
+
+**Fix:** rendered `ThemeWheel`'s backdrop+panel via
+`createPortal(..., document.body)`, moving it out of the sidebar's DOM
+subtree entirely so it's positioned against the real viewport, exactly
+like `TabUniverse`/`AISidebar`/`ThemeEditPopover` are already structured
+(mounted at the top level, not nested inside `.kairo-sidebar`). Checking
+for the same defect elsewhere, found two more real, previously
+unreported cases: `ThemeEditPopover` and `ModeEditPopover` — both
+rendered inside sidebar-nested components (`ThemeWheel`, `ModeSwitcher`),
+both `position: fixed`, both with the identical latent defect. Fixed both
+the same way. This also allowed 1.3.3/1.3.4's measurement-based
+positioning logic in `ThemeWheel.tsx` to be deleted outright — a
+portaled, centered overlay doesn't need trigger-relative math at all.
+
+**A process note on tooling:** ran `npx prettier --write` on
+`ThemeWheel.tsx` mid-edit to clean up JSX indentation after a structural
+change, not realizing this project has no Prettier config and uses a
+different style (single quotes, no semicolons) than Prettier's defaults.
+It reformatted the whole file to double-quotes-with-semicolons. Caught
+before committing and rewrote the file by hand to match the project's
+actual established style — worth remembering for future edits to this
+repo: don't run Prettier without first confirming project conventions.
+
+**Verification, checking real geometry, not just "does it fit":** used
+CDP to confirm the panel's actual `x`/`y` land at exactly
+`(innerWidth - width) / 2` / `(innerHeight - height) / 2` — true
+viewport centering — at a normal window size, then again after shrinking
+to `500×350` both live (while the panel was already open) and via a
+fresh open, for all three fixed components (`ThemeWheel`,
+`ThemeEditPopover` via its real edit-button trigger, `ModeEditPopover`
+via its real edit-button trigger). Also confirmed clicking the backdrop
+still closes the panel. `pnpm typecheck`/`lint`/`test` (18/18)/`build`
+all pass. `package.json` bumped `1.3.4` → `1.3.5`, full `CHANGELOG.md`
+entry written explaining the actual mechanism, not just "fixed it."
+Rebuilt via `pnpm dist:mac` and reinstalled to `/Applications/Kairo.app`.
+
+**Still open:** the user's "add button"/"can't add my model" report
+remains unreproduced. This is the third attempt at the Theme wheel bug —
+high confidence this time since the fix addresses a real, identified CSS
+mechanism rather than patching another instance of "doesn't quite fit,"
+but still pending the user's own confirmation.
+
+**End-of-session git state:** 1.3.5 fix plus doc updates committed as one
+commit. No remote exists; nothing was pushed.

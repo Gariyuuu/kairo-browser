@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Check, Clock, Plus, Settings2, Sparkles } from 'lucide-react'
 import type { ThemeInfo } from '@shared/types/themes'
 import { TIME_THEME_SCHEDULE } from '@shared/types/themes'
@@ -27,7 +28,6 @@ export function ThemeWheel({ collapsed }: { collapsed: boolean }): React.JSX.Ele
   const [timeBasedEnabled, setTimeBasedEnabled] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
-  const [panelStyle, setPanelStyle] = useState<React.CSSProperties>({})
 
   useEffect(() => {
     void init()
@@ -44,63 +44,124 @@ export function ThemeWheel({ collapsed }: { collapsed: boolean }): React.JSX.Ele
     })
   }, [])
 
-  useEffect(() => {
-    if (!open) return
-    function onPointerDown(e: MouseEvent): void {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
-    }
-    window.addEventListener('mousedown', onPointerDown)
-    return () => window.removeEventListener('mousedown', onPointerDown)
-  }, [open])
-
+  // Two positioning fixes already tried to keep this popover anchored to
+  // its sidebar trigger and both left a real gap (a short window; a
+  // resize while it was already open) — anchored positioning next to a
+  // ~343px-tall circular wheel is inherently fragile against arbitrary
+  // window sizes. Rendered as a centered backdrop overlay instead (the
+  // same pattern `ThemeEditPopover` already uses): always fully visible
+  // regardless of window size or where the trigger sits, no measurement
+  // needed. Backdrop click closes it, matching `TabUniverse`/`AISidebar`.
   useDismissableOverlay(open, () => setOpen(false), panelRef)
-
-  // The panel (a ~220px circular wheel plus labels/controls, up to ~400px
-  // tall with the time-based schedule expanded) always opened upward at a
-  // fixed offset regardless of how much room actually existed above the
-  // trigger — a short window, or the trigger sitting near the top of a
-  // scrolled sidebar, ran it off the top of the page entirely with no way
-  // to see or dismiss it except clicking elsewhere. Measure real available
-  // space on open and flip to opening downward, or clamp with a scrollbar,
-  // whichever actually fits. Recomputes on resize too — the first version
-  // of this fix only measured once on open, so resizing the window (or
-  // anything else that moved the trigger) while the panel was already open
-  // went stale and could still run off the page.
-  useLayoutEffect(() => {
-    if (!open) return
-    const trigger = ref.current
-    const panel = panelRef.current
-    if (!trigger || !panel) return
-
-    function reposition(): void {
-      const triggerRect = trigger!.getBoundingClientRect()
-      const panelHeight = panel!.scrollHeight
-      // Clamped to 0: if the trigger itself sits at or above the top edge
-      // (or the window is simply too short for this panel no matter what),
-      // a negative space value would produce a nonsensical negative
-      // max-height instead of a real, if imperfect, clamp.
-      const spaceAbove = Math.max(0, triggerRect.top - 8)
-      const spaceBelow = Math.max(0, window.innerHeight - triggerRect.bottom - 8)
-      if (panelHeight <= spaceAbove) {
-        setPanelStyle({ bottom: 'calc(100% + 8px)', top: 'auto', maxHeight: undefined, overflowY: undefined })
-      } else if (panelHeight <= spaceBelow) {
-        setPanelStyle({ top: 'calc(100% + 8px)', bottom: 'auto', maxHeight: undefined, overflowY: undefined })
-      } else if (spaceBelow > spaceAbove) {
-        setPanelStyle({ top: 'calc(100% + 8px)', bottom: 'auto', maxHeight: spaceBelow, overflowY: 'auto' })
-      } else {
-        setPanelStyle({ bottom: 'calc(100% + 8px)', top: 'auto', maxHeight: spaceAbove, overflowY: 'auto' })
-      }
-    }
-
-    reposition()
-    window.addEventListener('resize', reposition)
-    return () => window.removeEventListener('resize', reposition)
-  }, [open, timeBasedEnabled])
 
   const shown: ThemeInfo | null =
     previewId !== undefined
       ? (themes.find((t) => t.id === previewId) ?? null)
       : (themes.find((t) => t.id === activeThemeId) ?? null)
+
+  // Rendered via a portal to document.body rather than inline: .kairo-sidebar
+  // has `backdrop-filter` (for the Prism background-visibility feature),
+  // and per spec any ancestor with filter/backdrop-filter becomes the
+  // containing block for `position: fixed` descendants — a fixed overlay
+  // left inline here renders confined to the sidebar's own ~220px box
+  // instead of the real viewport, which is exactly why the centered
+  // overlay first tested broken (and, very likely, why the two prior
+  // anchored-positioning attempts kept intermittently failing too).
+  const panel = open
+    ? createPortal(
+        <div className="kairo-theme-wheel__backdrop" onClick={() => setOpen(false)}>
+          <div className="kairo-theme-wheel__panel" ref={panelRef} onClick={(e) => e.stopPropagation()}>
+            <div className="kairo-theme-wheel__ring">
+              <button
+                className={`kairo-theme-wheel__center${!activeThemeId ? ' kairo-theme-wheel__center--active' : ''}`}
+                onClick={() => activate(null)}
+                onMouseEnter={() => setPreviewId(null)}
+                onMouseLeave={() => setPreviewId(undefined)}
+                title="No preset (base theme)"
+                aria-label="No preset (base theme)"
+              >
+                {shown ? (
+                  <span
+                    className="kairo-theme-wheel__center-swatch"
+                    style={{
+                      background: `linear-gradient(135deg, ${shown.accent}, ${shown.secondaryAccent})`
+                    }}
+                  />
+                ) : (
+                  <span className="kairo-theme-wheel__center-label">None</span>
+                )}
+              </button>
+
+              {themes.map((theme, i) => {
+                const { x, y } = wheelPosition(i, themes.length)
+                const isActive = theme.id === activeThemeId
+                return (
+                  <div
+                    key={theme.id}
+                    className="kairo-theme-wheel__item-wrap"
+                    style={{ transform: `translate(${x}px, ${y}px)` }}
+                  >
+                    <button
+                      className={`kairo-theme-wheel__item${isActive ? ' kairo-theme-wheel__item--active' : ''}`}
+                      style={{
+                        background: `linear-gradient(135deg, ${theme.accent}, ${theme.secondaryAccent})`
+                      }}
+                      onClick={() => activate(theme.id)}
+                      onMouseEnter={() => setPreviewId(theme.id)}
+                      onMouseLeave={() => setPreviewId(undefined)}
+                      title={theme.name}
+                      aria-label={`Activate ${theme.name} theme`}
+                    >
+                      {isActive && <Check size={11} strokeWidth={3} color="white" />}
+                    </button>
+                    <button
+                      className="kairo-theme-wheel__edit"
+                      aria-label={`Edit ${theme.name}`}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setEditingId(theme.id)
+                      }}
+                    >
+                      <Settings2 size={9} />
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+
+            <p className="kairo-theme-wheel__name">{shown?.name ?? 'No preset'}</p>
+
+            <button
+              className="kairo-theme-wheel__new"
+              onClick={async () => {
+                const theme = await create('New Theme')
+                if (theme) setEditingId(theme.id)
+              }}
+            >
+              <Plus size={12} /> New theme
+            </button>
+
+            <label className="kairo-theme-wheel__auto">
+              <input
+                type="checkbox"
+                checked={timeBasedEnabled}
+                onChange={(e) => window.kairo?.settings.set('timeBasedThemeEnabled', e.target.checked)}
+              />
+              <Clock size={11} />
+              <span>Switch by time of day</span>
+            </label>
+            {timeBasedEnabled && (
+              <p className="kairo-theme-wheel__schedule">
+                {TIME_THEME_SCHEDULE.map(
+                  (slot) => `${slot.label} ${slot.hour === 0 ? '12am' : slot.hour <= 12 ? `${slot.hour}am` : `${slot.hour - 12}pm`}`
+                ).join(' · ')}
+              </p>
+            )}
+          </div>
+        </div>,
+        document.body
+      )
+    : null
 
   return (
     <div className="kairo-theme-wheel" ref={ref}>
@@ -114,96 +175,7 @@ export function ThemeWheel({ collapsed }: { collapsed: boolean }): React.JSX.Ele
         {!collapsed && <span>Themes</span>}
       </button>
 
-      {open && (
-        <div className="kairo-theme-wheel__panel" ref={panelRef} style={panelStyle}>
-          <div className="kairo-theme-wheel__ring">
-            <button
-              className={`kairo-theme-wheel__center${!activeThemeId ? ' kairo-theme-wheel__center--active' : ''}`}
-              onClick={() => activate(null)}
-              onMouseEnter={() => setPreviewId(null)}
-              onMouseLeave={() => setPreviewId(undefined)}
-              title="No preset (base theme)"
-              aria-label="No preset (base theme)"
-            >
-              {shown ? (
-                <span
-                  className="kairo-theme-wheel__center-swatch"
-                  style={{
-                    background: `linear-gradient(135deg, ${shown.accent}, ${shown.secondaryAccent})`
-                  }}
-                />
-              ) : (
-                <span className="kairo-theme-wheel__center-label">None</span>
-              )}
-            </button>
-
-            {themes.map((theme, i) => {
-              const { x, y } = wheelPosition(i, themes.length)
-              const isActive = theme.id === activeThemeId
-              return (
-                <div
-                  key={theme.id}
-                  className="kairo-theme-wheel__item-wrap"
-                  style={{ transform: `translate(${x}px, ${y}px)` }}
-                >
-                  <button
-                    className={`kairo-theme-wheel__item${isActive ? ' kairo-theme-wheel__item--active' : ''}`}
-                    style={{
-                      background: `linear-gradient(135deg, ${theme.accent}, ${theme.secondaryAccent})`
-                    }}
-                    onClick={() => activate(theme.id)}
-                    onMouseEnter={() => setPreviewId(theme.id)}
-                    onMouseLeave={() => setPreviewId(undefined)}
-                    title={theme.name}
-                    aria-label={`Activate ${theme.name} theme`}
-                  >
-                    {isActive && <Check size={11} strokeWidth={3} color="white" />}
-                  </button>
-                  <button
-                    className="kairo-theme-wheel__edit"
-                    aria-label={`Edit ${theme.name}`}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      setEditingId(theme.id)
-                    }}
-                  >
-                    <Settings2 size={9} />
-                  </button>
-                </div>
-              )
-            })}
-          </div>
-
-          <p className="kairo-theme-wheel__name">{shown?.name ?? 'No preset'}</p>
-
-          <button
-            className="kairo-theme-wheel__new"
-            onClick={async () => {
-              const theme = await create('New Theme')
-              if (theme) setEditingId(theme.id)
-            }}
-          >
-            <Plus size={12} /> New theme
-          </button>
-
-          <label className="kairo-theme-wheel__auto">
-            <input
-              type="checkbox"
-              checked={timeBasedEnabled}
-              onChange={(e) => window.kairo?.settings.set('timeBasedThemeEnabled', e.target.checked)}
-            />
-            <Clock size={11} />
-            <span>Switch by time of day</span>
-          </label>
-          {timeBasedEnabled && (
-            <p className="kairo-theme-wheel__schedule">
-              {TIME_THEME_SCHEDULE.map(
-                (slot) => `${slot.label} ${slot.hour === 0 ? '12am' : slot.hour <= 12 ? `${slot.hour}am` : `${slot.hour - 12}pm`}`
-              ).join(' · ')}
-            </p>
-          )}
-        </div>
-      )}
+      {panel}
 
       {editingId && (
         <ThemeEditPopover

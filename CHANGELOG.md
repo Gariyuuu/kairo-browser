@@ -3,6 +3,37 @@
 All notable changes to Kairo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semantic.
 
+## [1.3.5] — Fix real root cause of Theme wheel overflow (containing-block bug) — 2026-08-09
+
+### Fixed
+- The actual root cause of "themes are like out of the page running,"
+  finally found: `.kairo-sidebar` has `backdrop-filter` applied (from the
+  1.3.0 Prism background-visibility feature). Per the CSS spec, **any**
+  ancestor with `filter` or `backdrop-filter` becomes the *containing
+  block* for `position: fixed` descendants — so a fixed-position overlay
+  rendered inline inside the sidebar is sized and positioned relative to
+  the sidebar's own ~220px-wide box, not the real window viewport. This
+  fully explains why both 1.3.3's and 1.3.4's anchored/centered
+  positioning fixes kept intermittently failing: the `getBoundingClientRect()`/
+  `window.innerHeight` math was always correct, but comparing against the
+  wrong frame of reference for what the browser actually rendered.
+- Fixed properly this time: `ThemeWheel`'s backdrop+panel, plus the two
+  sibling popovers with the exact same defect — `ThemeEditPopover` and
+  `ModeEditPopover` (also mounted inside the sidebar, also
+  `position: fixed`, never previously reported broken but structurally
+  identical) — now render via `createPortal(..., document.body)`,
+  escaping the sidebar's DOM subtree entirely. This removes the
+  measurement-based positioning logic from 1.3.3/1.3.4 altogether; a
+  portaled, centered overlay doesn't need it.
+- Verified via CDP, this time checking the actual rendered position
+  matches true viewport centering (not just "does it fit"): opened the
+  Theme wheel at a normal window size and confirmed `x`/`y` land exactly
+  at `(innerWidth - width) / 2` / `(innerHeight - height) / 2`; repeated
+  after shrinking to `500×350` both live (while open) and on a fresh
+  open, and for `ThemeEditPopover` and `ModeEditPopover` too. All three
+  now render centered on the real viewport regardless of window size,
+  confirmed by real geometry rather than only "stays in bounds."
+
 ## [1.3.4] — Fix Theme wheel overflow still occurring after a resize — 2026-08-09
 
 ### Fixed
