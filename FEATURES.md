@@ -381,6 +381,13 @@ reader consumes — contains the `log`/`status` roles and correctly-named
 | Theme wheel overlay renders via a portal, positioned against the real viewport | Verified | `ThemeWheel.tsx` — `createPortal(..., document.body)`; confirmed via CDP that the panel's real `x`/`y` exactly match `(innerWidth - width) / 2` / `(innerHeight - height) / 2` at multiple window sizes, live-resized and freshly opened |
 | Same fix applied to two sibling popovers with the identical latent defect | Verified | `ThemeEditPopover.tsx`, `ModeEditPopover.tsx` — both sidebar-nested and `position: fixed`, never previously reported broken but structurally identical; both now portal to `document.body`, confirmed centered via their real edit-button triggers |
 
+## 1.3.6 — Fix Theme wheel hidden behind active tab — DONE, verified via CDP
+
+| Feature | Status | Where |
+|---|---|---|
+| Theme wheel/Theme editor/Mode editor detach the active tab view while open | Verified | `ThemeWheel.tsx`, `ThemeEditPopover.tsx`, `ModeEditPopover.tsx` — `window.kairo.tabs.setOverlayVisible()`, matching the existing `OnboardingTour`/`TabUniverse`/`AISidebar` call sites from 1.3.2; confirmed via CDP with a real tab navigated to `https://example.com` actively occluding the content region |
+| Prop-object-keyed popovers depend on presence, not object identity | Verified | `ThemeEditPopover.tsx`/`ModeEditPopover.tsx` — effect depends on `!!theme`/`!!mode` rather than the object itself, avoiding an over-increment of `TabManager`'s overlay depth counter on every field edit |
+
 ## Beyond 1.3.0
 
 Every phase in ROADMAP.md's original list is complete, and 1.1.0/1.2.0/

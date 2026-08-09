@@ -6,13 +6,16 @@ first-launch onboarding tour, more visible Prism backgrounds, a real
 main-process-blocking Project Orbit bug fixed, a real dark-theme
 readability bug in the tour fixed, a real bug in which chrome overlays
 were rendering invisibly underneath the active tab's native view fixed, a
-tutorial re-trigger loop fixed, and — most recently — the *actual* root
-cause of the Theme wheel overflow found and fixed (a CSS containing-block
-interaction with the sidebar's `backdrop-filter`, not a positioning-math
-bug at all) — all found/requested from actually using the installed app.
-Read CLAUDE.md's warning about this repo moving fast before trusting any
-"current state" claim as eternal — but as of this edit, the tree is clean
-at the commit below.
+tutorial re-trigger loop fixed, the actual root cause of the Theme wheel
+overflow found and fixed (a CSS containing-block interaction with the
+sidebar's `backdrop-filter`), and — most recently — a self-inflicted
+regression from that exact fix (centering the popovers made them newly
+subject to the tab-occlusion bug that fixing their old sidebar-confined
+positioning had accidentally been protecting them from) fixed too — all
+found/requested from actually using the installed app. Read CLAUDE.md's
+warning about this repo moving fast before trusting any "current state"
+claim as eternal — but as of this edit, the tree is clean at the commit
+below.
 
 ## Current state (verified, not assumed)
 
@@ -32,10 +35,49 @@ at the commit below.
   overlays hidden behind tabs (1.3.2) → `93f2d34` (doc fixup) →
   `e7db209` Fix tutorial loop + Theme wheel overflow (1.3.3) → `d74d782`
   (doc fixup) → `150de8a` Fix Theme wheel resize-while-open case (1.3.4)
-  → `b21c876` Fix real root cause via portal (1.3.5, 2026-08-09).
-- `package.json` version and `CHANGELOG.md`'s top entry both say `1.3.5`.
+  → `b21c876` Fix real root cause via portal (1.3.5) → `0371bea` (doc
+  fixup) → **Fix Theme wheel hidden behind active tab (1.3.6, 2026-08-09,
+  this session's commit)**.
+- `package.json` version and `CHANGELOG.md`'s top entry both say `1.3.6`.
 
-## What this session built, most recent first: 1.3.5 fix
+## What this session built, most recent first: 1.3.6 fix
+
+Immediately after 1.3.5 shipped, the user reported: "themes dont work
+again the tab is greyed out and i need to move the widnow to hte right
+more." Recognized this pattern immediately from 1.3.2: turning
+`ThemeWheel`/`ThemeEditPopover`/`ModeEditPopover` into full-viewport
+centered overlays in 1.3.5 (to fix the sidebar containing-block bug) made
+them newly subject to the *other* overlay defect this app already has a
+fix for — a tab's `WebContentsView` renders as a native layer on top of
+the chrome's own DOM within the content region. These three popovers used
+to stay confined to the sidebar's own bounds (outside the tab's content
+area), so they were never affected by this before; 1.3.5 removed that
+accidental protection the moment it centered them. The popover was
+rendering and positioned correctly the whole time — just invisibly behind
+the active tab, with only the sidebar's own sliver of backdrop dimming
+visible, which read as "the tab is greyed out" and "themes don't work."
+
+Fixed by wiring `window.kairo.tabs.setOverlayVisible()` into all three
+components — the exact same call already used by `OnboardingTour`/
+`TabUniverse`/`AISidebar` since 1.3.2, just never applied here because
+these three didn't need it until 1.3.5 changed their layout. One real
+subtlety handled: `ThemeEditPopover` and `ModeEditPopover` are keyed off a
+prop object (`theme`/`mode`) rather than local boolean state — the effect
+depends on `!!theme`/`!!mode` rather than the object reference itself,
+since every field edit produces a new object reference and depending on
+it directly would re-fire the effect (over-incrementing `TabManager`'s
+overlay depth counter) on every keystroke or slider drag instead of only
+on open/close.
+
+Verified via CDP with a real occluding tab actively navigated to
+`https://example.com` (not just `kairo://home`): opened the Theme wheel
+and confirmed the panel mounts and centers correctly, closed it via the
+backdrop and confirmed the tab remained fully navigable afterward with
+zero exceptions across the whole sequence. `pnpm typecheck`/`lint`/`test`
+(18/18)/`build` all pass. `package.json` bumped `1.3.5` → `1.3.6`.
+Rebuilt via `pnpm dist:mac` and reinstalled to `/Applications/Kairo.app`.
+
+## What this session built (continued): 1.3.5 fix
 
 The user tried 1.3.4 and reported it "still does" run off the page, and
 suggested making the popover draggable so they could see the whole wheel.

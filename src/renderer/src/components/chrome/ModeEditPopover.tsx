@@ -29,6 +29,19 @@ export function ModeEditPopover({
 
   useDismissableOverlay(!!mode, onClose, panelRef)
 
+  // A full-viewport centered overlay (portaled to document.body, 1.3.5)
+  // is subject to the same defect fixed for OnboardingTour/TabUniverse/
+  // AISidebar in 1.3.2: a tab's WebContentsView sits on top of this chrome
+  // DOM within the content region, so without this the panel renders
+  // correctly but invisibly behind the active tab.
+  useEffect(() => {
+    window.kairo?.tabs.setOverlayVisible(!!mode)
+    // Depend on the boolean, not the mode object itself — every field
+    // edit produces a new mode reference, and re-running this on each one
+    // would over-increment TabManager's overlay depth counter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!mode])
+
   if (!mode) return null
 
   function commitName(): void {

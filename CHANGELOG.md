@@ -3,6 +3,39 @@
 All notable changes to Kairo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semantic.
 
+## [1.3.6] — Fix Theme wheel hidden behind the active tab (self-inflicted by 1.3.5) — 2026-08-09
+
+### Fixed
+- 1.3.5 made `ThemeWheel`/`ThemeEditPopover`/`ModeEditPopover` render as
+  full-viewport centered overlays (via `createPortal`) to fix the sidebar
+  containing-block bug — but that made them newly subject to the *other*
+  overlay defect this app already has and already has a fix for: a tab's
+  `WebContentsView` is a native layer stacked on top of the chrome's own
+  DOM within the content region (fixed for `OnboardingTour`/`TabUniverse`/
+  `AISidebar` in 1.3.2 via `TabManager.setOverlayVisible`). Because these
+  three popovers used to stay confined to the sidebar's own bounds
+  (outside the tab's content region), they were never affected by this —
+  1.3.5 removed that accidental protection the moment it centered them.
+  Reported by the user as "themes dont work again the tab is greyed out" —
+  the popover was rendering and centered correctly, just invisibly behind
+  the active tab, with only the sidebar's sliver of backdrop dimming
+  visible (the part outside the tab's bounds).
+- Wired `window.kairo.tabs.setOverlayVisible()` into all three components,
+  matching the existing three call sites exactly. For the two components
+  keyed off a prop object rather than local boolean state
+  (`ThemeEditPopover`'s `theme`, `ModeEditPopover`'s `mode`), the effect
+  depends on the boolean presence (`!!theme`/`!!mode`) rather than the
+  object reference itself — every field edit produces a new object
+  reference, and depending on the object directly would have re-fired the
+  effect (and over-incremented `TabManager`'s overlay depth counter) on
+  every keystroke/slider drag rather than only on open/close.
+- Verified via CDP with a real occluding tab actively navigated to
+  `https://example.com` (not just `kairo://home`, to rule out any
+  internal-page-specific behavior): opened the Theme wheel and confirmed
+  the panel mounts and centers correctly, closed it via the backdrop and
+  confirmed the tab remained fully navigable afterward with zero
+  exceptions across the whole open/close sequence.
+
 ## [1.3.5] — Fix real root cause of Theme wheel overflow (containing-block bug) — 2026-08-09
 
 ### Fixed

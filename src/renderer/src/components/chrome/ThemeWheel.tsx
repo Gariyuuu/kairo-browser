@@ -54,6 +54,18 @@ export function ThemeWheel({ collapsed }: { collapsed: boolean }): React.JSX.Ele
   // needed. Backdrop click closes it, matching `TabUniverse`/`AISidebar`.
   useDismissableOverlay(open, () => setOpen(false), panelRef)
 
+  // Now that this renders as a full-viewport centered overlay (1.3.5)
+  // instead of staying confined to the sidebar's own bounds, it's subject
+  // to the same defect fixed for OnboardingTour/TabUniverse/AISidebar in
+  // 1.3.2: a tab's WebContentsView is a native layer stacked on top of
+  // this chrome DOM within the content region, so the centered panel
+  // would render correctly but invisibly behind the active tab without
+  // this. Missing this call is exactly what made 1.3.5 look like "themes
+  // don't work" with only the sidebar's sliver of backdrop visible.
+  useEffect(() => {
+    window.kairo?.tabs.setOverlayVisible(open)
+  }, [open])
+
   const shown: ThemeInfo | null =
     previewId !== undefined
       ? (themes.find((t) => t.id === previewId) ?? null)

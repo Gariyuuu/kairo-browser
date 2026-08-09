@@ -53,6 +53,19 @@ export function ThemeEditPopover({
 
   useDismissableOverlay(!!theme, onClose, panelRef)
 
+  // A full-viewport centered overlay (portaled to document.body, 1.3.5)
+  // is subject to the same defect fixed for OnboardingTour/TabUniverse/
+  // AISidebar in 1.3.2: a tab's WebContentsView sits on top of this chrome
+  // DOM within the content region, so without this the panel renders
+  // correctly but invisibly behind the active tab.
+  useEffect(() => {
+    window.kairo?.tabs.setOverlayVisible(!!theme)
+    // Depend on the boolean, not the theme object itself — every field
+    // edit produces a new theme reference, and re-running this on each
+    // one would over-increment TabManager's overlay depth counter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!theme])
+
   if (!theme || !draft) return null
 
   /** Built-in presets are immutable rows — the first edit to one transparently

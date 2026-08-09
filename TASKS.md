@@ -308,6 +308,24 @@ state; this file is the durable phase-tracking view.
   checking the panel's real `x`/`y` exactly match true viewport centering
   at multiple window sizes, not just "does it fit." See PROJECT_STATE.md
   and CHANGELOG.md.
+- **1.3.6 — Fix Theme wheel hidden behind active tab — DONE.** A
+  self-inflicted regression from 1.3.5: centering the three popovers via
+  a portal fixed the sidebar containing-block bug but made them newly
+  subject to the *other* overlay defect this app already has a fix for —
+  a tab's `WebContentsView` sits on top of the chrome's own DOM within
+  the content region (fixed for `OnboardingTour`/`TabUniverse`/
+  `AISidebar` in 1.3.2). These three popovers used to stay confined to
+  the sidebar's own bounds, outside the tab's content area, so they were
+  never affected until 1.3.5 centered them. Reported by the user as
+  "themes dont work again the tab is greyed out." Fixed by wiring
+  `window.kairo.tabs.setOverlayVisible()` into all three, matching the
+  existing three call sites — with the two prop-object-keyed components
+  (`ThemeEditPopover`, `ModeEditPopover`) depending on `!!theme`/`!!mode`
+  rather than the object reference itself, since every field edit
+  produces a new reference that would otherwise over-increment
+  `TabManager`'s overlay depth counter. Verified via CDP with a real tab
+  actively navigated to `https://example.com`. See PROJECT_STATE.md and
+  CHANGELOG.md.
 
 ## Roadmap status
 

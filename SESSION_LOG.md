@@ -1268,3 +1268,66 @@ but still pending the user's own confirmation.
 
 **End-of-session git state:** 1.3.5 fix plus doc updates committed as one
 commit. No remote exists; nothing was pushed.
+
+## 2026-08-09 — Session 21 (directly observed, immediately following)
+
+**Purpose:** 1.3.5 shipped and was reported broken again within minutes:
+"themes dont work again the tab is greyed out and i need to move the
+widnow to hte right more." Recognized the pattern immediately rather than
+starting a fresh investigation — this looked exactly like the
+tab-occlusion defect fixed in 1.3.2 (OnboardingTour/TabUniverse/AISidebar
+rendering correctly but invisibly underneath the active tab's
+`WebContentsView`), just newly surfacing somewhere it hadn't before.
+
+**Confirmed the mechanism, not just the pattern-match:** 1.3.5 converted
+`ThemeWheel`/`ThemeEditPopover`/`ModeEditPopover` from sidebar-confined
+positioning into full-viewport centered overlays specifically to escape
+the sidebar's containing-block bug. The side effect: while confined to
+the sidebar, these three popovers physically occupied only the ~220px
+strip *outside* the tab's content region, so the tab's `WebContentsView`
+(which only covers the content region, not the sidebar/toolbar) never
+had a chance to occlude them — they were accidentally protected by their
+old, buggy positioning. Centering them moved them squarely into the
+content region, where the active tab's native view now sits on top.
+Exactly matches the report: the popover renders and centers correctly
+(confirmed again via CDP), just invisibly behind the tab, and the
+sidebar's own thin sliver of backdrop dimming (still visible, since it's
+outside the tab's bounds) is what read as "the tab is greyed out."
+
+**Fix:** added `window.kairo.tabs.setOverlayVisible()` calls to all three
+components — the exact existing mechanism from `TabManager` (1.3.2),
+just never wired into these three since they didn't need it before.
+`ThemeWheel` keys this off its own `open` boolean state, same as
+`OnboardingTour`/`TabUniverse`. `ThemeEditPopover` and `ModeEditPopover`
+are structured differently — they're conditionally *mounted* by their
+parent based on a `theme`/`mode` prop rather than toggling local state —
+so the effect there depends on `!!theme`/`!!mode` specifically, not the
+object itself: `theme`/`mode` gets a new object reference on every field
+edit (typing a name, dragging a slider), and depending on the object
+directly would re-fire the effect on every one of those edits, calling
+`setOverlayVisible(true)` repeatedly without matching `false` calls and
+over-incrementing `TabManager`'s depth counter — a subtle bug caught
+before it shipped, not after.
+
+**Verification:** used CDP to navigate the real active tab to
+`https://example.com` first (not `kairo://home`, to make sure a genuinely
+occluding, non-Kairo page was active — ruling out any internal-page-
+specific behavior), then opened the Theme wheel and confirmed it renders
+centered and correctly with that tab active, closed it via the backdrop,
+and confirmed the tab remained fully navigable afterward with zero
+exceptions across the whole sequence. `pnpm typecheck`/`lint`/`test`
+(18/18)/`build` all pass. `package.json` bumped `1.3.5` → `1.3.6`, full
+`CHANGELOG.md` entry written explaining this as a self-inflicted
+regression from 1.3.5, not a new independent bug. Rebuilt via
+`pnpm dist:mac` and reinstalled to `/Applications/Kairo.app`.
+
+**Still open:** the user's "add button"/"can't add my model" report
+remains unreproduced. This is now the fourth iteration on the Theme wheel
+area across three sessions — the underlying CSS/positioning root cause
+from 1.3.5 is solid, but the app clearly has more than one overlapping
+overlay-related defect class in this codebase (containing-block confinement
+*and* tab occlusion), so any *future* full-viewport overlay added inside
+the sidebar should be checked against both from the start.
+
+**End-of-session git state:** 1.3.6 fix plus doc updates committed as one
+commit. No remote exists; nothing was pushed.
