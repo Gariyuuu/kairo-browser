@@ -12,8 +12,8 @@ edit, the tree is clean at the commit below.
   (0.4.0) → `e11b78c` (documentation) → `18bc6fe` Workspaces (0.5.0) →
   `dceec82` (doc fixup) → `b6e346a` Modes (0.6.0) → `646b3da` Prism (0.7.0)
   → `c582271` (doc fixup) → `47aa79a` Shields (0.8.0) → `e090ed2` (doc
-  fixup) → `3bf1a53` Pulse (0.9.0) → `21be674` (doc fixup) → **Ask (0.10.0,
-  2026-08-08, this session's commit)**.
+  fixup) → `3bf1a53` Pulse (0.9.0) → `21be674` (doc fixup) → `f3f4430` Ask
+  (0.10.0, 2026-08-08).
 - `package.json` version and `CHANGELOG.md`'s top entry both say `0.10.0`.
 
 ## What this session built: Phase 10 — Ask (AI)
