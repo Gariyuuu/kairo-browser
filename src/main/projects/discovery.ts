@@ -64,7 +64,7 @@ function hasProjectManifest(dir: string): boolean {
   )
 }
 
-export function buildProjectInfo(dir: string): ProjectInfo | null {
+export async function buildProjectInfo(dir: string): Promise<ProjectInfo | null> {
   if (!hasProjectManifest(dir)) return null
 
   const pkg = readPackageJson(dir)
@@ -91,11 +91,12 @@ export function buildProjectInfo(dir: string): ProjectInfo | null {
   }
 
   const override = getOverride(dir)
+  const git = await getGitInfo(dir)
 
   return {
     ...info,
     category: override.category ?? classifyProject({ name, pkg, dir }),
-    git: getGitInfo(dir),
+    git,
     devServer: getDevServerInfo(dir),
     override
   }
@@ -117,23 +118,30 @@ function isValidReadmeDir(dir: string): boolean {
   return dir.startsWith(`${PROJECTS_ROOT}/`) && !dir.includes('..') && existsSync(dir)
 }
 
-/** Read-only scan of ~/Projects. Never writes to, moves, or modifies anything found. */
-export function discoverProjects(): ProjectInfo[] {
+/** Read-only scan of ~/Projects. Never writes to, moves, or modifies anything
+ * found. Runs every project's `buildProjectInfo` concurrently (each one
+ * awaits a handful of real, non-blocking git subprocess calls) rather than
+ * one at a time — with ~60 real projects, a sequential scan meant the main
+ * process's event loop was blocked for the entire scan; running them
+ * concurrently means the JS thread is free between spawning a subprocess
+ * and its result arriving, so the app stays responsive during a scan. */
+export async function discoverProjects(): Promise<ProjectInfo[]> {
   if (!existsSync(PROJECTS_ROOT)) return []
 
   const entries = readdirSync(PROJECTS_ROOT, { withFileTypes: true })
     .filter((e) => e.isDirectory() && !e.name.startsWith('.'))
     .map((e) => join(PROJECTS_ROOT, e.name))
 
-  const projects: ProjectInfo[] = []
-  for (const dir of entries) {
-    try {
-      const info = buildProjectInfo(dir)
-      if (info) projects.push(info)
-    } catch {
-      // Unreadable directory (permissions, symlink loop, etc.) — skip it.
-    }
-  }
+  const results = await Promise.all(
+    entries.map(async (dir) => {
+      try {
+        return await buildProjectInfo(dir)
+      } catch {
+        // Unreadable directory (permissions, symlink loop, etc.) — skip it.
+        return null
+      }
+    })
+  )
 
-  return projects.sort((a, b) => b.lastModified - a.lastModified)
+  return results.filter((p): p is ProjectInfo => p !== null).sort((a, b) => b.lastModified - a.lastModified)
 }

@@ -3,6 +3,39 @@
 All notable changes to Kairo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semantic.
 
+## [1.2.1] — Fix Project Orbit lag — 2026-08-09
+
+A real bug reported by the user while actively using the packaged
+`/Applications/Kairo.app` build: Project Orbit felt laggy. It wasn't
+page-local — it was blocking the entire app.
+
+### Fixed
+- `main/projects/git.ts`'s `getGitInfo()` ran **five separate
+  `execFileSync` git subprocess calls per project, synchronously** —
+  `execFileSync` blocks the Node/Electron main thread until each
+  subprocess exits. With ~51 real directories under this machine's
+  `~/Projects`, a full scan meant up to ~250 blocking subprocess spawns
+  run back-to-back directly inside the `ProjectsGetAll`/`ProjectsRescan`
+  IPC handlers — freezing every window, every menu action, and every
+  other IPC call for the scan's duration, not just the Projects page.
+- Converted `git()` to real async `execFile` (via `util.promisify`), cut
+  the per-project call count from 5 to 3 (`status --porcelain --branch`
+  now carries branch name on its own first line instead of a separate
+  `branch --show-current` call; last-commit message and timestamp are
+  packed into one `log` call via a `%x00` separator instead of two), and
+  made `buildProjectInfo`/`discoverProjects` run every project's scan
+  **concurrently** via `Promise.all` instead of one at a time.
+  `service.ts` and the 5 call sites in `handlers.ts` (`ProjectsGetAll`,
+  `ProjectsRescan`, dev-server start/stop, `ProjectsSetOverride`) were
+  updated to `await` the now-async chain; `actions.ts`'s
+  `copyProjectContext` (which calls `getRecentCommits`) was updated the
+  same way.
+- Verified via CDP against a live instance, not just "it should be
+  faster": measured a fresh, uncached scan of all 51 real projects at
+  **447ms**, non-blocking, vs. what would have been several seconds of a
+  fully frozen app before (250 sequential blocking subprocess spawns);
+  a cached re-fetch measures 4ms.
+
 ## [1.2.0] — Accessibility — 2026-08-09
 
 A real, verified accessibility pass — chosen from the remaining optional

@@ -8,27 +8,26 @@ let onChange: () => void = () => {}
 export function setProjectsChangeListener(listener: () => void): void {
   onChange = listener
   setDevServerChangeListener((projectPath) => {
-    refreshOne(projectPath)
-    onChange()
+    void refreshOne(projectPath).then(() => onChange())
   })
 }
 
-export function getAllProjects(): ProjectInfo[] {
-  if (!cache) cache = discoverProjects()
+export async function getAllProjects(): Promise<ProjectInfo[]> {
+  if (!cache) cache = await discoverProjects()
   return cache
 }
 
-export function rescanProjects(): ProjectInfo[] {
-  cache = discoverProjects()
+export async function rescanProjects(): Promise<ProjectInfo[]> {
+  cache = await discoverProjects()
   onChange()
   return cache
 }
 
 /** Re-derive a single project's info (after an override change or dev-server
  * state change) without re-scanning the whole ~/Projects tree. */
-export function refreshOne(path: string): ProjectInfo | null {
-  const updated = buildProjectInfo(path)
-  if (!cache) cache = discoverProjects()
+export async function refreshOne(path: string): Promise<ProjectInfo | null> {
+  const updated = await buildProjectInfo(path)
+  if (!cache) cache = await discoverProjects()
   if (updated) {
     const index = cache.findIndex((p) => p.path === path)
     if (index === -1) cache.push(updated)

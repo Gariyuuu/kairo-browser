@@ -379,8 +379,8 @@ export function registerIpcHandlers(kairoWindow: KairoWindow): void {
   // Projects (Project Orbit) — all read-only against ~/Projects except the
   // explicit, user-initiated dev-server start/stop. See SECURITY.md.
   ipcMain.handle(IpcChannel.ProjectsGetAll, () => projectsService.getAllProjects())
-  ipcMain.handle(IpcChannel.ProjectsRescan, () => {
-    const next = projectsService.rescanProjects()
+  ipcMain.handle(IpcChannel.ProjectsRescan, async () => {
+    const next = await projectsService.rescanProjects()
     broadcastProjectsChanged(kairoWindow)
     return next
   })
@@ -409,26 +409,32 @@ export function registerIpcHandlers(kairoWindow: KairoWindow): void {
   ipcMain.handle(IpcChannel.ProjectsGetActivity, (_e, path: string) => getRecentCommits(path, 10))
   ipcMain.handle(
     IpcChannel.ProjectsStartDevServer,
-    (_e, path: string, packageManager: ProjectInfo['packageManager'], scripts: Record<string, string>, script?: string) => {
+    async (
+      _e,
+      path: string,
+      packageManager: ProjectInfo['packageManager'],
+      scripts: Record<string, string>,
+      script?: string
+    ) => {
       const started = startDevServer(path, packageManager, scripts, script)
       if (started) {
-        projectsService.refreshOne(path)
+        await projectsService.refreshOne(path)
         broadcastProjectsChanged(kairoWindow)
       }
       return started
     }
   )
-  ipcMain.handle(IpcChannel.ProjectsStopDevServer, (_e, path: string) => {
+  ipcMain.handle(IpcChannel.ProjectsStopDevServer, async (_e, path: string) => {
     stopDevServer(path)
-    projectsService.refreshOne(path)
+    await projectsService.refreshOne(path)
     broadcastProjectsChanged(kairoWindow)
   })
   ipcMain.handle(IpcChannel.ProjectsGetDevServerLog, (_e, path: string) => getDevServerLog(path))
   ipcMain.handle(
     IpcChannel.ProjectsSetOverride,
-    (_e, path: string, patch: Partial<ProjectOverride>) => {
+    async (_e, path: string, patch: Partial<ProjectOverride>) => {
       setOverride(path, patch)
-      const updated = projectsService.refreshOne(path)
+      const updated = await projectsService.refreshOne(path)
       broadcastProjectsChanged(kairoWindow)
       return updated
     }

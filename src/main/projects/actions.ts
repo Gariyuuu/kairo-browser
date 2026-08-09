@@ -96,7 +96,7 @@ export function openLocalhost(port: number | null): void {
  * elsewhere. Deliberately excludes any .env content or secret values —
  * only structural facts (stack, branch, scripts, recent commit subjects).
  */
-export function copyProjectContext(project: ProjectInfo): void {
+export async function copyProjectContext(project: ProjectInfo): Promise<void> {
   if (!isValidProjectPath(project.path)) return
 
   const lines: string[] = [`# ${project.name}`, '']
@@ -116,7 +116,7 @@ export function copyProjectContext(project: ProjectInfo): void {
     lines.push('', 'Scripts:', ...scriptNames.map((s) => `- ${s}: ${project.scripts[s]}`))
   }
 
-  const commits = getRecentCommits(project.path, 5)
+  const commits = await getRecentCommits(project.path, 5)
   if (commits.length) {
     lines.push('', 'Recent commits:', ...commits.map((c) => `- ${c.hash} ${c.message}`))
   }
