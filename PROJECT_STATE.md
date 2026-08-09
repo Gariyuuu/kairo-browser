@@ -14,7 +14,7 @@ tree is clean at the commit below.
   (0.6.0) → `646b3da` Prism (0.7.0) → `c582271` (doc fixup) → `47aa79a`
   Shields (0.8.0) → `e090ed2` (doc fixup) → `3bf1a53` Pulse (0.9.0) →
   `21be674` (doc fixup) → `f3f4430` Ask (0.10.0) → `20dcc66` (doc fixup)
-  → **Polish (0.11.0, 2026-08-09, this session's commit)**.
+  → `2478331` Polish (0.11.0, 2026-08-09).
 - `package.json` version and `CHANGELOG.md`'s top entry both say `0.11.0`.
 
 ## What this session built: Phase 11 — Polish
