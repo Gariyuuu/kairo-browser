@@ -25,8 +25,8 @@ clean at the commit below.
   `ef7c825` (doc fixup) → `358c165` Accessibility (1.2.0) → `075ec09`
   (doc fixup) → `04204f2` Fix Project Orbit lag (1.2.1) → `538c087`
   Onboarding tour + backgrounds (1.3.0) → `0fe2ec9` (doc fixup) →
-  `ea71779` Fix tour dark-theme readability (1.3.1) → **Fix overlays
-  hidden behind tabs (1.3.2, 2026-08-09, this session's commit)**.
+  `ea71779` Fix tour dark-theme readability (1.3.1) → `072923c` Fix
+  overlays hidden behind tabs (1.3.2, 2026-08-09).
 - `package.json` version and `CHANGELOG.md`'s top entry both say `1.3.2`.
 
 ## What this session built, most recent first: 1.3.2 fix
