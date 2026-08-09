@@ -59,6 +59,9 @@ export const IpcChannel = {
   ShieldsGetSitePermissions: 'shields:get-site-permissions',
   ShieldsSetSitePermission: 'shields:set-site-permission',
 
+  // Pulse (Phase 9 — performance)
+  PulseGetSnapshot: 'pulse:get-snapshot',
+
   // Window chrome
   WindowMinimize: 'window:minimize',
   WindowMaximize: 'window:maximize',

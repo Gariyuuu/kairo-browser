@@ -342,3 +342,68 @@ version bumped to `0.8.0`.
 
 **End-of-session git state:** Phase 8 source + doc updates committed as
 one commit. No remote exists; nothing was pushed.
+
+## 2026-08-08 — Session 10 (directly observed)
+
+**Purpose:** Phase 9 ("Pulse") from ROADMAP.md — performance: tab
+sleeping (already real, from Phase 5), memory display, heavy-tab
+detection, and performance/battery modes.
+
+**Design decisions made before writing code:** (1) Memory display,
+heavy-tab detection, and battery mode all read from one real source,
+`app.getAppMetrics()`, rather than being three separate subsystems — it's
+genuinely the one place Electron exposes real per-process resource data,
+so building three parallel mechanisms would have been pure duplication.
+(2) Battery Saver was designed to never mutate the user's stored
+`sleepAfterMinutes` preference — only the *effective* value TabManager
+uses changes, restored exactly on exit — specifically so "user changed
+their mind about sleep timing" and "saver temporarily overrode it" can
+never be confused, without needing a second persisted field to track the
+distinction. (3) Auto-enable-when-unplugged ties to real `powerMonitor`
+`on-battery`/`on-ac` events rather than being polled or simulated.
+
+**What was built:** `shared/types/performance.ts`
+(`HEAVY_MEMORY_THRESHOLD_MB`/`HEAVY_CPU_THRESHOLD_PERCENT`/
+`BATTERY_SAVER_SLEEP_MINUTES`, `PulseSnapshot`), `main/performance/
+metrics.ts` (`getPulseSnapshot`, matching `app.getAppMetrics()` process
+entries to tabs via `TabManager.getOSProcessId`), a `recomputeBatterySaver`
+function in `main/ipc/handlers.ts` wired into both the existing
+`SettingsSet` handler and new `powerMonitor` listeners, a `pulse` preload
+namespace, `usePulseSnapshot.ts` (a deliberately un-aggressive 3s poll,
+since `app.getAppMetrics()` has real per-process overhead), and
+`PulsePopover.tsx` in the sidebar plus a flame indicator added to
+`TabBar.tsx`.
+
+**A real pre-existing bug found and fixed, not just new code added:**
+`main/index.ts`'s `bootstrapTabs()` unconditionally called
+`tabs.setSleepAfterMinutes(settings.sleepAfterMinutes)` on every launch —
+harmless before this phase (that raw setting was always the correct
+value), but once Battery Saver existed, this call ran *after*
+`registerIpcHandlers()`'s `recomputeBatterySaver()` in the startup
+sequence and would have silently clobbered the correct battery-aware
+value on every single app launch while Battery Saver was active. Fixed by
+removing the now-redundant call rather than layering a second override on
+top — caught by tracing the actual call order in `launchWindow()`, not by
+running into the bug at runtime.
+
+**Verification beyond typecheck/build, cross-checked against the real OS
+where possible:** launched the built app over CDP. `pulse:get-snapshot`'s
+`onBatteryPower: false` was independently cross-checked against
+`pmset -g batt` on the same machine, which reported "Now drawing from 'AC
+Power'" — confirming this wasn't a hardcoded value by comparing against
+ground truth outside the app entirely. Opening a second tab produced a
+second snapshot entry with a genuinely distinct real OS PID (7152 vs.
+7489) and its own real memory figure, confirming the PID-matching logic
+works per-tab, not just in aggregate. Enabling Battery Saver dropped
+`effectiveSleepAfterMinutes` from the user's real setting (30) to exactly
+5; disabling it restored 30 exactly — checked in both directions.
+Screenshot confirmed the Pulse popover renders real total memory, a real
+per-tab breakdown, the real AC/battery status, and both checkboxes in
+their correct state.
+
+**Documentation updated to match:** PROJECT_STATE.md rewritten for Phase
+9, TASKS.md (Phase 9 moved to "Completed"), FEATURES.md and CHANGELOG.md
+(`[0.9.0] — Pulse` entry), `package.json` version bumped to `0.9.0`.
+
+**End-of-session git state:** Phase 9 source + doc updates committed as
+one commit. No remote exists; nothing was pushed.

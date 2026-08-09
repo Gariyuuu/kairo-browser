@@ -61,6 +61,12 @@ export interface KairoSettings {
   sidebarCollapsed: boolean
   homeWidgets: HomeWidgetId[]
   sleepAfterMinutes: number | null
+  /** Manual Battery Saver toggle. When `autoBatterySaver` is true, this
+   * field is kept in sync with real `powerMonitor.isOnBatteryPower()`
+   * state by the main process rather than driven by direct user clicks —
+   * see main/ipc/handlers.ts's `recomputeBatterySaver`. */
+  batterySaverEnabled: boolean
+  autoBatterySaver: boolean
 }
 
 export const DEFAULT_SETTINGS: KairoSettings = {
@@ -74,5 +80,7 @@ export const DEFAULT_SETTINGS: KairoSettings = {
   restoreSessionOnLaunch: true,
   sidebarCollapsed: false,
   homeWidgets: ['recent', 'favorites', 'downloads'],
-  sleepAfterMinutes: 30
+  sleepAfterMinutes: 30,
+  batterySaverEnabled: false,
+  autoBatterySaver: false
 }

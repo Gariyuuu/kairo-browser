@@ -12,6 +12,7 @@ import type { SplitState, WorkspaceInfo } from '@shared/types/workspaces'
 import type { ModeInfo, ModeUpdatePatch } from '@shared/types/modes'
 import type { ThemeInfo, ThemeUpdatePatch } from '@shared/types/themes'
 import type { ManagedPermission, PermissionState, ShieldsStats } from '@shared/types/privacy'
+import type { PulseSnapshot } from '@shared/types/performance'
 
 /**
  * Full window.kairo surface. Only ever exposed to trusted origins: the chrome
@@ -127,6 +128,9 @@ export function buildKairoApi() {
         state: PermissionState | null
       ): Promise<void> =>
         ipcRenderer.invoke(IpcChannel.ShieldsSetSitePermission, origin, permission, state)
+    },
+    pulse: {
+      getSnapshot: (): Promise<PulseSnapshot> => ipcRenderer.invoke(IpcChannel.PulseGetSnapshot)
     },
     window: {
       minimize: (): Promise<void> => ipcRenderer.invoke(IpcChannel.WindowMinimize),

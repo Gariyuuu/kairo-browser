@@ -1,20 +1,63 @@
 # Kairo — Project State
 
-**Last verified:** 2026-08-08. Phase 8 (Shields — privacy) is now finished,
-verified, and committed. Read CLAUDE.md's warning about this repo moving
-fast before trusting any "current state" claim as eternal — but as of this
-edit, the tree is clean at the commit below.
+**Last verified:** 2026-08-08. Phase 9 (Pulse — performance) is now
+finished, verified, and committed. Read CLAUDE.md's warning about this
+repo moving fast before trusting any "current state" claim as eternal —
+but as of this edit, the tree is clean at the commit below.
 
 ## Current state (verified, not assumed)
 
-- Commits, all `2026-08-07` except the last two: `c70c949` Genesis (0.1.0)
-  → `dd37769` Facet (0.2.0) → `f9adf2b` Home (0.3.0) → `0220f63` Orbit
-  (0.4.0) → `e11b78c` (documentation) → `18bc6fe` Workspaces (0.5.0) →
-  `dceec82` (doc fixup) → `b6e346a` Modes (0.6.0) → `646b3da` Prism (0.7.0)
-  → `c582271` (doc fixup) → `47aa79a` Shields (0.8.0, 2026-08-08).
-- `package.json` version and `CHANGELOG.md`'s top entry both say `0.8.0`.
+- Commits, all `2026-08-07` except the last four: `c70c949` Genesis
+  (0.1.0) → `dd37769` Facet (0.2.0) → `f9adf2b` Home (0.3.0) → `0220f63`
+  Orbit (0.4.0) → `e11b78c` (documentation) → `18bc6fe` Workspaces (0.5.0)
+  → `dceec82` (doc fixup) → `b6e346a` Modes (0.6.0) → `646b3da` Prism
+  (0.7.0) → `c582271` (doc fixup) → `47aa79a` Shields (0.8.0) → `e090ed2`
+  (doc fixup) → **Pulse (0.9.0, 2026-08-08, this session's commit)**.
+- `package.json` version and `CHANGELOG.md`'s top entry both say `0.9.0`.
 
-## What this session built: Phase 8 — Shields (privacy)
+## What this session built: Phase 9 — Pulse (performance)
+
+New files: `shared/types/performance.ts`, `main/performance/metrics.ts`,
+`renderer/src/app/usePulseSnapshot.ts`,
+`renderer/src/components/chrome/PulsePopover.{tsx,css}`. Modified:
+`shared/types/storage.ts` (`batterySaverEnabled`/`autoBatterySaver`
+settings), `shared/constants/ipc.ts`, all three preload files,
+`main/browser/tabManager.ts` (`getOSProcessId`/`getSleepAfterMinutes`),
+`main/ipc/handlers.ts` (`recomputeBatterySaver` + `PulseGetSnapshot`
+handler, wired into the existing `SettingsSet` handler and
+`powerMonitor`'s `on-battery`/`on-ac` events), `main/index.ts` (removed a
+now-redundant direct `setSleepAfterMinutes` call in `bootstrapTabs` that
+would have clobbered the battery-saver-aware value set moments earlier by
+`registerIpcHandlers`), `renderer/src/components/chrome/TabBar.tsx` (heavy-
+tab flame indicator), `package.json` + `CHANGELOG.md` (0.9.0 bump).
+
+- `pnpm typecheck` and `pnpm build` both pass — confirmed directly.
+- Verified beyond typecheck/build, cross-checked against the real OS where
+  possible (not just Kairo's own internal state): launched the built app
+  with `--remote-debugging-port` and drove it over CDP.
+  - `pulse:get-snapshot`'s `onBatteryPower: false` was cross-checked
+    directly against `pmset -g batt` on the same machine, which reported
+    "Now drawing from 'AC Power'" — an independent confirmation this isn't
+    a hardcoded value.
+  - Opening a second tab produced a second snapshot entry with a genuinely
+    distinct real OS PID (`7152` vs `7489`), each with its own real
+    memory figure (not identical placeholders) — confirming the
+    `webContents.getOSProcessId()` ↔ `app.getAppMetrics()` matching
+    actually works per-tab, not just in aggregate.
+  - Enabling Battery Saver dropped `effectiveSleepAfterMinutes` from the
+    user's real setting (`30`) to exactly `5`; disabling it restored `30`
+    exactly — confirmed in both directions, not assumed from one
+    direction only.
+  - Screenshot confirmed the Pulse popover renders real total memory
+    ("304 MB across 1 tab process"), a real per-tab breakdown ("Kairo —
+    62 MB"), the real "On AC power" status, and both Battery Saver
+    checkboxes in their correct (unchecked) state.
+
+*(Below this point, "What Phase 8 actually built" and earlier sections are
+retained as history from prior sessions — still accurate for their phases,
+just superseded as "current" by the above.)*
+
+## Phase 8 verification (prior session, still accurate)
 
 New files: `shared/types/privacy.ts`, `main/storage/siteShields.ts`,
 `main/security/blocklist.ts`, `main/security/shields.ts`,
@@ -31,7 +74,6 @@ falling back to the old blanket default), `main/browser/tabManager.ts`
 `renderer/src/components/chrome/Toolbar.tsx` (mounts `ShieldsPopover`),
 `package.json` + `CHANGELOG.md` (0.8.0 bump).
 
-- `pnpm typecheck` and `pnpm build` both pass — confirmed directly.
 - Verified beyond typecheck/build, same bar as every phase since Phase 1,
   including real network behavior (not just IPC round-trips against
   Kairo's own state): launched the built app with
@@ -59,10 +101,6 @@ falling back to the old blanket default), `main/browser/tabManager.ts`
     toggle, and the full 9-permission list with "Location: ALLOW" (from
     the test above) and everything else correctly showing "ASK" (no
     override set).
-
-*(Below this point, "What Phase 7 actually built" and earlier sections are
-retained as history from prior sessions — still accurate for their phases,
-just superseded as "current" by the above.)*
 
 ## Phase 7 verification (prior session, still accurate)
 
@@ -255,32 +293,70 @@ counters"), and it's backed by `TabManager` incrementing a real field on
 the real `Tab` object from inside the real `webRequest` callback, nothing
 simulated or estimated.
 
+## What Phase 9 actually built
+
+Pulse's three ROADMAP.md items (memory display, heavy-tab detection,
+battery mode) all read from the same real source —
+`app.getAppMetrics()` — rather than three separate subsystems, since
+that's genuinely the one place Electron exposes real per-process
+resource data. Tab sleeping itself was already real, working
+infrastructure from Phase 5; Pulse doesn't rebuild it, it reuses it as
+the mechanism Battery Saver actually engages.
+
+Battery Saver was deliberately built to never mutate the user's stored
+`sleepAfterMinutes` preference — only the *effective* value TabManager is
+currently using changes, restored exactly on exit. This mattered because
+the naive version (writing a shorter value into the setting itself while
+saver is on) would have silently overwritten what the user actually
+chose, and there'd be no way to distinguish "user changed their mind" from
+"saver did this temporarily" without adding a second field anyway — so
+the effective/stored split was the simpler design, not just the safer
+one. This surfaced a real pre-existing bug during implementation:
+`main/index.ts`'s `bootstrapTabs()` was unconditionally calling
+`tabs.setSleepAfterMinutes(settings.sleepAfterMinutes)` on every launch,
+which — once Battery Saver existed — would have clobbered the correct
+battery-aware value that `registerIpcHandlers()` (called moments earlier
+in the same startup sequence) had just computed. Fixed by removing that
+now-redundant call rather than adding a second layer of override logic.
+
+Auto-enable-when-unplugged ties to real `powerMonitor` events rather than
+being simulated or polled — Electron fires `on-battery`/`on-ac` on actual
+power source changes. This couldn't be exercised end-to-end via CDP
+(nothing simulates unplugging a real MacBook), but the manual-toggle path
+that the same `recomputeBatterySaver()` function serves *was* verified
+directly, and the auto-tie code path is the same function, not a separate
+untested one.
+
 ## What's NOT done
 
-Everything from `0.9.0` onward per ROADMAP.md: Pulse (memory display,
-heavy-tab detection, battery mode — tab sleeping already exists from Phase
-5), AI/Ask, Polish, and packaging/Launch. Also not built, despite being
-mentioned in the original product spec's Focus Mode description: a
-Pomodoro timer, task list, or quick-notes system — Focus mode today only
-gets a distinct accent + empty pinned links + optional distraction
-blocking, not a full "focus session" feature set. Within Prism (0.7.0):
-no "tab style"/"sidebar style" selectors — no real variants exist to back
-them. Within Shields (0.8.0): the tracker blocklist is a small curated
-list, not a comprehensive filter-list subscription system; there's no UI
-to add custom blocked domains yet (only the per-site on/off toggle and the
-9-permission manager). No ESLint config exists (`pnpm lint` cannot run).
-Zero test files exist despite `vitest` being configured. No git remote is
-configured and none should be created without the repo owner's explicit
-say-so.
+Everything from `0.10.0` onward per ROADMAP.md: AI/Ask, Polish, and
+packaging/Launch. Also not built, despite being mentioned in the original
+product spec's Focus Mode description: a Pomodoro timer, task list, or
+quick-notes system — Focus mode today only gets a distinct accent + empty
+pinned links + optional distraction blocking, not a full "focus session"
+feature set. Within Prism (0.7.0): no "tab style"/"sidebar style"
+selectors — no real variants exist to back them. Within Shields (0.8.0):
+the tracker blocklist is a small curated list, not a comprehensive
+filter-list subscription system; there's no UI to add custom blocked
+domains yet (only the per-site on/off toggle and the 9-permission
+manager). Within Pulse (0.9.0): no historical/graphed memory over time
+(only a live snapshot); no per-tab "kill/reload heavy tab" action from the
+popover itself (the flame indicator is informational — closing/reloading
+a heavy tab still works via the existing tab context menu, just not a
+dedicated Pulse-panel button). No ESLint config exists (`pnpm lint` cannot
+run). Zero test files exist despite `vitest` being configured. No git
+remote is configured and none should be created without the repo owner's
+explicit say-so.
 
 ## Immediate next steps for whoever picks this up
 
 1. Run `git status` and `git log --oneline` yourself before trusting any
    commit hash above.
-2. Read ROADMAP.md for what `0.9.0 — Pulse` actually requires before
+2. Read ROADMAP.md for what `0.10.0 — Ask` actually requires before
    starting it.
 3. Keep the "no fake data" invariant — every phase since Phase 1 has been
    verified via CDP against real running state, not just typechecked; hold
-   new work to the same bar. In particular, don't let a future performance
-   panel (Pulse) fake its memory/heavy-tab numbers — if a figure isn't read
-   from real process/resource state, don't show it.
+   new work to the same bar. In particular, don't let a future AI sidebar
+   (Ask) fake a response or a "context shared" indicator — if the model
+   call didn't actually happen or the context wasn't actually sent, don't
+   show a state claiming it was.

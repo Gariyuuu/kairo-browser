@@ -148,6 +148,19 @@ export class TabManager {
     this.sleepAfterMinutes = minutes
   }
 
+  getSleepAfterMinutes(): number | null {
+    return this.sleepAfterMinutes
+  }
+
+  /** Real OS process id for a tab's WebContentsView, for matching against
+   * `app.getAppMetrics()` in main/performance/metrics.ts. null for a
+   * sleeping tab (no view, no process) or an unknown tab id. */
+  getOSProcessId(tabId: string): number | null {
+    const tab = this.tabs.find((t) => t.id === tabId)
+    if (!tab?.view || tab.view.webContents.isDestroyed()) return null
+    return tab.view.webContents.getOSProcessId()
+  }
+
   // ------------------------------------------------------------ workspaces
 
   private activeTab(): Tab | undefined {

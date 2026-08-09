@@ -38,7 +38,10 @@ function bootstrapTabs(kw: KairoWindow): void {
   const settings = getSettings()
   kw.tabs.setLeftInset(settings.sidebarCollapsed ? SIDEBAR_WIDTH_COLLAPSED : SIDEBAR_WIDTH_EXPANDED)
   kw.tabs.setTabLayout(settings.tabLayout)
-  kw.tabs.setSleepAfterMinutes(settings.sleepAfterMinutes)
+  // sleepAfterMinutes is intentionally not set here — registerIpcHandlers()
+  // (called before this) already applied the correct *effective* value via
+  // recomputeBatterySaver(), which accounts for Battery Saver overriding
+  // the raw setting. Setting it again here would silently clobber that.
 
   const snapshot = settings.restoreSessionOnLaunch ? loadWorkspaceSnapshot() : null
 

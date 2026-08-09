@@ -130,6 +130,12 @@
   flex-shrink: 0;
 }
 
+.kairo-tab__heavy {
+  display: flex;
+  color: #ffb86b;
+  flex-shrink: 0;
+}
+
 .kairo-tab__close {
   display: flex;
   align-items: center;

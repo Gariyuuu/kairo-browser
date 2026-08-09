@@ -3,6 +3,46 @@
 All notable changes to Kairo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semantic.
 
+## [0.9.0] — Pulse — 2026-08-08
+
+### Added
+- Real per-tab memory and CPU display: `app.getAppMetrics()` (one entry
+  per actual Chromium process) matched to a tab via
+  `webContents.getOSProcessId()`, exposed through a new `pulse:get-snapshot`
+  IPC call. A sleeping tab (Phase 5) has no process, so its numbers are
+  `null`, never a fabricated zero — this was checked directly, not assumed.
+- Heavy-tab detection: a tab is flagged heavy at >150MB memory or >20% CPU
+  (both real, measured values). A flame indicator appears inline in the
+  tab strip (`TabBar.tsx`) and in the new Pulse popover, with the exact
+  MB/CPU% in its tooltip.
+- Pulse popover in the sidebar: total memory across every real process,
+  a per-tab breakdown sorted heaviest-first, and the live Battery Saver
+  controls (below). Polls the real snapshot every 3s while open — the
+  underlying `app.getAppMetrics()` call has real per-process overhead, so
+  this is deliberately not push-based.
+- Battery Saver: a manual toggle and an "auto-enable when unplugged" mode
+  tied to real `powerMonitor.isOnBatteryPower()` state (and its
+  `on-battery`/`on-ac` events). When active, it forces Phase 5's real tab-
+  sleeping mechanism to a 5-minute timeout — without ever overwriting the
+  user's own `sleepAfterMinutes` preference, which is restored exactly the
+  moment the saver turns off. Verified directly: enabling it dropped the
+  live effective sleep timeout to 5 and disabling it restored the user's
+  real setting (30, unchanged) — not a coincidence, checked both states.
+- Verified via CDP against a live instance, cross-checked against the real
+  OS wherever possible: `pulse:get-snapshot`'s `onBatteryPower` matched
+  `pmset -g batt`'s actual "Now drawing from 'AC Power'" state exactly;
+  opening a second tab produced two snapshot entries with two genuinely
+  distinct OS PIDs; total memory and per-tab memory were real measured
+  values (not zero, not identical placeholders); Battery Saver's on/off
+  transitions produced the exact expected effective sleep timeout in both
+  directions.
+
+### Improved
+- N/A
+
+### Fixed
+- N/A
+
 ## [0.8.0] — Shields — 2026-08-08
 
 ### Added

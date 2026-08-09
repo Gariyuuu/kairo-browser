@@ -1,4 +1,4 @@
-import { ipcMain, shell } from 'electron'
+import { ipcMain, powerMonitor, shell } from 'electron'
 import { IpcChannel } from '@shared/constants/ipc'
 import { SIDEBAR_WIDTH_COLLAPSED, SIDEBAR_WIDTH_EXPANDED } from '@shared/constants/layout'
 import type { CreateTabOptions } from '@shared/types/tabs'
@@ -8,6 +8,8 @@ import type { ModeUpdatePatch } from '@shared/types/modes'
 import type { ThemeUpdatePatch } from '@shared/types/themes'
 import { TIME_THEME_SCHEDULE } from '@shared/types/themes'
 import type { ManagedPermission, PermissionState, ShieldsStats } from '@shared/types/privacy'
+import { BATTERY_SAVER_SLEEP_MINUTES } from '@shared/types/performance'
+import { getPulseSnapshot } from '@main/performance/metrics'
 import type { KairoWindow } from '@main/browser/windowManager'
 import { installApplicationMenu } from '@main/browser/menu'
 import {
@@ -274,6 +276,26 @@ export function registerIpcHandlers(kairoWindow: KairoWindow): void {
     showDownloadInFolder(path)
   )
 
+  // Pulse (Phase 9 — performance): Battery Saver forces a short sleep
+  // timeout via Phase 5's real tab-sleeping mechanism, without ever
+  // overwriting the user's own `sleepAfterMinutes` preference — only the
+  // *effective* value TabManager is currently using changes, restored the
+  // moment the saver turns off.
+  function recomputeBatterySaver(): void {
+    const s = settings.getSettings()
+    const effective = s.autoBatterySaver ? powerMonitor.isOnBatteryPower() : s.batterySaverEnabled
+    tabs.setSleepAfterMinutes(effective ? BATTERY_SAVER_SLEEP_MINUTES : s.sleepAfterMinutes)
+    if (s.autoBatterySaver && s.batterySaverEnabled !== effective) {
+      settings.setSetting('batterySaverEnabled', effective)
+      broadcastSettings(kairoWindow, settings.getSettings())
+    }
+  }
+  recomputeBatterySaver()
+  powerMonitor.on('on-battery', recomputeBatterySaver)
+  powerMonitor.on('on-ac', recomputeBatterySaver)
+
+  ipcMain.handle(IpcChannel.PulseGetSnapshot, () => getPulseSnapshot(tabs))
+
   // Settings
   ipcMain.handle(IpcChannel.SettingsGet, () => settings.getSettings())
   ipcMain.handle(
@@ -285,7 +307,9 @@ export function registerIpcHandlers(kairoWindow: KairoWindow): void {
         tabs.setLeftInset(next.sidebarCollapsed ? SIDEBAR_WIDTH_COLLAPSED : SIDEBAR_WIDTH_EXPANDED)
       }
       if (key === 'tabLayout') tabs.setTabLayout(next.tabLayout)
-      if (key === 'sleepAfterMinutes') tabs.setSleepAfterMinutes(next.sleepAfterMinutes)
+      if (key === 'sleepAfterMinutes' || key === 'batterySaverEnabled' || key === 'autoBatterySaver') {
+        recomputeBatterySaver()
+      }
       broadcastSettings(kairoWindow, next)
     }
   )

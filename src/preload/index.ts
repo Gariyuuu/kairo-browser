@@ -12,6 +12,7 @@ import type { SplitState, WorkspaceInfo } from '@shared/types/workspaces'
 import type { ModeInfo, ModeUpdatePatch } from '@shared/types/modes'
 import type { ThemeInfo, ThemeUpdatePatch } from '@shared/types/themes'
 import type { ManagedPermission, PermissionState, ShieldsStats } from '@shared/types/privacy'
+import type { PulseSnapshot } from '@shared/types/performance'
 
 /**
  * Chrome-shell preload. Only ever attached to the top-level browser window,
@@ -133,6 +134,9 @@ function buildKairoApi(): KairoApi {
         state: PermissionState | null
       ): Promise<void> =>
         ipcRenderer.invoke('shields:set-site-permission', origin, permission, state)
+    },
+    pulse: {
+      getSnapshot: (): Promise<PulseSnapshot> => ipcRenderer.invoke('pulse:get-snapshot')
     },
     window: {
       minimize: (): Promise<void> => ipcRenderer.invoke('window:minimize'),

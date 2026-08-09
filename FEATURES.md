@@ -143,8 +143,33 @@ permission override immediately changed that page's own
 via CDP against a live running instance, plus a screenshot of the rendered
 Shields popover.
 
-## Phases 0.9.0 and beyond
+## Phase 9 — Pulse (0.9.0) — DONE, verified via CDP
 
-Not started — no code exists for Pulse, Ask, Polish, or Launch packaging.
+See PROJECT_STATE.md and SESSION_LOG.md's "Session 10" for full detail.
+Real per-tab memory/CPU display (`main/performance/metrics.ts`) via
+`app.getAppMetrics()` matched to tabs through
+`webContents.getOSProcessId()` — a sleeping tab shows no number (`null`),
+never a fabricated zero, since it genuinely has no process. Heavy-tab
+detection (>150MB memory or >20% CPU, both real measured thresholds)
+surfaces as a flame indicator in both the tab strip (`TabBar.tsx`) and the
+new `PulsePopover.tsx` in the sidebar, which also shows total memory and a
+per-tab breakdown, polled every 3s while open. Battery Saver
+(`recomputeBatterySaver` in `main/ipc/handlers.ts`) forces Phase 5's real
+tab-sleeping mechanism to a 5-minute timeout without ever overwriting the
+user's own `sleepAfterMinutes` preference, restored exactly on exit; an
+auto-enable-when-unplugged mode ties the same logic to real
+`powerMonitor.isOnBatteryPower()`/`on-battery`/`on-ac` state. Verified
+beyond typecheck/build, cross-checked against the real OS wherever
+possible: `onBatteryPower` matched `pmset -g batt`'s actual reported state
+exactly; two open tabs produced two snapshot entries with genuinely
+distinct real OS PIDs and distinct real memory figures; enabling/disabling
+Battery Saver produced the exact expected effective sleep timeout in both
+directions — all confirmed via CDP against a live running instance, plus
+a screenshot of the rendered Pulse popover showing real, non-placeholder
+numbers.
+
+## Phases 0.10.0 and beyond
+
+Not started — no code exists for Ask, Polish, or Launch packaging.
 See ROADMAP.md for the full phase list and TASKS.md for what specifically
 is missing from each.

@@ -96,15 +96,29 @@ state; this file is the durable phase-tracking view.
   counter stayed at 1; a `geolocation` permission override immediately
   changed that page's own `navigator.permissions.query()` result in both
   directions — see PROJECT_STATE.md and CHANGELOG.md.
+- **Phase 9 — Pulse (0.9.0) — DONE.** Real per-tab memory/CPU display via
+  `app.getAppMetrics()` matched to tabs by `webContents.getOSProcessId()`
+  — a sleeping tab correctly shows no number (null, not a fake zero), since
+  it has no process. Heavy-tab detection (>150MB or >20% CPU, both real
+  measured values) surfaces as a flame indicator in the tab strip and the
+  new Pulse popover. Battery Saver forces Phase 5's real tab-sleeping to a
+  5-minute timeout without ever overwriting the user's own
+  `sleepAfterMinutes` preference — restored exactly on exit. An
+  auto-enable-when-unplugged mode ties to real `powerMonitor` events.
+  Fixed a real latent bug found during implementation: `main/index.ts`'s
+  `bootstrapTabs()` was unconditionally re-setting the sleep timeout on
+  every launch, which would have silently clobbered Battery Saver's
+  correct value. Verified via CDP, cross-checked against the real OS:
+  `onBatteryPower` matched `pmset -g batt`'s actual state exactly; two
+  tabs produced two genuinely distinct real OS PIDs with distinct real
+  memory figures; Battery Saver on/off produced the exact expected
+  effective sleep timeout in both directions — see PROJECT_STATE.md and
+  CHANGELOG.md.
 
 ## Not started (roadmap only, no code exists)
 
 Per ROADMAP.md, in order:
 
-- **0.9.0 — Pulse** — Performance: tab sleeping already landed in Phase 5
-  (workspace-switch + idle-timeout based), but Pulse per ROADMAP.md also
-  covers memory display, heavy-tab detection, and battery mode — none of
-  that exists yet.
 - **0.10.0 — Ask** — AI: provider-agnostic adapter, AI sidebar, Ask Page,
   explicit per-use context sharing. No AI provider code exists anywhere in
   this repo yet — confirmed via search.
