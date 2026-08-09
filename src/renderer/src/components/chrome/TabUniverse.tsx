@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Moon, Search } from 'lucide-react'
 import type { TabState } from '@shared/types/tabs'
 import type { WorkspaceInfo } from '@shared/types/workspaces'
+import { useDismissableOverlay } from '@renderer/app/useDismissableOverlay'
 import './TabUniverse.css'
 
 export function TabUniverse(): React.JSX.Element | null {
@@ -9,6 +10,7 @@ export function TabUniverse(): React.JSX.Element | null {
   const [query, setQuery] = useState('')
   const [tabs, setTabs] = useState<TabState[]>([])
   const [workspaces, setWorkspaces] = useState<WorkspaceInfo[]>([])
+  const panelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     return window.kairo?.shortcuts.onToggleTabUniverse(() => setOpen((v) => !v))
@@ -25,14 +27,7 @@ export function TabUniverse(): React.JSX.Element | null {
     )
   }, [open])
 
-  useEffect(() => {
-    if (!open) return
-    function onKeyDown(e: KeyboardEvent): void {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open])
+  useDismissableOverlay(open, () => setOpen(false), panelRef)
 
   const grouped = useMemo(() => {
     const q = query.toLowerCase()
@@ -53,11 +48,10 @@ export function TabUniverse(): React.JSX.Element | null {
 
   return (
     <div className="kairo-universe" onClick={() => setOpen(false)}>
-      <div className="kairo-universe__panel" onClick={(e) => e.stopPropagation()}>
+      <div className="kairo-universe__panel" ref={panelRef} onClick={(e) => e.stopPropagation()}>
         <div className="kairo-universe__search">
           <Search size={14} />
           <input
-            autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search all tabs..."

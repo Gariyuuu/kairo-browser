@@ -473,3 +473,67 @@ configured base URL, model, and masked key.
 
 **End-of-session git state:** Phase 10 source + doc updates committed as
 one commit. No remote exists; nothing was pushed.
+
+## 2026-08-09 — Session 12 (directly observed)
+
+**Purpose:** Phase 11 ("Polish") from ROADMAP.md — startup perf,
+animation pass, accessibility audit, error/empty states, keyboard-only
+pass.
+
+**Approach:** unlike every prior phase, this one started with a dedicated
+research pass (an Explore agent reading every relevant file — CSS
+animation/reduced-motion coverage, focus/Escape handling in all 8
+popovers, aria-label coverage, empty-state handling on several pages,
+`did-fail-load` usage, the startup call chain) before writing any code.
+Two of the five ROADMAP.md items turned out to already be handled
+correctly (`prefers-reduced-motion`, startup perf); fixing only what the
+research actually found broken, rather than performing a generic
+"polish pass," was the explicit goal — inventing changes to have
+something to show would have violated the same "no fake data/work"
+principle that's governed every other phase.
+
+**What was built:** `renderer/src/app/useDismissableOverlay.ts` — one
+shared hook (Escape closes, first focusable element gets focus on open,
+focus returns to the trigger on close) applied to all 8 popovers/
+overlays, replacing 6 different "no Escape support" states and 2 bespoke
+one-off Escape implementations with a single audited implementation.
+7 `aria-label` additions across `ModeSwitcher.tsx`, `ThemeWheel.tsx`,
+`ModeEditPopover.tsx`, `ThemeEditPopover.tsx`, `WorkspacePills.tsx`. A
+real `did-fail-load` handler in `TabManager` routing to a new
+`kairo://load-error` page (`renderer/src/internal/
+LoadErrorPage.{tsx,css}`) showing Chromium's actual error code/
+description with Retry/Go-Home actions. A fixed unhandled-promise gap in
+`AIChatPanel.saveSettings()`.
+
+**A deliberate scope boundary, stated rather than silently dropped:**
+full cyclic focus-trapping (preventing Tab from leaving an open panel)
+was not built — only Escape-to-close, initial focus, and focus-return.
+Implementing correct Tab-wrapping across 8 structurally different panels
+was judged higher-risk (a subtly broken trap is arguably worse than none)
+than this phase's scope justified.
+
+**Verification beyond typecheck/build, including real wall-clock timing
+and real DOM state, not just reading the code back:** launched the built
+app with `--remote-debugging-port` and drove it over CDP, plus a separate
+timed-spawn script for startup measurement. Startup: two runs measured
+~340ms to CDP-responsive and ~440–475ms to the first tab finishing load,
+timed from actual process spawn. Error handling: navigating a tab to a
+genuinely unresolvable domain
+(`https://this-domain-does-not-exist-kairo-test-12345.invalid`) produced
+a real `ERR_NAME_NOT_RESOLVED` (-105) and landed on `kairo://load-error`
+with that exact code/description/URL, confirmed via both the address bar
+and the error page's own `document.body.innerText`. Keyboard
+accessibility: opened the Shields popover, dispatched a real `Escape`
+keydown event, and confirmed via `document.activeElement` that the panel
+closed *and* focus returned to the exact trigger button — not inferred
+from the code, read back from live DOM state. aria-label: confirmed a
+live rendered `ModeSwitcher` button's `aria-label` via `getAttribute`.
+
+**Documentation updated to match:** PROJECT_STATE.md rewritten for Phase
+11 (including an explicit "what needed no code change" callout, since two
+of the five audit items were already fine), TASKS.md (Phase 11 moved to
+"Completed"), FEATURES.md and CHANGELOG.md (`[0.11.0] — Polish` entry),
+`package.json` version bumped to `0.11.0`.
+
+**End-of-session git state:** Phase 11 source + doc updates committed as
+one commit. No remote exists; nothing was pushed.

@@ -279,6 +279,20 @@ export class TabManager {
     wc.on('render-process-gone', (_e, details) => {
       console.error('[kairo] render-process-gone', tab.id, details)
     })
+    wc.on('did-fail-load', (_e, errorCode, errorDescription, validatedURL, isMainFrame) => {
+      // -3 is ERR_ABORTED — fires on ordinary cancelled navigations (a
+      // redirect superseding the original request, the user navigating
+      // away before a slow load finishes) and is not a real failure the
+      // user needs to see. Guard against validatedURL already being our
+      // own error page so a persistently-broken kairo:// page can't loop.
+      if (!isMainFrame || errorCode === -3 || validatedURL.startsWith('kairo://load-error')) return
+      const params = new URLSearchParams({
+        url: validatedURL,
+        code: String(errorCode),
+        description: errorDescription || 'Failed to load'
+      })
+      void wc.loadURL(`kairo://load-error?${params.toString()}`)
+    })
     wc.setWindowOpenHandler(({ url }) => {
       this.create({ url, workspaceId: tab.workspaceId, activate: true })
       return { action: 'deny' }

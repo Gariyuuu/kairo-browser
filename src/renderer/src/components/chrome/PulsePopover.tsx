@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Activity, BatteryCharging, Flame } from 'lucide-react'
 import type { TabState } from '@shared/types/tabs'
 import { usePulseSnapshot } from '@renderer/app/usePulseSnapshot'
+import { useDismissableOverlay } from '@renderer/app/useDismissableOverlay'
 import './PulsePopover.css'
 
 function tabLabel(tabId: string, tabs: TabState[]): string {
@@ -13,6 +14,7 @@ export function PulsePopover(): React.JSX.Element {
   const pulse = usePulseSnapshot(open)
   const [allTabs, setAllTabs] = useState<TabState[]>([])
   const ref = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
 
   // Pulse spans every workspace (getAllAcrossWorkspaces), but useTabsStore
   // only tracks the *active* workspace's tabs — so titles for background-
@@ -43,6 +45,8 @@ export function PulsePopover(): React.JSX.Element {
     return () => window.removeEventListener('mousedown', onPointerDown)
   }, [open])
 
+  useDismissableOverlay(open, () => setOpen(false), panelRef)
+
   const heavyCount = pulse?.tabs.filter((t) => t.isHeavy).length ?? 0
   const sorted = pulse ? [...pulse.tabs].sort((a, b) => (b.memoryMB ?? 0) - (a.memoryMB ?? 0)) : []
 
@@ -59,7 +63,7 @@ export function PulsePopover(): React.JSX.Element {
       </button>
 
       {open && (
-        <div className="kairo-pulse__panel">
+        <div className="kairo-pulse__panel" ref={panelRef}>
           <p className="kairo-pulse__total">
             {pulse ? `${pulse.totalMemoryMB} MB across ${pulse.tabs.length} tab process${pulse.tabs.length === 1 ? '' : 'es'}` : 'Reading process metrics…'}
           </p>

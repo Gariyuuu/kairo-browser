@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AIChatPanel } from '@renderer/ai/AIChatPanel'
+import { useDismissableOverlay } from '@renderer/app/useDismissableOverlay'
 import './AISidebar.css'
 
 /**
@@ -13,25 +14,19 @@ import './AISidebar.css'
  */
 export function AISidebar(): React.JSX.Element | null {
   const [open, setOpen] = useState(false)
+  const panelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     return window.kairo?.shortcuts.onToggleAiSidebar(() => setOpen((v) => !v))
   }, [])
 
-  useEffect(() => {
-    if (!open) return
-    function onKeyDown(e: KeyboardEvent): void {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open])
+  useDismissableOverlay(open, () => setOpen(false), panelRef)
 
   if (!open) return null
 
   return (
     <div className="kairo-ai-sidebar-backdrop" onClick={() => setOpen(false)}>
-      <div className="kairo-ai-sidebar" onClick={(e) => e.stopPropagation()}>
+      <div className="kairo-ai-sidebar" ref={panelRef} onClick={(e) => e.stopPropagation()}>
         <AIChatPanel allowPageContext onClose={() => setOpen(false)} />
       </div>
     </div>

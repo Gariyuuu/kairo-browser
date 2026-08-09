@@ -3,6 +3,61 @@
 All notable changes to Kairo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semantic.
 
+## [0.11.0] — Polish — 2026-08-09
+
+### Added
+- Real network-failure handling: `TabManager` now listens for
+  `did-fail-load` (main frame only, `ERR_ABORTED` excluded since that
+  fires on ordinary cancelled/redirected navigations, not real failures)
+  and routes to a new `kairo://load-error` page showing the *actual*
+  Chromium error code and description — never a generic "something went
+  wrong" — with "Go Home" and "Retry" actions. Previously, offline/DNS/
+  connection failures fell straight through to Chromium's default
+  interstitial with no Kairo styling or retry affordance.
+- A shared `useDismissableOverlay` hook applied to all 8 popovers/overlays
+  (Tab Universe, AI Sidebar, Theme Wheel, Shields, Pulse, Appearance, Mode
+  Edit, Theme Edit): Escape now closes every one of them (6 of the 8 only
+  supported mouse-driven outside-click before this), the first focusable
+  element inside gets focus when it opens, and focus returns to the
+  trigger button when it closes — previously none of the 8 returned focus
+  anywhere, stranding keyboard focus on a removed/hidden element.
+- 7 icon-only buttons that had no accessible name for a screen reader
+  (relying only on a `title` tooltip, if that) now have real `aria-label`s
+  reflecting their actual action: mode-switcher items, Theme Wheel's
+  center/preset buttons, Mode/Theme editors' icon and accent-swatch
+  pickers, and compact workspace pills.
+- Fixed a real unhandled-promise-rejection gap: `AIChatPanel`'s
+  `saveSettings()` had no error handling, so a rejected
+  `window.kairo.ai.setConfig()` call (e.g. a main-process storage error)
+  would silently leave the settings form open with no feedback. Now
+  caught and surfaced through the panel's existing error banner.
+- Verified via CDP against a live instance: navigating to a genuinely
+  unresolvable domain produced a real `ERR_NAME_NOT_RESOLVED` (-105) and
+  landed on `kairo://load-error` with that exact code/description/URL in
+  both the page's rendered text and the address bar; pressing Escape on
+  an open Shields popover closed it and returned focus to the trigger
+  button, confirmed via `document.activeElement`, not assumed.
+
+### Improved
+- Real startup timing measured via CDP (not fabricated, and no change was
+  made purely to produce a number): across two runs, the app is
+  CDP-responsive at ~340ms, the chrome shell's window is visible at
+  ~360ms, and the first tab finishes loading at ~440–475ms after process
+  spawn. Investigated whether Project Orbit's `~/Projects` filesystem scan
+  runs eagerly at startup — it does not; discovery is already fully lazy,
+  triggered only when `kairo://projects` is opened. No startup-perf lever
+  was found worth pulling; this entry documents the audit, not an
+  invented optimization.
+- Confirmed `prefers-reduced-motion: reduce` support (`global.css`,
+  present since Phase 2) already covers every current `@keyframes`/
+  `transition`/`animation` in the codebase via a blanket
+  `animation-duration`/`transition-duration` override — audited directly
+  rather than assumed carried over from Phase 2's original, unverified
+  changelog note.
+
+### Fixed
+- N/A beyond the AIChatPanel gap above.
+
 ## [0.10.0] — Ask — 2026-08-08
 
 ### Added

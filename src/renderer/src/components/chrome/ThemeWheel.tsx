@@ -3,6 +3,7 @@ import { Check, Clock, Plus, Settings2, Sparkles } from 'lucide-react'
 import type { ThemeInfo } from '@shared/types/themes'
 import { TIME_THEME_SCHEDULE } from '@shared/types/themes'
 import { useThemesStore } from '@renderer/app/useThemesStore'
+import { useDismissableOverlay } from '@renderer/app/useDismissableOverlay'
 import { ThemeEditPopover } from './ThemeEditPopover'
 import './ThemeWheel.css'
 
@@ -25,6 +26,7 @@ export function ThemeWheel({ collapsed }: { collapsed: boolean }): React.JSX.Ele
   const [activeThemeId, setActiveThemeId] = useState<string | null>(null)
   const [timeBasedEnabled, setTimeBasedEnabled] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     void init()
@@ -50,6 +52,8 @@ export function ThemeWheel({ collapsed }: { collapsed: boolean }): React.JSX.Ele
     return () => window.removeEventListener('mousedown', onPointerDown)
   }, [open])
 
+  useDismissableOverlay(open, () => setOpen(false), panelRef)
+
   const shown: ThemeInfo | null =
     previewId !== undefined
       ? (themes.find((t) => t.id === previewId) ?? null)
@@ -67,7 +71,7 @@ export function ThemeWheel({ collapsed }: { collapsed: boolean }): React.JSX.Ele
       </button>
 
       {open && (
-        <div className="kairo-theme-wheel__panel">
+        <div className="kairo-theme-wheel__panel" ref={panelRef}>
           <div className="kairo-theme-wheel__ring">
             <button
               className={`kairo-theme-wheel__center${!activeThemeId ? ' kairo-theme-wheel__center--active' : ''}`}
@@ -75,6 +79,7 @@ export function ThemeWheel({ collapsed }: { collapsed: boolean }): React.JSX.Ele
               onMouseEnter={() => setPreviewId(null)}
               onMouseLeave={() => setPreviewId(undefined)}
               title="No preset (base theme)"
+              aria-label="No preset (base theme)"
             >
               {shown ? (
                 <span
@@ -106,6 +111,7 @@ export function ThemeWheel({ collapsed }: { collapsed: boolean }): React.JSX.Ele
                     onMouseEnter={() => setPreviewId(theme.id)}
                     onMouseLeave={() => setPreviewId(undefined)}
                     title={theme.name}
+                    aria-label={`Activate ${theme.name} theme`}
                   >
                     {isActive && <Check size={11} strokeWidth={3} color="white" />}
                   </button>

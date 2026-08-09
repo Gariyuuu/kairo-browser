@@ -61,14 +61,19 @@ export function AIChatPanel({
   }, [messages])
 
   async function saveSettings(): Promise<void> {
-    const next = await window.kairo?.ai.setConfig({
-      baseUrl: baseUrlDraft.trim(),
-      model: modelDraft.trim(),
-      apiKey: apiKeyDraft.trim() ? apiKeyDraft.trim() : undefined
-    })
-    if (next) setConfig(next)
-    setApiKeyDraft('')
-    setSettingsOpen(false)
+    try {
+      const next = await window.kairo?.ai.setConfig({
+        baseUrl: baseUrlDraft.trim(),
+        model: modelDraft.trim(),
+        apiKey: apiKeyDraft.trim() ? apiKeyDraft.trim() : undefined
+      })
+      if (next) setConfig(next)
+      setApiKeyDraft('')
+      setSettingsOpen(false)
+      setError(null)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    }
   }
 
   async function send(): Promise<void> {

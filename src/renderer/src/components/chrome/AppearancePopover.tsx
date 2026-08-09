@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Palette } from 'lucide-react'
 import { ACCENT_PRESETS, SLEEP_TIMEOUT_OPTIONS, type KairoSettings } from '@shared/types/storage'
+import { useDismissableOverlay } from '@renderer/app/useDismissableOverlay'
 import './AppearancePopover.css'
 
 const THEME_OPTIONS: { value: KairoSettings['theme']; label: string }[] = [
@@ -20,6 +21,7 @@ export function AppearancePopover({ collapsed }: { collapsed: boolean }): React.
   const [open, setOpen] = useState(false)
   const [settings, setSettings] = useState<KairoSettings | null>(null)
   const ref = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     window.kairo?.settings.get().then(setSettings)
@@ -35,6 +37,8 @@ export function AppearancePopover({ collapsed }: { collapsed: boolean }): React.
     return () => window.removeEventListener('mousedown', onPointerDown)
   }, [open])
 
+  useDismissableOverlay(open, () => setOpen(false), panelRef)
+
   return (
     <div className="kairo-appearance" ref={ref}>
       <button
@@ -47,7 +51,7 @@ export function AppearancePopover({ collapsed }: { collapsed: boolean }): React.
       </button>
 
       {open && settings && (
-        <div className="kairo-appearance__panel">
+        <div className="kairo-appearance__panel" ref={panelRef}>
           <p className="kairo-appearance__label">Theme</p>
           <div className="kairo-appearance__themes">
             {THEME_OPTIONS.map((opt) => (

@@ -131,13 +131,32 @@ state; this file is the durable phase-tracking view.
   confirmed by matching the real key's suffix in the returned preview;
   page-context extraction returned real title/URL/text from a live tab —
   see PROJECT_STATE.md and CHANGELOG.md.
+- **Phase 11 — Polish (0.11.0) — DONE.** An audit phase, not a new
+  subsystem: researched all five ROADMAP.md items first, then fixed only
+  what was actually broken. Two items needed no code change (verified,
+  not assumed): `prefers-reduced-motion` support already existed globally
+  since Phase 2 and already covers every current animation; Project
+  Orbit's `~/Projects` scan is already fully lazy, so there was no
+  startup-perf lever to pull — real startup timing was measured anyway
+  (~340ms CDP-responsive, ~440–475ms first tab loaded). The other three
+  got real fixes: a shared `useDismissableOverlay` hook now gives all 8
+  popovers/overlays Escape-to-close, initial focus, and focus-return on
+  close (6 of 8 previously had no Escape handling at all, and none
+  returned focus); 7 icon-only buttons that had no accessible name got
+  real `aria-label`s; a real `did-fail-load` handler now routes network
+  failures to a new `kairo://load-error` page showing Chromium's actual
+  error code/description with Retry, replacing the default Chromium
+  interstitial; a real unhandled-promise gap in `AIChatPanel.saveSettings`
+  was fixed. Verified via CDP: a genuinely unresolvable domain produced
+  `ERR_NAME_NOT_RESOLVED` (-105) and landed on the new error page with
+  that exact code; pressing Escape on an open Shields popover closed it
+  and returned focus to the trigger button, confirmed via
+  `document.activeElement` — see PROJECT_STATE.md and CHANGELOG.md.
 
 ## Not started (roadmap only, no code exists)
 
 Per ROADMAP.md, in order:
 
-- **0.11.0 — Polish** — Startup perf, animation pass, accessibility audit,
-  error/empty states, keyboard-only pass.
 - **1.0.0 — Launch** — macOS packaging (`.dmg`), signed build, first stable
   release. `electron-builder` is a configured dependency
   (`dist:mac` script exists in `package.json`) but has never been run/

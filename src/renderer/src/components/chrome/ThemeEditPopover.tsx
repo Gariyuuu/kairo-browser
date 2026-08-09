@@ -4,6 +4,7 @@ import type { ThemeInfo, ThemeUpdatePatch } from '@shared/types/themes'
 import { DEFAULT_THEME_BACKGROUND } from '@shared/types/themes'
 import { ACCENT_PRESETS } from '@shared/types/storage'
 import { useThemesStore } from '@renderer/app/useThemesStore'
+import { useDismissableOverlay } from '@renderer/app/useDismissableOverlay'
 import './ThemeEditPopover.css'
 
 function toPatch(theme: ThemeInfo): ThemeUpdatePatch {
@@ -39,6 +40,7 @@ export function ThemeEditPopover({
   const [draft, setDraft] = useState<ThemeInfo | null>(theme)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const importInputRef = useRef<HTMLInputElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
 
   // Re-syncs only when switching to a *different* theme id (opening the
   // popover, or the post-clone redirect) — not on every field change, so
@@ -47,6 +49,8 @@ export function ThemeEditPopover({
     setDraft(theme)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [theme?.id])
+
+  useDismissableOverlay(!!theme, onClose, panelRef)
 
   if (!theme || !draft) return null
 
@@ -130,7 +134,7 @@ export function ThemeEditPopover({
 
   return (
     <div className="kairo-theme-edit-backdrop" onClick={onClose}>
-      <div className="kairo-theme-edit" onClick={(e) => e.stopPropagation()}>
+      <div className="kairo-theme-edit" ref={panelRef} onClick={(e) => e.stopPropagation()}>
         <div className="kairo-theme-edit__header">
           <input
             className="kairo-theme-edit__name"
@@ -172,6 +176,7 @@ export function ThemeEditPopover({
               className="kairo-theme-edit__swatch"
               style={{ background: color }}
               onClick={() => void commit({ accent: color })}
+              aria-label={`Accent ${color}`}
             >
               {draft.accent === color && <Check size={11} strokeWidth={3} />}
             </button>

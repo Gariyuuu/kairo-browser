@@ -197,8 +197,48 @@ end-to-end at zero cost; page-context extraction from a live
 confirmed via CDP against a live running instance, plus a screenshot of
 `kairo://ask` showing real configured values.
 
-## Phases 0.11.0 and beyond
+## Phase 11 — Polish (0.11.0) — DONE, verified via CDP
 
-Not started — no code exists for Polish or Launch packaging.
+See PROJECT_STATE.md and SESSION_LOG.md's "Session 12" for full detail.
+An audit phase: all five ROADMAP.md items (startup perf, animation pass,
+accessibility audit, error/empty states, keyboard-only pass) were
+researched first, and only real, specific gaps were fixed. Two items
+needed no code change, verified rather than assumed:
+`prefers-reduced-motion: reduce` support already existed globally since
+Phase 2 (`global.css`) and already covers every current animation via a
+blanket duration override; Project Orbit's `~/Projects` filesystem scan
+is already fully lazy (only triggered by opening `kairo://projects`), so
+there was no startup-perf lever to pull — real startup timing was
+measured anyway via CDP wall-clock timestamps (~340ms CDP-responsive,
+~360ms chrome shell visible, ~440–475ms first tab finished loading,
+across two runs).
+
+Real fixes: a shared `useDismissableOverlay` hook (`renderer/src/app/
+useDismissableOverlay.ts`) now gives all 8 popovers/overlays (Tab
+Universe, AI Sidebar, Theme Wheel, Shields, Pulse, Appearance, Mode Edit,
+Theme Edit) Escape-to-close, initial focus on open, and focus-return to
+the trigger on close — 6 of the 8 previously had no Escape handling
+(mouse-only outside-click dismissal), and none returned focus anywhere.
+7 icon-only buttons that relied only on a `title` tooltip (or nothing)
+for their accessible name now have real `aria-label`s. A real
+`did-fail-load` listener in `TabManager` (main frame only, `ERR_ABORTED`
+excluded) routes genuine network failures to a new `kairo://load-error`
+page showing Chromium's actual error code and description with "Go Home"
+and "Retry" actions, replacing Chromium's default interstitial. A real
+unhandled-promise-rejection gap in `AIChatPanel.saveSettings()` was
+fixed.
+
+Verified beyond typecheck/build: navigating to a genuinely unresolvable
+domain produced a real `ERR_NAME_NOT_RESOLVED` (code -105) and landed on
+`kairo://load-error` with that exact code/description/URL, confirmed in
+both the address bar and the page's own rendered text; opening the
+Shields popover, clicking it open, and dispatching a real `Escape`
+keydown closed it and returned focus to the exact trigger button element,
+confirmed via `document.activeElement` — all against a live running
+instance over CDP, not assumed from reading the code.
+
+## Phases 1.0.0 and beyond
+
+Not started — no code exists for macOS packaging/signing (Launch).
 See ROADMAP.md for the full phase list and TASKS.md for what specifically
 is missing from each.

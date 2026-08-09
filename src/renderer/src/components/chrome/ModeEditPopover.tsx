@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, Plus, Trash2, X } from 'lucide-react'
 import type { ModeInfo, ModePinnedLink } from '@shared/types/modes'
 import { ACCENT_PRESETS } from '@shared/types/storage'
 import { useModesStore } from '@renderer/app/useModesStore'
+import { useDismissableOverlay } from '@renderer/app/useDismissableOverlay'
 import { MODE_ICONS, MODE_ICON_KEYS } from './modeIcons'
 import './ModeEditPopover.css'
 
@@ -19,10 +20,13 @@ export function ModeEditPopover({
   const [linkLabel, setLinkLabel] = useState('')
   const [linkUrl, setLinkUrl] = useState('')
   const [domainDraft, setDomainDraft] = useState('')
+  const panelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     setName(mode?.name ?? '')
   }, [mode?.id, mode?.name])
+
+  useDismissableOverlay(!!mode, onClose, panelRef)
 
   if (!mode) return null
 
@@ -63,7 +67,7 @@ export function ModeEditPopover({
 
   return (
     <div className="kairo-mode-edit-backdrop" onClick={onClose}>
-      <div className="kairo-mode-edit" onClick={(e) => e.stopPropagation()}>
+      <div className="kairo-mode-edit" ref={panelRef} onClick={(e) => e.stopPropagation()}>
         <div className="kairo-mode-edit__header">
           <input
             className="kairo-mode-edit__name"
@@ -86,6 +90,7 @@ export function ModeEditPopover({
                 key={key}
                 className={`kairo-mode-edit__icon-btn${mode.icon === key ? ' kairo-mode-edit__icon-btn--active' : ''}`}
                 onClick={() => update(mode.id, { icon: key })}
+                aria-label={`Use ${key} icon`}
               >
                 <Icon size={14} />
               </button>
@@ -101,6 +106,7 @@ export function ModeEditPopover({
               className="kairo-mode-edit__accent"
               style={{ background: color }}
               onClick={() => update(mode.id, { accent: color })}
+              aria-label={`Accent ${color}`}
             >
               {mode.accent === color && <Check size={11} strokeWidth={3} />}
             </button>

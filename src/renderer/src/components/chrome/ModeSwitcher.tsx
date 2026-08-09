@@ -33,6 +33,7 @@ export function ModeSwitcher(): React.JSX.Element {
               style={{ '--mode-accent': mode.accent } as React.CSSProperties}
               onClick={() => activate(mode.id)}
               title={mode.name}
+              aria-label={`Activate ${mode.name} mode`}
             >
               <Icon size={15} />
             </button>

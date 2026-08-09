@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bell, Bluetooth, Camera, Cast, MapPin, Music, Shield, ShieldOff, Usb } from 'lucide-react'
 import { MANAGED_PERMISSIONS, type ManagedPermission, type PermissionState } from '@shared/types/privacy'
+import { useDismissableOverlay } from '@renderer/app/useDismissableOverlay'
 import './ShieldsPopover.css'
 
 const PERMISSION_LABELS: Record<ManagedPermission, string> = {
@@ -37,6 +38,7 @@ export function ShieldsPopover({ tabId, url }: { tabId: string | undefined; url:
   const [trackersEnabled, setTrackersEnabled] = useState(true)
   const [permissions, setPermissions] = useState<Partial<Record<ManagedPermission, PermissionState>>>({})
   const ref = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
 
   const origin = url && !isInternalOrigin(url) ? safeOrigin(url) : null
 
@@ -73,6 +75,8 @@ export function ShieldsPopover({ tabId, url }: { tabId: string | undefined; url:
     return () => window.removeEventListener('mousedown', onPointerDown)
   }, [open])
 
+  useDismissableOverlay(open, () => setOpen(false), panelRef)
+
   if (!origin) return null
 
   function cyclePermission(permission: ManagedPermission): void {
@@ -101,7 +105,7 @@ export function ShieldsPopover({ tabId, url }: { tabId: string | undefined; url:
       </button>
 
       {open && (
-        <div className="kairo-shields__panel">
+        <div className="kairo-shields__panel" ref={panelRef}>
           <p className="kairo-shields__origin">{origin}</p>
           <p className="kairo-shields__count">
             {blockedCount} tracker{blockedCount === 1 ? '' : 's'} blocked on this page

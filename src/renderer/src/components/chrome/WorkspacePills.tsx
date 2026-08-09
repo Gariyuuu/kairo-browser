@@ -36,6 +36,7 @@ export function WorkspacePills({ compact = false }: { compact?: boolean }): Reac
           onClick={() => switchTo(ws.id)}
           onDoubleClick={() => startRename(ws.id, ws.name)}
           title={ws.name}
+          aria-label={`Switch to ${ws.name} workspace`}
         >
           <span className="kairo-workspace-pill__dot" />
           {!compact &&

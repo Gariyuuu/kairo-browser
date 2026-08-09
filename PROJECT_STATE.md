@@ -1,22 +1,77 @@
 # Kairo — Project State
 
-**Last verified:** 2026-08-08. Phase 10 (Ask — AI) is now finished,
-verified, and committed. Read CLAUDE.md's warning about this repo moving
-fast before trusting any "current state" claim as eternal — but as of this
-edit, the tree is clean at the commit below.
+**Last verified:** 2026-08-09. Phase 11 (Polish) is now finished, verified,
+and committed. Read CLAUDE.md's warning about this repo moving fast before
+trusting any "current state" claim as eternal — but as of this edit, the
+tree is clean at the commit below.
 
 ## Current state (verified, not assumed)
 
-- Commits, all `2026-08-07` except the last six: `c70c949` Genesis (0.1.0)
-  → `dd37769` Facet (0.2.0) → `f9adf2b` Home (0.3.0) → `0220f63` Orbit
-  (0.4.0) → `e11b78c` (documentation) → `18bc6fe` Workspaces (0.5.0) →
-  `dceec82` (doc fixup) → `b6e346a` Modes (0.6.0) → `646b3da` Prism (0.7.0)
-  → `c582271` (doc fixup) → `47aa79a` Shields (0.8.0) → `e090ed2` (doc
-  fixup) → `3bf1a53` Pulse (0.9.0) → `21be674` (doc fixup) → `f3f4430` Ask
-  (0.10.0, 2026-08-08).
-- `package.json` version and `CHANGELOG.md`'s top entry both say `0.10.0`.
+- Commits, all `2026-08-07` through `2026-08-08` except the last:
+  `c70c949` Genesis (0.1.0) → `dd37769` Facet (0.2.0) → `f9adf2b` Home
+  (0.3.0) → `0220f63` Orbit (0.4.0) → `e11b78c` (documentation) →
+  `18bc6fe` Workspaces (0.5.0) → `dceec82` (doc fixup) → `b6e346a` Modes
+  (0.6.0) → `646b3da` Prism (0.7.0) → `c582271` (doc fixup) → `47aa79a`
+  Shields (0.8.0) → `e090ed2` (doc fixup) → `3bf1a53` Pulse (0.9.0) →
+  `21be674` (doc fixup) → `f3f4430` Ask (0.10.0) → `20dcc66` (doc fixup)
+  → **Polish (0.11.0, 2026-08-09, this session's commit)**.
+- `package.json` version and `CHANGELOG.md`'s top entry both say `0.11.0`.
 
-## What this session built: Phase 10 — Ask (AI)
+## What this session built: Phase 11 — Polish
+
+Unlike every prior phase, this one didn't add a subsystem — it audited
+five real surfaces (startup perf, animation/reduced-motion, keyboard
+accessibility, aria-label coverage, error/empty states) and fixed only
+what was actually found broken, documenting what was already fine rather
+than inventing work. New files: `renderer/src/app/
+useDismissableOverlay.ts`, `renderer/src/internal/
+LoadErrorPage.{tsx,css}`. Modified: `main/browser/tabManager.ts`
+(`did-fail-load` handler → `kairo://load-error`), `renderer/src/app/
+InternalRouter.tsx` (registers the new page), 8 popover/overlay
+components (`TabUniverse.tsx`, `AISidebar.tsx`, `ThemeWheel.tsx`,
+`ShieldsPopover.tsx`, `PulsePopover.tsx`, `AppearancePopover.tsx`,
+`ModeEditPopover.tsx`, `ThemeEditPopover.tsx` — all now use the shared
+overlay hook), 7 icon-only buttons across `ModeSwitcher.tsx`,
+`ThemeWheel.tsx`, `ModeEditPopover.tsx`, `ThemeEditPopover.tsx`,
+`WorkspacePills.tsx` (added `aria-label`), `renderer/src/ai/
+AIChatPanel.tsx` (`saveSettings()` error handling), `package.json` +
+`CHANGELOG.md` (0.11.0 bump).
+
+- `pnpm typecheck` and `pnpm build` both pass — confirmed directly.
+- Audit findings that required **no code change**, verified rather than
+  assumed: `prefers-reduced-motion: reduce` support already existed
+  globally since Phase 2 (`global.css`) and, on inspection, already
+  covers every current `@keyframes`/`transition`/`animation` via a
+  blanket duration override — Phase 2's changelog had explicitly flagged
+  this as "not independently re-verified," so this closes that gap
+  honestly rather than leaving it unconfirmed. Startup is already lean by
+  construction: Project Orbit's `~/Projects` filesystem scan is fully
+  lazy (only triggered by opening `kairo://projects`), confirmed by
+  reading the actual call chain, not assumed.
+- Verified beyond typecheck/build: launched the built app with
+  `--remote-debugging-port` and drove it over CDP.
+  - Real startup timing (not fabricated, no change made purely to produce
+    a number): two runs measured ~340ms to CDP-responsive, ~360ms to the
+    chrome shell's window visible, ~440–475ms to the first tab finishing
+    load, timed from actual process spawn via wall-clock timestamps.
+  - Navigated a tab to a genuinely unresolvable domain
+    (`https://this-domain-does-not-exist-kairo-test-12345.invalid`) and
+    confirmed it landed on `kairo://load-error` with the real Chromium
+    error (`ERR_NAME_NOT_RESOLVED`, code `-105`) in both the URL's query
+    string and the rendered page's own `document.body.innerText`.
+  - Opened the Shields popover, focused its trigger, clicked to open,
+    dispatched a real `Escape` keydown, and confirmed via
+    `document.activeElement` that the panel closed *and* focus returned
+    to the exact trigger button element — not assumed from the code, read
+    back from live DOM state.
+  - Confirmed a real `aria-label` ("Activate Build mode") on a live
+    rendered `ModeSwitcher` button via `getAttribute`.
+
+*(Below this point, "What Phase 10 actually built" and earlier sections
+are retained as history from prior sessions — still accurate for their
+phases, just superseded as "current" by the above.)*
+
+## Phase 10 verification (prior session, still accurate)
 
 New files: `shared/types/ai.ts`, `main/storage/aiConfig.ts`,
 `main/ai/openAICompatibleProvider.ts`, `renderer/src/ai/
@@ -30,14 +85,6 @@ three preload files, `renderer/src/app/ChromeShell.tsx` (mounts
 `kairo://ask`), `renderer/src/components/chrome/Sidebar.tsx` (nav link),
 `package.json` + `CHANGELOG.md` (0.10.0 bump).
 
-- User choices this phase (asked directly rather than guessed, since real
-  API costs and an existing infra pattern were both at stake): a single
-  OpenAI-compatible adapter (matching the user's existing `ai-platform`
-  gateway pattern used across their other apps, rather than direct
-  Anthropic/OpenAI-specific adapters), and CDP verification without
-  spending real API credits — real plumbing/error-path verification only,
-  no real model response requested.
-- `pnpm typecheck` and `pnpm build` both pass — confirmed directly.
 - Verified beyond typecheck/build with real network calls to a real
   third-party API, not just Kairo's own IPC round-trips: launched the
   built app with `--remote-debugging-port` and drove it over CDP.
@@ -406,39 +453,87 @@ deliberately centralized) purely for a toggleable panel, which wasn't
 judged worth the complexity versus the already-proven overlay idiom this
 app uses for Tab Universe.
 
+## What Phase 11 actually built
+
+This phase was scoped as a real audit, not a checklist to perform for its
+own sake — the research step (grepping/reading every relevant file before
+writing any code) found that two of the five ROADMAP.md items
+(`prefers-reduced-motion`, startup perf) were already fine, and the
+"improvement" for those is the audit itself plus real measured numbers,
+not invented code changes. The other three (keyboard accessibility,
+aria-label coverage, error/empty states) had concrete, specific gaps,
+fixed one at a time rather than as a blanket rewrite.
+
+The `useDismissableOverlay` hook was deliberately extracted as one shared
+hook rather than copy-pasted into 8 components, specifically because the
+same three behaviors (Escape closes, focus moves in on open, focus
+returns on close) needed to be identical everywhere — a subtle bug in one
+copy-pasted instance would have been easy to miss during review, whereas
+a single hook is one thing to get right and CDP-verify once (via
+ShieldsPopover) with confidence it applies uniformly. Two of the eight
+components (`TabUniverse`, `AISidebar`) already had bespoke Escape
+handling; those were refactored onto the shared hook too, rather than
+left as one-off exceptions, so there's exactly one implementation of this
+behavior in the codebase, not three.
+
+Full cyclic focus-trapping (preventing Tab from leaving an open panel
+entirely) was **not** built — only Escape-to-close, initial focus, and
+focus-return on close. This is a real, honest scope boundary: implementing
+correct Tab-wrapping across 8 panels with very different internal
+structures (some with a single input, some with grids of buttons, some
+with nested forms) was judged a larger and more error-prone undertaking
+than this phase's budget justified, and partial/buggy focus-trapping
+would arguably be worse than none. Documented here as a known remaining
+gap, not silently dropped.
+
+`kairo://load-error` intentionally does not attempt to distinguish
+"you're offline" from "the server is down" from "DNS failed" with
+different messaging per case — it shows Chromium's real error code and
+description verbatim, which already differentiates these for anyone who
+reads the message, without Kairo maintaining its own translation table of
+Chromium net error codes that could drift out of sync with the Chromium
+version bundled by a given Electron release.
+
 ## What's NOT done
 
-Everything from `0.11.0` onward per ROADMAP.md: Polish and
-packaging/Launch. Also not built, despite being mentioned in the original
-product spec's Focus Mode description: a Pomodoro timer, task list, or
-quick-notes system — Focus mode today only gets a distinct accent + empty
-pinned links + optional distraction blocking, not a full "focus session"
-feature set. Within Prism (0.7.0): no "tab style"/"sidebar style"
-selectors — no real variants exist to back them. Within Shields (0.8.0):
-the tracker blocklist is a small curated list, not a comprehensive
-filter-list subscription system; there's no UI to add custom blocked
-domains yet (only the per-site on/off toggle and the 9-permission
-manager). Within Pulse (0.9.0): no historical/graphed memory over time
-(only a live snapshot); no per-tab "kill/reload heavy tab" action from the
-popover itself. Within Ask (0.10.0): only one concrete provider adapter
+Everything from `1.0.0` onward per ROADMAP.md: macOS packaging (`.dmg`),
+app icon, signed build, README, first stable release. Also not built,
+despite being mentioned in the original product spec's Focus Mode
+description: a Pomodoro timer, task list, or quick-notes system — Focus
+mode today only gets a distinct accent + empty pinned links + optional
+distraction blocking, not a full "focus session" feature set. Within
+Prism (0.7.0): no "tab style"/"sidebar style" selectors — no real
+variants exist to back them. Within Shields (0.8.0): the tracker
+blocklist is a small curated list, not a comprehensive filter-list
+subscription system; there's no UI to add custom blocked domains yet
+(only the per-site on/off toggle and the 9-permission manager). Within
+Pulse (0.9.0): no historical/graphed memory over time (only a live
+snapshot); no per-tab "kill/reload heavy tab" action from the popover
+itself. Within Ask (0.10.0): only one concrete provider adapter
 (OpenAI-compatible) exists, not the "pick Anthropic or OpenAI" shape from
-the original ROADMAP.md wording — a deliberate, user-directed choice, see
-above; no persisted chat history; no per-conversation naming/history list
-(each sidebar/Ask-page session starts fresh). No ESLint config exists
-(`pnpm lint` cannot run). Zero test files exist despite `vitest` being
-configured. No git remote is configured and none should be created
-without the repo owner's explicit say-so.
+the original ROADMAP.md wording — a deliberate, user-directed choice; no
+persisted chat history; no per-conversation naming/history list. Within
+Polish (0.11.0): no full keyboard focus-trapping in popovers (Escape/
+initial-focus/focus-return only, see above); no accessibility audit
+beyond keyboard nav and aria-label coverage (no screen-reader pass, no
+color-contrast audit); `kairo://load-error` doesn't special-case any
+error code beyond passing through Chromium's own message. No ESLint
+config exists (`pnpm lint` cannot run). Zero test files exist despite
+`vitest` being configured. No git remote is configured and none should be
+created without the repo owner's explicit say-so.
 
 ## Immediate next steps for whoever picks this up
 
 1. Run `git status` and `git log --oneline` yourself before trusting any
    commit hash above.
-2. Read ROADMAP.md for what `0.11.0 — Polish` actually requires before
-   starting it.
+2. Read ROADMAP.md and DEPLOYMENT.md for what `1.0.0 — Launch` actually
+   requires before starting it — this is the first phase that produces a
+   distributable artifact (a signed `.dmg`), which is a meaningfully
+   different kind of work (code signing, notarization, an app icon that
+   doesn't exist yet) from anything built so far.
 3. Keep the "no fake data" invariant — every phase since Phase 1 has been
    verified via CDP against real running state, not just typechecked; hold
-   new work to the same bar. Polish work (animation/accessibility/perf
-   passes) is especially prone to "looks done" without being real — verify
-   actual behavior (keyboard-only navigation actually reaches every
-   control, `prefers-reduced-motion` actually suppresses animations),
-   don't just eyeball the CSS.
+   new work to the same bar. For packaging specifically: don't claim a
+   build is "signed" or "notarized" unless `codesign`/`spctl`/Apple's
+   notarization service actually confirm it — these are externally
+   verifiable facts, not something to assert from reading a config file.
