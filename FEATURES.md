@@ -116,8 +116,35 @@ radius, and delete-active-theme correctly resetting `settings.themeId` —
 all confirmed via CDP against a live running instance, plus a screenshot
 of the rendered Theme Wheel.
 
-## Phases 0.8.0 and beyond
+## Phase 8 — Shields (0.8.0) — DONE, verified via CDP
 
-Not started — no code exists for Shields, Pulse, Ask, Polish, or Launch
-packaging. See ROADMAP.md for the full phase list and TASKS.md for what
-specifically is missing from each.
+See PROJECT_STATE.md and SESSION_LOG.md's "Session 9" for full detail.
+Real tracker/ad request blocking (`main/security/shields.ts`) against a
+curated static hostname list (`main/security/blocklist.ts`), enforced via
+`session.defaultSession.webRequest.onBeforeRequest`, global to the one
+shared session and never applied to `mainFrame` requests. Per-origin
+permission overrides (`site_permissions` table) consulted by
+`session.setPermissionRequestHandler`/`setPermissionCheckHandler` before
+falling back to Phase 1's blanket allow/deny defaults — covers camera/mic,
+location, notifications, MIDI, HID, serial, USB, Bluetooth, and screen
+sharing. A real per-tab block counter (`Tab.blockedCount` in
+`tabManager.ts`) incremented by the actual blocked request and reset on
+real navigation start, never a simulated or estimated figure. Per-site
+Shields toggle (`site_shields` table) checked against the *requesting
+page's* origin. `ShieldsPopover.tsx` in the toolbar shows the live origin,
+counter, toggle, and a 9-row permission list (Ask/Allow/Block, cycled by
+click). Verified beyond typecheck/build with real network calls, not just
+IPC round-trips: a `google-analytics.com` fetch from a live
+`https://example.com` tab was actually rejected (`Failed to fetch`,
+`blockedCount` → 1); disabling protection for that origin let the
+identical fetch resolve while the counter stayed at 1; a `geolocation`
+permission override immediately changed that page's own
+`navigator.permissions.query()` result in both directions — all confirmed
+via CDP against a live running instance, plus a screenshot of the rendered
+Shields popover.
+
+## Phases 0.9.0 and beyond
+
+Not started — no code exists for Pulse, Ask, Polish, or Launch packaging.
+See ROADMAP.md for the full phase list and TASKS.md for what specifically
+is missing from each.

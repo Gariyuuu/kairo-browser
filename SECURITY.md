@@ -56,6 +56,31 @@
   Kairo does not suppress or auto-approve download dialogs beyond Chromium's
   own defaults.
 
+## Permissions & Shields (Phase 8)
+
+- `session.setPermissionRequestHandler`/`setPermissionCheckHandler`
+  (`main/security/permissions.ts`) resolve a permission in this order: (1) a
+  real per-origin override in the `site_permissions` SQLite table, written
+  only by an explicit user action in the Shields popover — never anything
+  else; (2) failing that, a conservative built-in default that denies
+  sensor/device permissions (camera+mic, geolocation, MIDI, HID, serial,
+  USB, Bluetooth, screen capture) and allows everything else. No permission
+  is ever silently auto-granted based on inferred trust — the override
+  table only ever contains what the user explicitly set via the popover.
+- Real tracker/ad request blocking (`main/security/shields.ts`) runs on
+  `session.defaultSession.webRequest.onBeforeRequest`, against a static,
+  hand-curated hostname list (`main/security/blocklist.ts`) — never a
+  remotely-fetched or auto-updating list, so there's no supply-chain risk
+  from a blocklist source. Only third-party (non-`mainFrame`) requests can
+  ever be blocked; the page a user actually navigated to is never touched.
+  A per-origin opt-out (`site_shields` table) is checked against the
+  *requesting page's* origin before blocking, so disabling it on one site
+  can't be confused for a global policy change.
+- Both tables are read directly via synchronous `better-sqlite3` calls from
+  inside Electron's synchronous permission callbacks and the `webRequest`
+  filter — no async round-trip, no in-memory cache to fall out of sync with
+  the database.
+
 ## Reporting
 
 This is a personal single-user project; there's no external disclosure program.

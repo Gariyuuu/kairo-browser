@@ -1,20 +1,71 @@
 # Kairo — Project State
 
-**Last verified:** 2026-08-08. Phase 7 (Prism — themes) is now finished,
+**Last verified:** 2026-08-08. Phase 8 (Shields — privacy) is now finished,
 verified, and committed. Read CLAUDE.md's warning about this repo moving
 fast before trusting any "current state" claim as eternal — but as of this
 edit, the tree is clean at the commit below.
 
 ## Current state (verified, not assumed)
 
-- Commits, all `2026-08-07` except the last: `c70c949` Genesis (0.1.0) →
-  `dd37769` Facet (0.2.0) → `f9adf2b` Home (0.3.0) → `0220f63` Orbit
+- Commits, all `2026-08-07` except the last two: `c70c949` Genesis (0.1.0)
+  → `dd37769` Facet (0.2.0) → `f9adf2b` Home (0.3.0) → `0220f63` Orbit
   (0.4.0) → `e11b78c` (documentation) → `18bc6fe` Workspaces (0.5.0) →
-  `dceec82` (doc fixup) → `b6e346a` Modes (0.6.0) → `646b3da` Prism
-  (0.7.0, 2026-08-08).
-- `package.json` version and `CHANGELOG.md`'s top entry both say `0.7.0`.
+  `dceec82` (doc fixup) → `b6e346a` Modes (0.6.0) → `646b3da` Prism (0.7.0)
+  → `c582271` (doc fixup) → **Shields (0.8.0, 2026-08-08, this session's
+  commit)**.
+- `package.json` version and `CHANGELOG.md`'s top entry both say `0.8.0`.
 
-## What this session built: Phase 7 — Prism (themes)
+## What this session built: Phase 8 — Shields (privacy)
+
+New files: `shared/types/privacy.ts`, `main/storage/siteShields.ts`,
+`main/security/blocklist.ts`, `main/security/shields.ts`,
+`renderer/src/components/chrome/ShieldsPopover.{tsx,css}`. Modified:
+`main/storage/db.ts` (new `site_shields`/`site_permissions` tables),
+`main/security/permissions.ts` (now consults per-origin overrides before
+falling back to the old blanket default), `main/browser/tabManager.ts`
+(`blockedCount` on `Tab`, reset on `did-start-loading`,
+`tabIdForWebContentsId`/`incrementBlockedCount`/`getBlockedCount`),
+`main/index.ts` (registers `registerRequestBlocking` against
+`session.defaultSession`), `main/ipc/handlers.ts` (Shields IPC section),
+`shared/types/tabs.ts` (`blockedCount` on `TabState`),
+`shared/constants/ipc.ts`, all three preload files,
+`renderer/src/components/chrome/Toolbar.tsx` (mounts `ShieldsPopover`),
+`package.json` + `CHANGELOG.md` (0.8.0 bump).
+
+- `pnpm typecheck` and `pnpm build` both pass — confirmed directly.
+- Verified beyond typecheck/build, same bar as every phase since Phase 1,
+  including real network behavior (not just IPC round-trips against
+  Kairo's own state): launched the built app with
+  `--remote-debugging-port`, opened a tab to the real `https://example.com`,
+  and drove *both* the chrome shell's devtools target and that tab's own
+  devtools target over CDP:
+  - `fetch('https://www.google-analytics.com/analytics.js')` from inside
+    the example.com tab rejected with "Failed to fetch" — a real network
+    call actually cancelled by `session.webRequest.onBeforeRequest`, not a
+    simulated result — and `shields:get-stats` for that tab immediately
+    showed `blockedCount: 1`.
+  - Calling `shields:set-trackers-enabled('https://example.com', false)`
+    and repeating the identical fetch made it resolve (no longer
+    cancelled), while `blockedCount` stayed at exactly `1` — confirming the
+    per-site opt-out affects new requests specifically, not a coincidence
+    or a stale reading.
+  - Setting a `geolocation` permission override to `deny` for
+    `https://example.com` immediately changed that page's own
+    `navigator.permissions.query({name:'geolocation'})` result to
+    `'denied'`, and back to `'granted'` on `allow` — a real effect
+    observed from inside the page itself, not just a row written to
+    SQLite that nothing reads.
+  - Screenshot confirmed the Shields popover renders the real origin, "1
+    tracker blocked on this page", a checked "Block trackers & ads"
+    toggle, and the full 9-permission list with "Location: ALLOW" (from
+    the test above) and everything else correctly showing "ASK" (no
+    override set).
+
+*(Below this point, "What Phase 7 actually built" and earlier sections are
+retained as history from prior sessions — still accurate for their phases,
+just superseded as "current" by the above.)*
+
+## Phase 7 verification (prior session, still accurate)
 
 New files: `shared/types/themes.ts`, `main/storage/themes.ts`,
 `renderer/src/app/useThemesStore.ts`, `renderer/src/app/
@@ -177,30 +228,60 @@ user-created themes) on the first field change, then redirecting all
 further edits in that session to the fork — never a fake no-op edit UI
 on an immutable row.
 
+## What Phase 8 actually built
+
+Shields replaces the "blanket allow/deny list" permission model
+(`main/security/permissions.ts`) with a real per-origin override table
+consulted first, falling back to the original conservative defaults only
+when no override exists — the old behavior is preserved exactly for every
+site the user hasn't touched. Request blocking is a genuinely separate
+concern from permissions (a different Electron API,
+`session.webRequest.onBeforeRequest`, not the permission handlers), kept
+in its own module (`main/security/shields.ts`) rather than folded into
+`permissions.ts`, since one blocks network requests outright and the other
+answers "is this API allowed" — conflating them would have made both
+harder to reason about.
+
+The blocklist (`main/security/blocklist.ts`) is a small, static,
+hand-curated hostname list, not a live-fetched or auto-updating one —
+deliberately, since a remotely-sourced blocklist would be a supply-chain
+risk in a personal single-user browser with no update-verification
+infrastructure. It's honestly scoped as "a real, working subset," not
+positioned as EasyList-equivalent coverage.
+
+The block counter is real, tab-scoped, and reset on actual navigation
+start, not a per-session or global counter that would be easy to fake —
+this was the explicit ROADMAP.md requirement ("real (non-fabricated) block
+counters"), and it's backed by `TabManager` incrementing a real field on
+the real `Tab` object from inside the real `webRequest` callback, nothing
+simulated or estimated.
+
 ## What's NOT done
 
-Everything from `0.8.0` onward per ROADMAP.md: Shields (real per-site
-privacy panel — `security/permissions.ts` is still a blanket allow/deny
-list), Pulse (memory display, heavy-tab detection, battery mode — tab
-sleeping already exists from Phase 5), AI/Ask, Polish, and
-packaging/Launch. Also not built, despite being mentioned in the original
-product spec's Focus Mode description: a Pomodoro timer, task list, or
-quick-notes system — Focus mode today only gets a distinct accent + empty
-pinned links + optional distraction blocking, not a full "focus session"
-feature set. Within Prism itself: no "tab style"/"sidebar style" selectors
-(see above — no real variants exist to back them). No ESLint config exists
-(`pnpm lint` cannot run). Zero test files exist despite `vitest` being
-configured. No git remote is configured and none should be created without
-the repo owner's explicit say-so.
+Everything from `0.9.0` onward per ROADMAP.md: Pulse (memory display,
+heavy-tab detection, battery mode — tab sleeping already exists from Phase
+5), AI/Ask, Polish, and packaging/Launch. Also not built, despite being
+mentioned in the original product spec's Focus Mode description: a
+Pomodoro timer, task list, or quick-notes system — Focus mode today only
+gets a distinct accent + empty pinned links + optional distraction
+blocking, not a full "focus session" feature set. Within Prism (0.7.0):
+no "tab style"/"sidebar style" selectors — no real variants exist to back
+them. Within Shields (0.8.0): the tracker blocklist is a small curated
+list, not a comprehensive filter-list subscription system; there's no UI
+to add custom blocked domains yet (only the per-site on/off toggle and the
+9-permission manager). No ESLint config exists (`pnpm lint` cannot run).
+Zero test files exist despite `vitest` being configured. No git remote is
+configured and none should be created without the repo owner's explicit
+say-so.
 
 ## Immediate next steps for whoever picks this up
 
 1. Run `git status` and `git log --oneline` yourself before trusting any
    commit hash above.
-2. Read ROADMAP.md for what `0.8.0 — Shields` actually requires before
+2. Read ROADMAP.md for what `0.9.0 — Pulse` actually requires before
    starting it.
 3. Keep the "no fake data" invariant — every phase since Phase 1 has been
    verified via CDP against real running state, not just typechecked; hold
-   new work to the same bar. In particular, don't let a future privacy
-   panel (Shields) fake its per-site counters — if a count isn't backed by
-   real tracked state, don't show a number.
+   new work to the same bar. In particular, don't let a future performance
+   panel (Pulse) fake its memory/heavy-tab numbers — if a figure isn't read
+   from real process/resource state, don't show it.

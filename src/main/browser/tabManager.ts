@@ -25,6 +25,7 @@ interface Tab {
   cachedUrl: string
   cachedTitle: string
   cachedFavicon: string | null
+  blockedCount: number
 }
 
 const DEFAULT_SLEEP_CHECK_INTERVAL_MS = 60_000
@@ -60,6 +61,21 @@ export class TabManager {
 
   setNavigationBlockChecker(fn: (url: string) => { domain: string; modeId: string } | null): void {
     this.navigationBlockChecker = fn
+  }
+
+  /** Used by main/security/shields.ts to route a blocked webRequest (which
+   * only knows a numeric Electron webContentsId) back to a real Tab. */
+  tabIdForWebContentsId(wcId: number): string | null {
+    return this.tabs.find((t) => t.view?.webContents.id === wcId)?.id ?? null
+  }
+
+  incrementBlockedCount(tabId: string): void {
+    const tab = this.tabs.find((t) => t.id === tabId)
+    if (tab) tab.blockedCount++
+  }
+
+  getBlockedCount(tabId: string): number {
+    return this.tabs.find((t) => t.id === tabId)?.blockedCount ?? 0
   }
 
   /** `will-navigate` doesn't fire for loadURL() calls we make ourselves (URL
@@ -263,7 +279,10 @@ export class TabManager {
       tab.cachedFavicon = favicons[0] ?? null
       this.broadcastState()
     })
-    wc.on('did-start-loading', () => this.broadcastState())
+    wc.on('did-start-loading', () => {
+      tab.blockedCount = 0
+      this.broadcastState()
+    })
     wc.on('did-stop-loading', () => {
       tab.cachedUrl = wc.isDestroyed() ? tab.cachedUrl : wc.getURL()
       this.broadcastState()
@@ -297,7 +316,8 @@ export class TabManager {
       view: null,
       cachedUrl: url,
       cachedTitle: '',
-      cachedFavicon: null
+      cachedFavicon: null,
+      blockedCount: 0
     }
     tab.view = this.createView(tab)
     this.tabs.push(tab)
@@ -586,7 +606,8 @@ export class TabManager {
         view: null,
         cachedUrl: rec.url,
         cachedTitle: rec.title,
-        cachedFavicon: null
+        cachedFavicon: null,
+        blockedCount: 0
       })
     }
 
@@ -679,7 +700,8 @@ function toTabState(tab: Tab): TabState {
     isMuted: alive && wc.isAudioMuted(),
     isPinned: tab.pinned,
     isSleeping: !tab.view,
-    createdAt: tab.createdAt
+    createdAt: tab.createdAt,
+    blockedCount: tab.blockedCount
   }
 }
 

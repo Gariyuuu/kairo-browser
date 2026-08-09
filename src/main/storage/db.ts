@@ -87,6 +87,18 @@ CREATE TABLE IF NOT EXISTS themes (
   created_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS site_shields (
+  origin TEXT PRIMARY KEY,
+  trackers_enabled INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS site_permissions (
+  origin TEXT NOT NULL,
+  permission TEXT NOT NULL,
+  state TEXT NOT NULL,
+  PRIMARY KEY (origin, permission)
+);
+
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL

@@ -53,6 +53,12 @@ export const IpcChannel = {
   ThemesActivate: 'themes:activate',
   ThemesChanged: 'themes:changed',
 
+  // Shields (Phase 8 — privacy)
+  ShieldsGetStats: 'shields:get-stats',
+  ShieldsSetTrackersEnabled: 'shields:set-trackers-enabled',
+  ShieldsGetSitePermissions: 'shields:get-site-permissions',
+  ShieldsSetSitePermission: 'shields:set-site-permission',
+
   // Window chrome
   WindowMinimize: 'window:minimize',
   WindowMaximize: 'window:maximize',

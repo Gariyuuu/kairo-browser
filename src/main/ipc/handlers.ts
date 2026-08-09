@@ -7,6 +7,7 @@ import type { ProjectInfo, ProjectOverride } from '@shared/types/projects'
 import type { ModeUpdatePatch } from '@shared/types/modes'
 import type { ThemeUpdatePatch } from '@shared/types/themes'
 import { TIME_THEME_SCHEDULE } from '@shared/types/themes'
+import type { ManagedPermission, PermissionState, ShieldsStats } from '@shared/types/privacy'
 import type { KairoWindow } from '@main/browser/windowManager'
 import { installApplicationMenu } from '@main/browser/menu'
 import {
@@ -21,6 +22,7 @@ import * as downloads from '@main/storage/downloads'
 import * as settings from '@main/storage/settings'
 import * as modesStore from '@main/storage/modes'
 import * as themesStore from '@main/storage/themes'
+import * as siteShields from '@main/storage/siteShields'
 import { openDownload, showDownloadInFolder } from '@main/downloads/downloadManager'
 import * as projectsService from '@main/projects/service'
 import * as projectActions from '@main/projects/actions'
@@ -30,6 +32,14 @@ import { startDevServer, stopDevServer, getDevServerLog } from '@main/projects/d
 import { setOverride } from '@main/storage/projectOverrides'
 
 const ALLOWED_EXTERNAL_PROTOCOLS = new Set(['http:', 'https:', 'mailto:'])
+
+function safeOrigin(url: string): string | null {
+  try {
+    return new URL(url).origin
+  } catch {
+    return null
+  }
+}
 
 export function registerIpcHandlers(kairoWindow: KairoWindow): void {
   const { win, tabs } = kairoWindow
@@ -202,6 +212,32 @@ export function registerIpcHandlers(kairoWindow: KairoWindow): void {
   runTimeBasedThemeCheck()
   const timeThemeChecker = setInterval(runTimeBasedThemeCheck, 60_000)
   win.on('closed', () => clearInterval(timeThemeChecker))
+
+  // Shields (Phase 8 — privacy): request blocking is registered globally in
+  // main/index.ts against session.defaultSession; these handlers only
+  // expose/mutate the real per-tab counter and per-origin settings it reads.
+  ipcMain.handle(IpcChannel.ShieldsGetStats, (_e, tabId: string): ShieldsStats => {
+    const tab = tabs.getAll().find((t) => t.id === tabId) ?? tabs.getAllAcrossWorkspaces().find((t) => t.id === tabId)
+    const origin = tab ? safeOrigin(tab.url) : null
+    return {
+      tabId,
+      origin,
+      trackersEnabled: origin ? siteShields.isTrackersEnabledForOrigin(origin) : true,
+      blockedCount: tabs.getBlockedCount(tabId)
+    }
+  })
+  ipcMain.handle(IpcChannel.ShieldsSetTrackersEnabled, (_e, origin: string, enabled: boolean) => {
+    siteShields.setTrackersEnabledForOrigin(origin, enabled)
+  })
+  ipcMain.handle(IpcChannel.ShieldsGetSitePermissions, (_e, origin: string) =>
+    siteShields.getAllPermissionOverrides(origin)
+  )
+  ipcMain.handle(
+    IpcChannel.ShieldsSetSitePermission,
+    (_e, origin: string, permission: ManagedPermission, state: PermissionState | null) => {
+      siteShields.setPermissionOverride(origin, permission, state)
+    }
+  )
 
   // Window chrome
   ipcMain.handle(IpcChannel.WindowMinimize, () => win.minimize())

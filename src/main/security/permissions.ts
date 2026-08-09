@@ -1,9 +1,12 @@
-import type { Session } from 'electron'
+import type { Session, WebContents } from 'electron'
+import { getPermissionOverride } from '@main/storage/siteShields'
 
 /**
- * Conservative default posture until Phase 8 (Shields) adds a real per-site
- * permission UI: deny sensor/device access outright, allow low-risk UI
- * permissions that most sites expect to just work.
+ * Conservative default posture for any permission with no explicit per-site
+ * override: deny sensor/device access outright, allow low-risk UI
+ * permissions that most sites expect to just work. Phase 8 (Shields) layers
+ * real per-origin overrides (`site_permissions` table) on top of this via
+ * the Shields privacy panel — this set is only the fallback.
  */
 const DENIED_BY_DEFAULT = new Set([
   'media',
@@ -17,12 +20,30 @@ const DENIED_BY_DEFAULT = new Set([
   'display-capture'
 ])
 
+function originOf(webContents: WebContents | null): string | null {
+  if (!webContents) return null
+  try {
+    return new URL(webContents.getURL()).origin
+  } catch {
+    return null
+  }
+}
+
+function resolve(webContents: WebContents | null, permission: string): boolean {
+  const origin = originOf(webContents)
+  if (origin) {
+    const override = getPermissionOverride(origin, permission)
+    if (override) return override === 'allow'
+  }
+  return !DENIED_BY_DEFAULT.has(permission)
+}
+
 export function registerPermissionHandlers(session: Session): void {
-  session.setPermissionRequestHandler((_webContents, permission, callback) => {
-    callback(!DENIED_BY_DEFAULT.has(permission))
+  session.setPermissionRequestHandler((webContents, permission, callback) => {
+    callback(resolve(webContents, permission))
   })
 
-  session.setPermissionCheckHandler((_webContents, permission) => {
-    return !DENIED_BY_DEFAULT.has(permission)
+  session.setPermissionCheckHandler((webContents, permission) => {
+    return resolve(webContents, permission)
   })
 }

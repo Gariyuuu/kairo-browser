@@ -268,3 +268,77 @@ version bumped to `0.7.0`.
 
 **End-of-session git state:** Phase 7 source + doc updates committed as
 one commit. No remote exists; nothing was pushed.
+
+## 2026-08-08 — Session 9 (directly observed)
+
+**Purpose:** Phase 8 ("Shields") from ROADMAP.md — privacy: request
+blocking, a per-site privacy panel, a real permission manager, real block
+counters.
+
+**Design decisions made before writing code:** (1) Request blocking and
+permission management are genuinely different Electron APIs answering
+different questions (webRequest cancels network calls outright;
+setPermissionCheckHandler answers "is this API allowed") — kept in two
+separate modules (`shields.ts`, `permissions.ts`) rather than merged into
+one, since conflating them would make both harder to reason about
+independently. (2) The tracker blocklist is a small, static, hand-curated
+hostname list, not a live-fetched/auto-updating one — a remotely-sourced
+blocklist would be a real supply-chain risk in a personal browser with no
+update-verification pipeline, and this is honestly scoped as "a real,
+working subset," not framed as EasyList-equivalent coverage. (3) The
+per-site Shields opt-out is checked against the *requesting page's*
+origin, not the tracker's, so disabling protection on one site can't
+accidentally read as a global policy change. (4) The block counter lives
+as a real field on the real `Tab` object in `TabManager`, incremented
+directly from the `webRequest` callback and reset on `did-start-loading`
+(actual navigation start) — this was a direct response to the ROADMAP.md
+line explicitly calling for "real (non-fabricated) block counters," so it
+was treated as a hard requirement, not a nice-to-have.
+
+**What was built:** `shared/types/privacy.ts` (`ManagedPermission`,
+`SiteShieldsSettings`, `ShieldsStats`), `main/storage/siteShields.ts`
+(synchronous SQLite reads/writes against two new tables,
+`site_shields`/`site_permissions` — no in-memory cache layer, since
+better-sqlite3 is already synchronous and fast enough to call directly
+from Electron's synchronous permission callbacks and the webRequest hot
+path), `main/security/blocklist.ts` (curated tracker/ad hostname list),
+`main/security/shields.ts` (`registerRequestBlocking`, registered once
+against `session.defaultSession` in `main/index.ts`), an extended
+`main/security/permissions.ts` (per-origin override lookup before the old
+blanket defaults), `TabManager` additions (`blockedCount` field,
+`tabIdForWebContentsId`/`incrementBlockedCount`/`getBlockedCount`), a
+Shields IPC section in `main/ipc/handlers.ts`, the `shields` preload
+namespace (all three files), and `ShieldsPopover.tsx` — a toolbar icon
+with a live badge, opening a panel with the current origin, live blocked
+count (polled every second while open), the per-site toggle, and a
+9-permission list that cycles Ask → Allow → Block on click.
+
+**Verification beyond typecheck/build — including real network behavior,
+not just IPC round-trips against Kairo's own state:** launched the built
+app over CDP, opened a tab to the real `https://example.com`, and drove
+both the chrome shell's and that tab's own devtools targets. A
+`fetch('https://www.google-analytics.com/analytics.js')` issued from
+inside the example.com page actually rejected with "Failed to fetch" — a
+real request genuinely cancelled by `webRequest.onBeforeRequest`, not a
+simulated result — and `shields:get-stats` immediately reported
+`blockedCount: 1` for that tab. Calling
+`shields:set-trackers-enabled('https://example.com', false)` and repeating
+the identical fetch made it resolve, while `blockedCount` stayed at
+exactly `1`, confirming the per-site opt-out took effect for new requests
+specifically. Setting a `geolocation` permission override to `deny`
+immediately changed that same page's own
+`navigator.permissions.query({name:'geolocation'})` result to `'denied'`,
+and back to `'granted'` on `allow` — verified from inside the page itself,
+not by reading the database back. Screenshot confirmed the Shields
+popover renders the real origin, "1 tracker blocked on this page", the
+checked toggle, and the full permission list with the correct per-row
+states.
+
+**Documentation updated to match:** PROJECT_STATE.md rewritten for Phase
+8, TASKS.md (Phase 8 moved to "Completed"), FEATURES.md, SECURITY.md (new
+"Permissions & Shields" section replacing the stale "blanket allow/deny"
+description) and CHANGELOG.md (`[0.8.0] — Shields` entry), `package.json`
+version bumped to `0.8.0`.
+
+**End-of-session git state:** Phase 8 source + doc updates committed as
+one commit. No remote exists; nothing was pushed.

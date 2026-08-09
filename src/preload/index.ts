@@ -11,6 +11,7 @@ import type { CommitEntry, ProjectInfo, ProjectOverride } from '@shared/types/pr
 import type { SplitState, WorkspaceInfo } from '@shared/types/workspaces'
 import type { ModeInfo, ModeUpdatePatch } from '@shared/types/modes'
 import type { ThemeInfo, ThemeUpdatePatch } from '@shared/types/themes'
+import type { ManagedPermission, PermissionState, ShieldsStats } from '@shared/types/privacy'
 
 /**
  * Chrome-shell preload. Only ever attached to the top-level browser window,
@@ -116,6 +117,22 @@ function buildKairoApi(): KairoApi {
         ipcRenderer.on('themes:changed', listener)
         return () => ipcRenderer.removeListener('themes:changed', listener)
       }
+    },
+    shields: {
+      getStats: (tabId: string): Promise<ShieldsStats> =>
+        ipcRenderer.invoke('shields:get-stats', tabId),
+      setTrackersEnabled: (origin: string, enabled: boolean): Promise<void> =>
+        ipcRenderer.invoke('shields:set-trackers-enabled', origin, enabled),
+      getSitePermissions: (
+        origin: string
+      ): Promise<Partial<Record<ManagedPermission, PermissionState>>> =>
+        ipcRenderer.invoke('shields:get-site-permissions', origin),
+      setSitePermission: (
+        origin: string,
+        permission: ManagedPermission,
+        state: PermissionState | null
+      ): Promise<void> =>
+        ipcRenderer.invoke('shields:set-site-permission', origin, permission, state)
     },
     window: {
       minimize: (): Promise<void> => ipcRenderer.invoke('window:minimize'),

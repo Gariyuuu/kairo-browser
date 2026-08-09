@@ -3,6 +3,59 @@
 All notable changes to Kairo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semantic.
 
+## [0.8.0] — Shields — 2026-08-08
+
+### Added
+- Real tracker/ad request blocking: a curated list of well-known ad/
+  tracking network hostnames (`main/security/blocklist.ts`), enforced via
+  `session.defaultSession.webRequest.onBeforeRequest` — global to the one
+  shared session every tab uses, never applied to `mainFrame` requests (a
+  page itself is never blocked, only third-party trackers/ads it loads).
+  Cancellation happens before any network I/O (`callback({ cancel: true })`),
+  so it works fully offline and imposes no request latency.
+- A real, non-fabricated per-tab block counter: incremented by the actual
+  webRequest filter routing a blocked request back to the real `Tab` that
+  made it (`TabManager.tabIdForWebContentsId`/`incrementBlockedCount`),
+  reset on `did-start-loading` (real navigation start, not a fake timer).
+  Verified via CDP to increment exactly once per genuinely blocked request
+  and never increment further once blocking is disabled for that site.
+- Per-site Shields toggle: disabling protection for an origin
+  (`site_shields` SQLite table) is checked against the *requesting page's*
+  origin on every request, so it only affects that site, confirmed by
+  toggling it live and observing a previously-blocked fetch succeed.
+- Real per-site permission manager: a `site_permissions` table
+  (origin, permission, allow/deny) consulted by
+  `session.setPermissionRequestHandler`/`setPermissionCheckHandler` before
+  falling back to the existing blanket allow/deny defaults from Phase 1.
+  Covers camera/mic, location, notifications, MIDI, HID, serial, USB,
+  Bluetooth, and screen sharing. Verified via CDP: setting a per-site
+  `geolocation` override to `deny` immediately changes that page's own
+  `navigator.permissions.query({name:'geolocation'})` result to `denied`,
+  and back to `granted` on `allow` — a real effect on the page, not just a
+  stored preference nobody reads.
+- Shields privacy panel: a shield icon in the toolbar (badge shows the live
+  blocked count for the active tab, polled every second while the tab is
+  open) opens a popover showing the current site's origin, live blocked
+  count, the trackers-on-this-site toggle, and a permission list where each
+  row cycles Ask (default, no stored override) → Allow → Block.
+- Verified via CDP against a live instance, including real network
+  behavior: navigated a tab to `https://example.com`, fetched a real
+  `google-analytics.com` URL from that page and confirmed it was rejected
+  (`Failed to fetch`) with `blockedCount` incrementing to 1; disabled
+  Shields for that origin and confirmed the identical fetch then resolved
+  and `blockedCount` stayed at 1 (not a coincidence — confirmed the
+  disable took effect for new requests specifically); toggled a
+  `geolocation` permission override and confirmed the page's own
+  `navigator.permissions` API reflected it both directions. Screenshot
+  confirmed the popover renders the origin, live counter, toggle, and full
+  permission list with the correct Allow/Ask states.
+
+### Improved
+- N/A
+
+### Fixed
+- N/A
+
 ## [0.7.0] — Prism — 2026-08-08
 
 ### Added

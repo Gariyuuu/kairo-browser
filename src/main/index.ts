@@ -8,6 +8,7 @@ import {
 } from '@main/browser/internalProtocol'
 import { registerIpcHandlers } from '@main/ipc/handlers'
 import { registerPermissionHandlers } from '@main/security/permissions'
+import { registerRequestBlocking } from '@main/security/shields'
 import { registerDownloadHandling } from '@main/downloads/downloadManager'
 import { getSettings } from '@main/storage/settings'
 import { loadWorkspaceSnapshot, saveWorkspaceSnapshot } from '@main/storage/workspaces'
@@ -55,6 +56,7 @@ function bootstrapTabs(kw: KairoWindow): void {
 function launchWindow(): void {
   kairoWindow = createMainWindow()
   registerDownloadHandling(session.defaultSession, kairoWindow.win)
+  registerRequestBlocking(session.defaultSession, kairoWindow.tabs)
   registerIpcHandlers(kairoWindow)
   installApplicationMenu(kairoWindow.win, kairoWindow.tabs)
   bootstrapTabs(kairoWindow)

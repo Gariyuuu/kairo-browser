@@ -11,6 +11,7 @@ import type { CommitEntry, ProjectInfo, ProjectOverride } from '@shared/types/pr
 import type { SplitState, WorkspaceInfo } from '@shared/types/workspaces'
 import type { ModeInfo, ModeUpdatePatch } from '@shared/types/modes'
 import type { ThemeInfo, ThemeUpdatePatch } from '@shared/types/themes'
+import type { ManagedPermission, PermissionState, ShieldsStats } from '@shared/types/privacy'
 
 /**
  * Full window.kairo surface. Only ever exposed to trusted origins: the chrome
@@ -110,6 +111,22 @@ export function buildKairoApi() {
         ipcRenderer.on(IpcChannel.ThemesChanged, listener)
         return () => ipcRenderer.removeListener(IpcChannel.ThemesChanged, listener)
       }
+    },
+    shields: {
+      getStats: (tabId: string): Promise<ShieldsStats> =>
+        ipcRenderer.invoke(IpcChannel.ShieldsGetStats, tabId),
+      setTrackersEnabled: (origin: string, enabled: boolean): Promise<void> =>
+        ipcRenderer.invoke(IpcChannel.ShieldsSetTrackersEnabled, origin, enabled),
+      getSitePermissions: (
+        origin: string
+      ): Promise<Partial<Record<ManagedPermission, PermissionState>>> =>
+        ipcRenderer.invoke(IpcChannel.ShieldsGetSitePermissions, origin),
+      setSitePermission: (
+        origin: string,
+        permission: ManagedPermission,
+        state: PermissionState | null
+      ): Promise<void> =>
+        ipcRenderer.invoke(IpcChannel.ShieldsSetSitePermission, origin, permission, state)
     },
     window: {
       minimize: (): Promise<void> => ipcRenderer.invoke(IpcChannel.WindowMinimize),

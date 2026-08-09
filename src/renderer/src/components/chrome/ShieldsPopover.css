@@ -1,0 +1,132 @@
+.kairo-shields {
+  position: relative;
+}
+
+.kairo-shields__trigger {
+  -webkit-app-region: no-drag;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--kairo-radius-sm);
+  color: var(--kairo-text-muted);
+  transition: background var(--kairo-duration-fast) var(--kairo-ease);
+}
+
+.kairo-shields__trigger:hover {
+  background: var(--kairo-surface-raised);
+  color: var(--kairo-text);
+}
+
+.kairo-shields__trigger--off {
+  color: var(--kairo-text-faint);
+}
+
+.kairo-shields__badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: var(--kairo-accent);
+  color: white;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 13px;
+  text-align: center;
+}
+
+.kairo-shields__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 260px;
+  padding: var(--kairo-space-3);
+  background: var(--kairo-surface-glass);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--kairo-border-strong);
+  border-radius: var(--kairo-radius-md);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  z-index: 50;
+  animation: kairo-menu-in var(--kairo-duration-fast) var(--kairo-ease);
+}
+
+.kairo-shields__origin {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--kairo-text);
+  word-break: break-all;
+}
+
+.kairo-shields__count {
+  margin: 2px 0 var(--kairo-space-3);
+  font-size: 11.5px;
+  color: var(--kairo-text-muted);
+}
+
+.kairo-shields__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--kairo-space-2);
+  font-size: 12px;
+  color: var(--kairo-text-muted);
+  padding-bottom: var(--kairo-space-3);
+  border-bottom: 1px solid var(--kairo-border);
+  margin-bottom: var(--kairo-space-2);
+}
+
+.kairo-shields__label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--kairo-text-faint);
+  margin: var(--kairo-space-2) 0 var(--kairo-space-2);
+}
+
+.kairo-shields__permissions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kairo-shields__perm {
+  display: flex;
+  align-items: center;
+  gap: var(--kairo-space-2);
+  padding: 6px var(--kairo-space-2);
+  border-radius: var(--kairo-radius-sm);
+  color: var(--kairo-text-muted);
+  font-size: 12px;
+  text-align: left;
+}
+
+.kairo-shields__perm:hover {
+  background: var(--kairo-surface-raised);
+  color: var(--kairo-text);
+}
+
+.kairo-shields__perm span:first-of-type {
+  flex: 1;
+}
+
+.kairo-shields__perm-state {
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--kairo-text-faint);
+}
+
+.kairo-shields__perm--allow .kairo-shields__perm-state {
+  color: #6be0a6;
+}
+
+.kairo-shields__perm--deny .kairo-shields__perm-state {
+  color: #ff8080;
+}

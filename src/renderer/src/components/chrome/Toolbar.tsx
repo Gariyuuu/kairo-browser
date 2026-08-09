@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, Home, PanelLeft, RotateCw, X } from 'lucide-react'
 import { useTabsStore } from '@renderer/app/useTabsStore'
 import { URLBar } from './URLBar'
+import { ShieldsPopover } from './ShieldsPopover'
 import './Toolbar.css'
 
 export function Toolbar(): React.JSX.Element {
@@ -71,6 +72,8 @@ export function Toolbar(): React.JSX.Element {
           else createTab(input)
         }}
       />
+
+      <ShieldsPopover tabId={id} url={activeTab?.url} />
     </div>
   )
 }

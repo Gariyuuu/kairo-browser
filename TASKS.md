@@ -78,16 +78,29 @@ state; this file is the durable phase-tracking view.
   producing the exact expected computed surface color and radius, and
   delete-active-theme correctly resetting `settings.themeId` — see
   PROJECT_STATE.md and CHANGELOG.md.
+- **Phase 8 — Shields (0.8.0) — DONE.** Real tracker/ad request blocking
+  via `session.webRequest.onBeforeRequest` against a curated static
+  hostname list, global to the one shared session, never blocking
+  `mainFrame` requests. Replaced the blanket allow/deny permission model
+  with real per-origin overrides (`site_permissions` table) consulted
+  before the old defaults — covers camera/mic, location, notifications,
+  MIDI, HID, serial, USB, Bluetooth, screen sharing. Real per-tab block
+  counter (not fabricated): a field on the actual `Tab`, incremented by the
+  actual blocked request, reset on real navigation start. Per-site Shields
+  toggle checked against the requesting page's origin. Shields popover in
+  the toolbar shows the live counter, toggle, and permission list.
+  Verified via CDP with real network calls: a `google-analytics.com` fetch
+  from a live `https://example.com` tab was actually rejected
+  (`Failed to fetch`) and the counter incremented to 1; disabling
+  protection for that origin let the identical fetch resolve while the
+  counter stayed at 1; a `geolocation` permission override immediately
+  changed that page's own `navigator.permissions.query()` result in both
+  directions — see PROJECT_STATE.md and CHANGELOG.md.
 
 ## Not started (roadmap only, no code exists)
 
 Per ROADMAP.md, in order:
 
-- **0.8.0 — Shields** — Privacy: request blocking, privacy panel, per-site
-  settings, permission manager with real (non-fabricated) counters. Note:
-  today's permission model (`security/permissions.ts`) is a blanket
-  allow/deny-list, not per-site — Shields is meant to replace it. See
-  SECURITY.md.
 - **0.9.0 — Pulse** — Performance: tab sleeping already landed in Phase 5
   (workspace-switch + idle-timeout based), but Pulse per ROADMAP.md also
   covers memory display, heavy-tab detection, and battery mode — none of
