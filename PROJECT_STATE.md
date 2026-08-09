@@ -30,8 +30,8 @@ but as of this edit, the tree is clean at the commit below.
   `ea71779` Fix tour dark-theme readability (1.3.1) → `072923c` Fix
   overlays hidden behind tabs (1.3.2) → `93f2d34` (doc fixup) →
   `e7db209` Fix tutorial loop + Theme wheel overflow (1.3.3) → `d74d782`
-  (doc fixup) → **Fix Theme wheel resize-while-open case (1.3.4,
-  2026-08-09, this session's commit)**.
+  (doc fixup) → `150de8a` Fix Theme wheel resize-while-open case (1.3.4,
+  2026-08-09).
 - `package.json` version and `CHANGELOG.md`'s top entry both say `1.3.4`.
 
 ## What this session built, most recent first: 1.3.4 fix
