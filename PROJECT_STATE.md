@@ -17,8 +17,8 @@ edit, the tree is clean at the commit below.
   Shields (0.8.0) → `e090ed2` (doc fixup) → `3bf1a53` Pulse (0.9.0) →
   `21be674` (doc fixup) → `f3f4430` Ask (0.10.0) → `20dcc66` (doc fixup)
   → `2478331` Polish (0.11.0) → `c223af1` (doc fixup) → `6f84774` Launch
-  (1.0.0) → `a1ab964` (doc fixup) → **Hardening (1.1.0, 2026-08-09, this
-  session's commit)**.
+  (1.0.0) → `a1ab964` (doc fixup) → `f0326e0` Hardening (1.1.0,
+  2026-08-09).
 - `package.json` version and `CHANGELOG.md`'s top entry both say `1.1.0`.
 
 ## What this session built: 1.1.0 — Hardening
