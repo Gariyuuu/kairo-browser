@@ -37,8 +37,8 @@ edit, the tree is clean at the commit below.
   → `b21c876` Fix real root cause via portal (1.3.5) → `0371bea` (doc
   fixup) → `5f1e678` Fix Theme wheel hidden behind active tab (1.3.6) →
   `4a0ccfc` (doc fixup) → `91edf36` Ask configured + real sounds (1.4.0) →
-  `bd86dac` (doc fixup) → **PNG background presets (1.4.1, 2026-08-10,
-  this session's commit)**.
+  `bd86dac` (doc fixup) → `85248f7` PNG background presets (1.4.1,
+  2026-08-10).
 - `package.json` version and `CHANGELOG.md`'s top entry both say `1.4.1`.
 
 ## What this session built, most recent first: 1.4.1
