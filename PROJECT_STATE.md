@@ -36,11 +36,50 @@ edit, the tree is clean at the commit below.
   (doc fixup) → `150de8a` Fix Theme wheel resize-while-open case (1.3.4)
   → `b21c876` Fix real root cause via portal (1.3.5) → `0371bea` (doc
   fixup) → `5f1e678` Fix Theme wheel hidden behind active tab (1.3.6) →
-  `4a0ccfc` (doc fixup) → `91edf36` Ask configured + real sounds (1.4.0,
-  2026-08-10).
-- `package.json` version and `CHANGELOG.md`'s top entry both say `1.4.0`.
+  `4a0ccfc` (doc fixup) → `91edf36` Ask configured + real sounds (1.4.0) →
+  `bd86dac` (doc fixup) → **PNG background presets (1.4.1, 2026-08-10,
+  this session's commit)**.
+- `package.json` version and `CHANGELOG.md`'s top entry both say `1.4.1`.
 
-## What this session built, most recent first: 1.4.0
+## What this session built, most recent first: 1.4.1
+
+The user followed up on 1.4.0 with two things: "add png backgrounds," and
+a genuine question — "does [a mode] affect my search like what does it
+actually do if i turn on each mode like what even changes." Answered the
+question directly from the real `modes:activate` handler in
+`main/ipc/handlers.ts` rather than guessing (see the reply given to the
+user, and FEATURES.md's Modes section) — search engine is untouched by
+mode switching (`defaultSearchEngine` is a separate global setting);
+activating a mode switches to that mode's own workspace (a real,
+independent set of tabs), applies its accent color app-wide, surfaces its
+pinned links in the sidebar, and enforces its distraction-blocking list if
+enabled — nothing else changes.
+
+For backgrounds: generated six real PNG wallpapers with Python/Pillow
+(soft blurred color-blob gradients — Aurora, Sunset, Forest, Ocean, Ember,
+Mono) rather than fabricating or sourcing external art, embedded as
+base64 data URIs in a new `shared/types/builtinBackgrounds.ts`, and added
+a preset picker to `ThemeEditPopover`'s Image background section. Reuses
+the exact same `background.imageDataUrl` field and rendering path a
+custom upload already used — picking a preset is just pre-filling that
+field, no new storage or rendering logic needed.
+
+- `pnpm typecheck`/`lint`/`test` (18/18)/`build` all pass (renderer JS
+  bundle grew from ~757KB to ~2.03MB from the embedded image data —
+  expected and reasonable for a desktop app).
+- Verified via CDP: the preset grid renders all 6 real thumbnails,
+  clicking "Sunset" correctly marks it active and the theme's stored
+  `background.imageDataUrl` becomes real PNG data (272KB — checked it
+  wasn't a placeholder/broken string), and activating that theme applies
+  the real `backdrop-filter: blur(20px)` with the actual image rendering.
+- Found and cleaned up a leftover blank "New Theme" test artifact in the
+  user's real theme list from this session's earlier Theme wheel testing
+  — deleted directly via `sqlite3` after confirming it was genuinely
+  untouched (all-default values, matching exactly what clicking "New
+  theme" and never editing it produces).
+- Rebuilt via `pnpm dist:mac` and reinstalled to `/Applications/Kairo.app`.
+
+## What this session built (continued): 1.4.0
 
 The user sent one large bundled request: "backgroudn still a bit bland
 allow custom background iamges and add browser sounds and optimize the

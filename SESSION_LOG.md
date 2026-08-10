@@ -1438,3 +1438,86 @@ mean beyond the new switch sound.
 
 **End-of-session git state:** 1.4.0 feature/fix work plus doc updates
 committed as one commit. No remote exists; nothing was pushed.
+
+## 2026-08-10 — Session 23 (directly observed, immediately following)
+
+**Purpose:** two follow-ups to 1.4.0 — "ok add png backgrounds," and a
+genuine question, not a bug report: "the modes liek deos it affect my
+search liek what does it acutally do if i turn on each mode."
+
+**Answered the modes question by reading the real code, not by
+describing intent:** went straight to the `modes:activate` IPC handler
+in `main/ipc/handlers.ts` rather than answering from memory of what modes
+were *supposed* to do. Confirmed precisely: activating a mode (1) ensures
+a workspace exists for it, creating one lazily on first use, and switches
+to it — a real, independent set of tabs, not cosmetic; (2) sets the
+global `accent` setting to that mode's own accent color; (3) surfaces
+that mode's `pinnedLinks` in the sidebar; (4) if `distractionBlocking
+Enabled` is on for that mode, enforces its `blockedDomains` list. Also
+confirmed what does *not* change: `defaultSearchEngine` is a separate,
+global `KairoSettings` field never touched by `modes:activate` — so no,
+switching modes does not affect search. Gave the user this exact answer
+rather than a vague "it customizes your experience."
+
+**PNG backgrounds — built as real generated assets, not
+sourced/fabricated content:** confirmed Pillow (`python3 -c "import
+PIL"`) was available, then generated six abstract wallpapers — colored
+blobs positioned per-palette on a canvas, blended with a heavy Gaussian
+blur for a soft mesh-gradient look (Aurora: teal→purple; Sunset:
+orange→pink→purple; Forest: greens; Ocean: blues/teals; Ember: reds/
+oranges; Mono: grayscale) — at 1600×900. Initially converted to JPEG to
+cut file size (950KB → ~116KB total, gradients compress extremely well),
+but the user had explicitly asked for "png," so reverted to shipping the
+literal PNGs instead of silently substituting a different format for a
+size optimization they hadn't asked for.
+
+**Wired in via the existing architecture, not a new one:** rather than
+build new storage/rendering for "built-in backgrounds," base64-encoded
+the six PNGs into a new `shared/types/builtinBackgrounds.ts`
+(`BUILTIN_BACKGROUNDS: { id, label, dataUrl }[]`) and added a preset grid
+to `ThemeEditPopover.tsx`'s existing Image background section — clicking
+a preset just calls the same `commitBackground({ type: 'image',
+imageDataUrl })` a manual file upload already calls. Zero changes needed
+to `ThemeBackgroundLayer.tsx` or any IPC/storage layer, since a built-in
+preset and a user's own uploaded image are indistinguishable once stored
+— both are just a data URI in the same field.
+
+**Verification hit one real timing issue, tracked down rather than
+worked around blindly:** the first CDP check of the preset picker showed
+0 presets rendered right after switching the background type to "image."
+Root cause: this theme was a built-in preset, and `ThemeEditPopover`'s
+`commit()` clones built-ins on first edit via two sequential async IPC
+calls (`create()` then `update()`) before the UI reflects the new type —
+my first test's 200ms wait was too short for that round trip. Re-ran with
+a longer wait and confirmed the preset grid renders correctly (6 real
+thumbnails, correct labels). Then verified the actual data path, not just
+the UI: read the theme back via `window.kairo.themes.getAll()` after
+clicking "Sunset" and confirmed `background.imageDataUrl` held real PNG
+data (272KB, not a placeholder), then activated that specific theme and
+confirmed the toolbar's computed `backdrop-filter` became `blur(20px)`
+with the real image rendering — the same live-activation check used
+throughout this whole session for background-related work.
+
+**Also found and cleaned up real leftover cruft:** while listing the
+user's real themes to find the freshly-edited one, noticed a blank "New
+Theme" entry that didn't belong — a leftover artifact from this session's
+own earlier Theme wheel positioning tests (an untouched "New theme"
+click). Confirmed via `sqlite3` that it held nothing but default values
+(`background_json: {"type":"none",...}`, default accent) before deleting
+it directly from the real database — this session created it, so cleaning
+it up was fully within scope, unlike the earlier explicit caution about
+touching data the assistant didn't create itself.
+
+**Verification:** `pnpm typecheck`/`lint`/`test` (18/18)/`build` all
+pass (renderer bundle grew ~757KB → ~2.03MB from the embedded base64
+image data, expected and reasonable for a desktop Electron app — not a
+web page with a download-size budget). `package.json` bumped `1.4.0` →
+`1.4.1`, full `CHANGELOG.md` entry written. Rebuilt via `pnpm dist:mac`
+and reinstalled to `/Applications/Kairo.app`.
+
+**Still open:** the broader "optimize modes more" ask, beyond the switch
+sound (1.4.0) and this session's factual explainer of what activating a
+mode actually does.
+
+**End-of-session git state:** 1.4.1 feature work plus doc updates
+committed as one commit. No remote exists; nothing was pushed.

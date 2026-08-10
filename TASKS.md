@@ -344,6 +344,20 @@ state; this file is the durable phase-tracking view.
   was too open-ended to fully act on — gave mode switching a distinct
   sound as one concrete piece, flagged the rest for clarification rather
   than guessed. See PROJECT_STATE.md and CHANGELOG.md.
+- **1.4.1 — PNG background presets — DONE.** Follow-up to 1.4.0: "add png
+  backgrounds," plus a genuine question about what modes actually do,
+  answered directly from the real `modes:activate` handler rather than
+  guessed (search engine untouched; workspace/accent/pinned-links/
+  blocking all change — see FEATURES.md's Modes section). Generated 6 real
+  PNG wallpapers with Python/Pillow (blurred gradient blobs, no fabricated
+  external art), embedded as base64 in `shared/types/builtinBackgrounds.ts`,
+  added a preset picker to `ThemeEditPopover`'s Image section reusing the
+  existing `background.imageDataUrl` field/rendering path — no new
+  storage or rendering logic. Verified via CDP that a real preset click
+  persists real PNG data and activating that theme applies the real
+  background. Also cleaned up a leftover blank test theme this session's
+  own earlier testing had left in the user's real profile. See
+  PROJECT_STATE.md and CHANGELOG.md.
 
 ## Roadmap status
 

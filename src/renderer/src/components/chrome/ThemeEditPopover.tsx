@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Check, Download, Trash2, Upload, X } from 'lucide-react'
 import type { ThemeInfo, ThemeUpdatePatch } from '@shared/types/themes'
 import { DEFAULT_THEME_BACKGROUND } from '@shared/types/themes'
+import { BUILTIN_BACKGROUNDS } from '@shared/types/builtinBackgrounds'
 import { ACCENT_PRESETS } from '@shared/types/storage'
 import { useThemesStore } from '@renderer/app/useThemesStore'
 import { useDismissableOverlay } from '@renderer/app/useDismissableOverlay'
@@ -295,8 +296,21 @@ export function ThemeEditPopover({
 
         {bg.type === 'image' && (
           <>
+            <p className="kairo-theme-edit__label kairo-theme-edit__label--sub">Built-in</p>
+            <div className="kairo-theme-edit__presets">
+              {BUILTIN_BACKGROUNDS.map((preset) => (
+                <button
+                  key={preset.id}
+                  className={`kairo-theme-edit__preset${bg.imageDataUrl === preset.dataUrl ? ' kairo-theme-edit__preset--active' : ''}`}
+                  style={{ backgroundImage: `url(${preset.dataUrl})` }}
+                  title={preset.label}
+                  aria-label={`Use ${preset.label} background`}
+                  onClick={() => commitBackground({ type: 'image', imageDataUrl: preset.dataUrl })}
+                />
+              ))}
+            </div>
             <button className="kairo-theme-edit__upload" onClick={() => fileInputRef.current?.click()}>
-              <Upload size={12} /> {bg.imageDataUrl ? 'Change image' : 'Choose image'}
+              <Upload size={12} /> {bg.imageDataUrl ? 'Change image' : 'Choose your own'}
             </button>
             <input
               ref={fileInputRef}

@@ -399,6 +399,32 @@ reader consumes — contains the `log`/`status` roles and correctly-named
 | Tab sounds fire on every real open/close path, not bulk changes | Verified | `useTabsStore.ts` `onStateChanged` diffs real tab count (`delta === 1`/`-1` only) — confirmed via a real new-tab button click increasing the count with no errors |
 | Mode switch has distinct audio feedback | Verified | `useModesStore.ts` `activate()` — one scoped piece of "optimize modes more"; rest of that request left open, flagged for clarification |
 
+### Reference: exactly what activating a mode does
+
+Read directly from `main/ipc/handlers.ts`'s `ModesActivate` handler (not
+inferred from the product spec) — this is the authoritative, current
+behavior, kept here since the user asked and it's easy to otherwise
+mis-describe:
+
+- Creates that mode's workspace lazily on first activation (real,
+  independent tab set), and switches to it.
+- Sets the app-wide `accent` setting to that mode's accent color.
+- Surfaces that mode's `pinnedLinks` in the sidebar.
+- Enforces that mode's `blockedDomains` (redirecting to `kairo://blocked`)
+  if `distractionBlockingEnabled` is on for it.
+- Plays a distinct sound (1.4.0).
+- **Does not** change: default search engine (`defaultSearchEngine` is a
+  separate, global setting untouched by mode activation), the active
+  Prism theme (`themeId`/backgrounds — a fully separate system from mode
+  accents), or any AI/other settings.
+
+## 1.4.1 — PNG background presets — DONE, verified via CDP
+
+| Feature | Status | Where |
+|---|---|---|
+| Six real generated PNG wallpapers, selectable without uploading your own | Verified | `shared/types/builtinBackgrounds.ts` — base64-embedded, generated via Python/Pillow (blurred color-blob gradients), preset grid added to `ThemeEditPopover.tsx`'s Image background section |
+| Reuses the existing custom-image storage/rendering path | Verified | Picking a preset calls the same `commitBackground({ type: 'image', imageDataUrl })` a manual upload uses — confirmed via CDP that the theme's stored `background.imageDataUrl` becomes real PNG data (272KB) after clicking a preset, and that activating it applies the real `backdrop-filter: blur(20px)` |
+
 ## Beyond 1.3.0
 
 Every phase in ROADMAP.md's original list is complete, and 1.1.0/1.2.0/

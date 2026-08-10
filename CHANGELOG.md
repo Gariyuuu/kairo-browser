@@ -3,6 +3,29 @@
 All notable changes to Kairo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semantic.
 
+## [1.4.1] — Built-in PNG background presets — 2026-08-10
+
+### Added
+- Six real, generated PNG background presets (Aurora, Sunset, Forest,
+  Ocean, Ember, Mono) — soft abstract gradient wallpapers, selectable
+  directly from `ThemeEditPopover`'s Background → Image section without
+  needing to source or upload your own image. Generated procedurally with
+  Pillow (radial color blobs + heavy Gaussian blur, no external art
+  assets), embedded as base64 data URIs in a new
+  `shared/types/builtinBackgrounds.ts`. Picking one just pre-fills the
+  same `background.imageDataUrl` field a custom upload already uses — no
+  new storage or rendering path, reuses everything `ThemeBackgroundLayer`
+  already does.
+- Verified via CDP end-to-end: opened the real Theme editor, switched to
+  the Image background type, clicked the real "Sunset" preset button,
+  confirmed the theme's stored `background.imageDataUrl` actually became
+  real PNG data (272KB, not a placeholder or broken reference), and that
+  activating that theme correctly applied the real `backdrop-filter:
+  blur(20px)` and rendered the actual image.
+- Also cleaned up a leftover blank "New Theme" test artifact accidentally
+  left in the user's real theme list from this session's earlier Theme
+  wheel testing.
+
 ## [1.4.0] — Ask finally configured, real sounds, background images confirmed working — 2026-08-10
 
 ### Fixed

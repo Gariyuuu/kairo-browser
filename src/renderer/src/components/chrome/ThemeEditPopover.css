@@ -136,6 +136,29 @@ input[type='range'] {
   accent-color: var(--kairo-accent);
 }
 
+.kairo-theme-edit__presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: var(--kairo-space-2);
+}
+
+.kairo-theme-edit__preset {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--kairo-radius-sm);
+  background-size: cover;
+  background-position: center;
+  border: 2px solid transparent;
+}
+
+.kairo-theme-edit__preset:hover {
+  border-color: var(--kairo-border-strong);
+}
+
+.kairo-theme-edit__preset--active {
+  border-color: var(--kairo-accent);
+}
+
 .kairo-theme-edit__upload {
   display: flex;
   align-items: center;
