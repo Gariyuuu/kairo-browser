@@ -1331,3 +1331,110 @@ the sidebar should be checked against both from the start.
 
 **End-of-session git state:** 1.3.6 fix plus doc updates committed as one
 commit. No remote exists; nothing was pushed.
+
+## 2026-08-10 — Session 22 (directly observed)
+
+**Purpose:** the user sent one large bundled message covering four
+separate asks: "backgroudn still a bit bland allow custom background
+iamges and add browser sounds and optimize the differnet modes more and
+my chatbot ask api is still not working just add yuu v1.1 and save me the
+hassle." Worked through it in priority order rather than asking multiple
+clarifying questions up front, per the explicit "save me the hassle."
+
+**Ask/AI — the actual long-standing bug, finally closed with real
+evidence:** recalled from memory that the user has a self-hosted OpenAI-
+compatible gateway with a saved universal API key. Verified the key was
+still live with a direct `curl` to `/v1/models` first, rather than trusting
+the memory blindly — confirmed working, and discovered the real model id
+is exactly `Yuu no Sekai`, not "v1.1" as the user called it (no such model
+exists on the server; used the real, verified id instead of guessing at
+what "v1.1" might mean). Configured Kairo's AI settings three separate
+ways to fully close out a bug that had survived multiple earlier
+sessions' investigation attempts without ever being reproduced: (1)
+directly via `window.kairo.ai.setConfig` and a raw `sendMessage` call
+(got back "PONG" for a trivial prompt), (2) through the *actual* settings
+form — clicked the real "AI settings" gear icon on `kairo://ask` to reveal
+the form (missed in earlier sessions' attempts, which likely explains why
+those tests found the form's own Save button working but never got this
+far), typed into the real inputs, clicked the real Save button, confirmed
+the config persisted, (3) typed a real message into the real chat input
+and clicked the real Send button, and got back a real streamed reply
+("HELLO FROM YUU") end to end. This closes the "add button doesn't work"
+report for good — the code was correct the whole time; there was simply
+never a working credential available to actually test it with in any
+previous session.
+
+**A real, separate performance issue found along the way:** the same
+"explain in 2 sentences" test prompt that returned a clean, correct
+answer took 12.6 seconds — slow for a short response. The memory note for
+this gateway already documented why: it defaults to a verbose "thinking"
+mode that isn't exposed in the streamed output but adds real latency and
+token cost against its small 8192-token context. Added
+`reasoning: { enabled: false }` to the request body in
+`openAICompatibleProvider.ts`, scoped specifically to requests whose
+configured base URL hostname is `api.gariyuuu.com` — deliberately not
+sent unconditionally, since `streamChatCompletion` is designed to talk to
+*any* OpenAI-compatible endpoint and an unrecognized field could
+plausibly cause a stricter real provider to reject the request.
+
+**Custom background images — verified already real and working, not
+rebuilt:** the user's phrasing ("allow custom background images")
+suggested they thought this didn't exist. It does — `ThemeEditPopover`'s
+Background section already supports uploading a real image
+(`handleImageFile`, `FileReader.readAsDataURL`), rendered by
+`ThemeBackgroundLayer`. Re-verified end-to-end via CDP with a real (tiny)
+PNG data URL: theme created, background set, activated, and the toolbar's
+`backdrop-filter: blur(20px)` correctly kicked in — all still working
+after today's earlier containing-block/portal fixes touched nearby code.
+No code change was made here; the likely real gap is discoverability, not
+functionality.
+
+**Real UI sounds — new feature, built honestly without fabricated
+assets:** rather than bundle or invent audio files, wrote
+`renderer/src/app/sounds.ts` synthesizing short tones in real time via
+the Web Audio API (`OscillatorNode` + a `GainNode` envelope per note) —
+a rising two-note blip for opening a tab, a falling one for closing, a
+soft major-third chime when an AI reply finishes, and a three-note swell
+for switching modes. Added a `soundsEnabled` setting (default on,
+following the existing `DEFAULT_SETTINGS` merge pattern so it applies to
+existing users with no migration needed) with an On/Off toggle in
+`AppearancePopover`, matching that popover's existing button-group style
+rather than introducing a new checkbox pattern. Tab sounds are wired into
+a single point — `useTabsStore`'s `onStateChanged` handler diffs the real
+tab count against the previous value — deliberately not duplicated at
+every button/menu-item that can create or close a tab, since that would
+miss the native Cmd+T/Cmd+W menu accelerators (which bypass the renderer
+store entirely) and require keeping every call site in sync by hand.
+Guarded against exactly one real risk found during design: a bulk change
+(session restore adding several tabs at once, "Close Others") would
+otherwise fire one blip per tab instead of a single clean sound, so only
+an exact ±1 delta plays anything.
+
+**"Optimize the different modes more" — deliberately not fully guessed
+at:** this part of the request had no concrete anchor the way the other
+three did. Gave mode switching its own distinct sound (the "modeSwitch"
+cue above) as one real, scoped piece of it, consistent with the theme of
+the rest of the session's work, but did not invent a broader
+interpretation (new mode features, performance changes, etc.) without
+knowing what the user actually meant — flagged explicitly in
+TASKS.md/CHANGELOG.md as still open rather than silently dropped or
+over-delivered on a guess.
+
+**Verification:** `pnpm typecheck`/`lint`/`test` (18/18)/`build` all
+pass. Via CDP: clicking the real new-tab button correctly increased the
+real tab count and the sound path ran with zero exceptions; toggling
+`soundsEnabled` off and back on via real settings calls worked; switching
+modes via a real click produced no errors. Audible sound quality itself
+could not be verified in this sandboxed environment (no audio output
+capture available) — confirmed the mechanism fires correctly and
+error-free, not confirmed by ear; asked the user to listen for themselves.
+`package.json` bumped `1.3.6` → `1.4.0` (a minor bump, not another patch,
+since this adds real new user-facing features rather than only fixing a
+regression). Rebuilt via `pnpm dist:mac` and reinstalled to
+`/Applications/Kairo.app`.
+
+**Still open:** what "optimize the different modes more" should actually
+mean beyond the new switch sound.
+
+**End-of-session git state:** 1.4.0 feature/fix work plus doc updates
+committed as one commit. No remote exists; nothing was pushed.

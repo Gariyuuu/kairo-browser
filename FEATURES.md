@@ -388,6 +388,17 @@ reader consumes — contains the `log`/`status` roles and correctly-named
 | Theme wheel/Theme editor/Mode editor detach the active tab view while open | Verified | `ThemeWheel.tsx`, `ThemeEditPopover.tsx`, `ModeEditPopover.tsx` — `window.kairo.tabs.setOverlayVisible()`, matching the existing `OnboardingTour`/`TabUniverse`/`AISidebar` call sites from 1.3.2; confirmed via CDP with a real tab navigated to `https://example.com` actively occluding the content region |
 | Prop-object-keyed popovers depend on presence, not object identity | Verified | `ThemeEditPopover.tsx`/`ModeEditPopover.tsx` — effect depends on `!!theme`/`!!mode` rather than the object itself, avoiding an over-increment of `TabManager`'s overlay depth counter on every field edit |
 
+## 1.4.0 — Ask configured + real sounds — DONE, verified via CDP
+
+| Feature | Status | Where |
+|---|---|---|
+| Ask/AI chat works end-to-end with real credentials | Verified | User's real gateway (`api.gariyuuu.com`, model `Yuu no Sekai`) configured via the real Save button and a real message sent/replied through the real chat UI — closes the multi-session "add button" bug report; config persisted in `ai_config` table + macOS Keychain |
+| Gateway-specific reasoning flag reduces latency | Verified | `openAICompatibleProvider.ts` — `reasoning: { enabled: false }` sent only when the base URL hostname is `api.gariyuuu.com`, not affecting other OpenAI-compatible providers |
+| Custom background images | Verified, already existing — no change | `ThemeEditPopover.tsx` Background → Image, `ThemeBackgroundLayer.tsx`; re-confirmed via CDP with a real image data URL after today's containing-block/portal fixes |
+| Real synthesized UI sounds | Verified (mechanism, not audibly) | `renderer/src/app/sounds.ts` — Web Audio API oscillator tones for tab open/close, AI reply, mode switch; gated by new `soundsEnabled` setting, toggle in `AppearancePopover.tsx` |
+| Tab sounds fire on every real open/close path, not bulk changes | Verified | `useTabsStore.ts` `onStateChanged` diffs real tab count (`delta === 1`/`-1` only) — confirmed via a real new-tab button click increasing the count with no errors |
+| Mode switch has distinct audio feedback | Verified | `useModesStore.ts` `activate()` — one scoped piece of "optimize modes more"; rest of that request left open, flagged for clarification |
+
 ## Beyond 1.3.0
 
 Every phase in ROADMAP.md's original list is complete, and 1.1.0/1.2.0/

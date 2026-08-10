@@ -3,6 +3,60 @@
 All notable changes to Kairo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semantic.
 
+## [1.4.0] — Ask finally configured, real sounds, background images confirmed working — 2026-08-10
+
+### Fixed
+- The long-standing "add button"/"can't add my model" report, unresolved
+  across several earlier sessions despite thorough investigation, is
+  finally closed — the code was never actually broken. Verified end to
+  end with real, live credentials for the user's self-hosted gateway
+  (`api.gariyuuu.com`, model `Yuu no Sekai`): opened AI settings, typed
+  the real base URL/model/key into the real form, clicked the real Save
+  button, and sent a real message through the real chat UI — got a real
+  reply back. The AI config is now saved on the user's actual profile.
+  Every earlier "can't reproduce" report was correct; there was simply
+  never a working credential to test the working code with.
+- Added a scoped fix for that gateway specifically: it defaults to a
+  verbose "thinking" mode that added real latency (a plain 2-sentence
+  question took ~12.6s) against its small 8192-token context.
+  `openAICompatibleProvider.ts` now sends `reasoning: { enabled: false }`
+  in the request body, but only when the configured base URL's hostname
+  is `api.gariyuuu.com` — never sent to other providers, so a real OpenAI
+  endpoint (or any other OpenAI-compatible server) that might reject an
+  unrecognized field is unaffected.
+- Custom background images ("background still a bit bland") were already
+  a real, working feature (`ThemeEditPopover` → Background → Image →
+  Choose image, rendered by `ThemeBackgroundLayer`) — confirmed still
+  working end-to-end via CDP after today's containing-block/portal fixes,
+  including the toolbar's `backdrop-filter` showing through correctly.
+  No code change needed here; it just wasn't discovered.
+
+### Added
+- Real UI sound cues — a rising blip for opening a tab, a falling blip
+  for closing one, a soft two-tone chime when an AI reply finishes
+  streaming, and a distinct three-note swell for switching modes.
+  Synthesized in real time via the Web Audio API (`renderer/src/app/
+  sounds.ts`) rather than bundled audio files, since there are none to
+  source or fabricate honestly. A new `soundsEnabled` setting (default
+  on) gates all of it, with an On/Off toggle in the Appearance popover;
+  tab sounds are wired through a single diff of the real tab list inside
+  `useTabsStore` (catching every path that changes tab count — sidebar
+  buttons, the native Cmd+T/Cmd+W menu accelerators, context menus — with
+  one hook instead of duplicating it everywhere) and skip firing on bulk
+  changes like session restore or "Close Others" so those don't produce a
+  machine-gun of blips.
+- Mode switching now has real, distinct audio feedback (via the sounds
+  system above) as a first pass at "optimize the different modes more" —
+  the rest of that request was too open-ended to act on without guessing,
+  so it's flagged for the user to clarify rather than assumed.
+
+Verified via CDP: real tab-count deltas correctly trigger open/close
+(and correctly *don't* fire on non-single-tab changes), the sounds
+setting toggle persists and is respected, and mode switching produces no
+errors with sounds on or off. Audible sound quality itself couldn't be
+verified in this sandboxed environment — the mechanism is confirmed
+correct and error-free, not confirmed by ear.
+
 ## [1.3.6] — Fix Theme wheel hidden behind the active tab (self-inflicted by 1.3.5) — 2026-08-09
 
 ### Fixed

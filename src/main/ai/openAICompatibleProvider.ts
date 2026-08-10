@@ -21,6 +21,13 @@ export async function streamChatCompletion(
   }
 
   const url = `${config.baseUrl.replace(/\/+$/, '')}/chat/completions`
+  // The user's self-hosted Qwen3 gateway (api.gariyuuu.com) defaults to a
+  // verbose "thinking" mode that adds real latency and burns extra output
+  // tokens against its small 8192-token context — this field turns that
+  // off. Scoped to that one host rather than sent unconditionally so it
+  // doesn't risk breaking compatibility with a real OpenAI-compatible
+  // provider that might reject an unrecognized body field.
+  const isYuuGateway = /(^|\.)api\.gariyuuu\.com$/.test(new URL(config.baseUrl).hostname)
   let res: Response
   try {
     res = await fetch(url, {
@@ -29,7 +36,12 @@ export async function streamChatCompletion(
         'Content-Type': 'application/json',
         Authorization: `Bearer ${apiKey}`
       },
-      body: JSON.stringify({ model: config.model, messages, stream: true })
+      body: JSON.stringify({
+        model: config.model,
+        messages,
+        stream: true,
+        ...(isYuuGateway ? { reasoning: { enabled: false } } : {})
+      })
     })
   } catch (err) {
     throw new Error(`Could not reach ${url}: ${err instanceof Error ? err.message : String(err)}`)

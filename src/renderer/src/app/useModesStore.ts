@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { ModeInfo, ModeUpdatePatch } from '@shared/types/modes'
+import { playModeSwitch } from './sounds'
 
 interface ModesStore {
   modes: ModeInfo[]
@@ -25,6 +26,7 @@ export const useModesStore = create<ModesStore>((set, get) => ({
   },
 
   activate: async (id) => {
+    playModeSwitch()
     await window.kairo?.modes.activate(id)
   },
   create: async (name) => {

@@ -107,6 +107,19 @@ export function AppearancePopover({ collapsed }: { collapsed: boolean }): React.
             ))}
           </div>
 
+          <p className="kairo-appearance__label">Sounds</p>
+          <div className="kairo-appearance__themes">
+            {([true, false] as const).map((value) => (
+              <button
+                key={String(value)}
+                className={`kairo-appearance__theme${settings.soundsEnabled === value ? ' kairo-appearance__theme--active' : ''}`}
+                onClick={() => window.kairo?.settings.set('soundsEnabled', value)}
+              >
+                {value ? 'On' : 'Off'}
+              </button>
+            ))}
+          </div>
+
           <button
             className="kairo-appearance__replay-tour"
             onClick={() => {

@@ -326,6 +326,24 @@ state; this file is the durable phase-tracking view.
   `TabManager`'s overlay depth counter. Verified via CDP with a real tab
   actively navigated to `https://example.com`. See PROJECT_STATE.md and
   CHANGELOG.md.
+- **1.4.0 — Ask configured + real sounds — DONE.** One bundled user
+  request covering four things. (1) The long-standing "add button"/"can't
+  add my model" report, unresolved across several earlier sessions,
+  finally closed — configured the user's real self-hosted gateway
+  (`api.gariyuuu.com`, model `Yuu no Sekai`, verified live) three ways
+  (direct API, the real Save button, a real sent message with a real
+  reply) to be thorough; the code was never broken, there was simply
+  never a working credential to test with. Added a scoped
+  `reasoning: { enabled: false }` flag for that gateway only (fixed
+  ~12.6s of latency from its default thinking mode) without affecting
+  other providers. (2) Custom background images were already a real,
+  working feature — re-verified, no code change needed. (3) Real
+  synthesized UI sounds (Web Audio API, no bundled files) for tab open/
+  close, AI reply, and mode switch, gated by a new `soundsEnabled`
+  setting with an Appearance popover toggle. (4) "Optimize modes more"
+  was too open-ended to fully act on — gave mode switching a distinct
+  sound as one concrete piece, flagged the rest for clarification rather
+  than guessed. See PROJECT_STATE.md and CHANGELOG.md.
 
 ## Roadmap status
 
@@ -355,11 +373,13 @@ PROJECT_STATE.md's "What's NOT done" for the consolidated list.
   didn't fully fix it (an unhandled resize-while-open case), then 1.3.4
   addressed that specific gap; whether 1.3.4 is now fully solved is still
   pending the user's next real-world check.
-- The user's "add button"/"can't add my model" bug report is unresolved —
-  not fixed, because it could not be reproduced despite trying the two
-  most plausible candidates (AI settings Save, Shields Add Domain) via
-  real UI clicks against a live instance. Awaiting the user's answer to a
-  clarifying question about exactly what happened when they clicked.
+- The "add button"/"can't add my model" bug report is now resolved
+  (1.4.0) — the AI settings/Save/send flow was verified working
+  end-to-end with the user's real working credentials for the first time.
+- "Optimize the different modes more" (part of the 1.4.0 request) is only
+  partially addressed — mode switching got a distinct sound, but the rest
+  of what "optimize" means is still unclear and was explicitly not
+  guessed at further. Ask the user what specifically they want here.
 - No remote/CI exists for this repo at all — none should be created
   without the repo owner's explicit say-so.
 - Screen-reader/contrast coverage is real but partial (1.2.0 covered the

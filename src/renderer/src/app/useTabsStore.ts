@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { TabState } from '@shared/types/tabs'
+import { playTabClose, playTabOpen } from './sounds'
 
 interface TabsStore {
   tabs: TabState[]
@@ -25,7 +26,20 @@ export const useTabsStore = create<TabsStore>((set, get) => ({
     if (get().initialized || !window.kairo) return
     const tabs = await window.kairo.tabs.getAll()
     set({ tabs, activeTab: tabs.find((t) => t.isActive) ?? null, initialized: true })
+    // Diffing the real tab count here (rather than only calling the sound
+    // from createTab/closeTab below) catches every path that changes it —
+    // the sidebar/tab-bar buttons, the native Cmd+T/Cmd+W menu
+    // accelerators (which bypass this store entirely), context menus, and
+    // session restore — with one hook instead of duplicating it at each
+    // call site.
     window.kairo.tabs.onStateChanged((next) => {
+      const prevCount = get().tabs.length
+      // Only a real single open/close plays a sound — a bulk change (session
+      // restore adding several tabs at once, "Close Others") would otherwise
+      // fire a machine-gun of blips instead of one clean sound.
+      const delta = next.length - prevCount
+      if (delta === 1) playTabOpen()
+      else if (delta === -1) playTabClose()
       set({ tabs: next, activeTab: next.find((t) => t.isActive) ?? null })
     })
   },

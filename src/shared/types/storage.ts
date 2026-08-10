@@ -71,6 +71,10 @@ export interface KairoSettings {
    * or is skipped. Replayable anytime from the Appearance popover regardless
    * of this flag — it only gates the automatic first-launch trigger. */
   hasSeenOnboarding: boolean
+  /** Short synthesized UI tones (tab open/close, mode switch, AI reply) —
+   * see renderer/src/app/sounds.ts. Real-time synthesized via Web Audio,
+   * not bundled audio files. */
+  soundsEnabled: boolean
 }
 
 export const DEFAULT_SETTINGS: KairoSettings = {
@@ -87,5 +91,6 @@ export const DEFAULT_SETTINGS: KairoSettings = {
   sleepAfterMinutes: 30,
   batterySaverEnabled: false,
   autoBatterySaver: false,
-  hasSeenOnboarding: false
+  hasSeenOnboarding: false,
+  soundsEnabled: true
 }

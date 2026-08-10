@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { History, Loader2, Plus, Send, Settings2, Trash2, X } from 'lucide-react'
 import type { AIConfig, AIConversationSummary, AIMessage, AIPageContext } from '@shared/types/ai'
 import { useTabsStore } from '@renderer/app/useTabsStore'
+import { playNotification } from '@renderer/app/sounds'
 import './AIChatPanel.css'
 
 interface ChatMessage extends AIMessage {
@@ -170,6 +171,7 @@ export function AIChatPanel({
         finalMessages.map(({ role, content }) => ({ role, content }))
       )
       setConversationId(saved.id)
+      playNotification()
       // Announced once, on completion — not per streamed chunk. A live
       // region that re-announces on every delta would fire a screen-reader
       // interruption per character; this fires exactly once per real

@@ -1,6 +1,6 @@
 # Kairo — Project State
 
-**Last verified:** 2026-08-09. Kairo is now installed as a real app at
+**Last verified:** 2026-08-10. Kairo is now installed as a real app at
 `/Applications/Kairo.app` (not just run via `pnpm dev`), with a
 first-launch onboarding tour, more visible Prism backgrounds, a real
 main-process-blocking Project Orbit bug fixed, a real dark-theme
@@ -8,18 +8,17 @@ readability bug in the tour fixed, a real bug in which chrome overlays
 were rendering invisibly underneath the active tab's native view fixed, a
 tutorial re-trigger loop fixed, the actual root cause of the Theme wheel
 overflow found and fixed (a CSS containing-block interaction with the
-sidebar's `backdrop-filter`), and — most recently — a self-inflicted
-regression from that exact fix (centering the popovers made them newly
-subject to the tab-occlusion bug that fixing their old sidebar-confined
-positioning had accidentally been protecting them from) fixed too — all
-found/requested from actually using the installed app. Read CLAUDE.md's
-warning about this repo moving fast before trusting any "current state"
-claim as eternal — but as of this edit, the tree is clean at the commit
-below.
+sidebar's `backdrop-filter`), a self-inflicted regression from that exact
+fix fixed too, and — most recently — the long-standing "Ask doesn't work"
+report finally closed with real working credentials, plus a new
+synthesized UI-sounds feature — all found/requested from actually using
+the installed app. Read CLAUDE.md's warning about this repo moving fast
+before trusting any "current state" claim as eternal — but as of this
+edit, the tree is clean at the commit below.
 
 ## Current state (verified, not assumed)
 
-- Commits, all `2026-08-07` through `2026-08-09` except the last:
+- Commits, all `2026-08-07` through `2026-08-10` except the last:
   `c70c949` Genesis (0.1.0) → `dd37769` Facet (0.2.0) → `f9adf2b` Home
   (0.3.0) → `0220f63` Orbit (0.4.0) → `e11b78c` (documentation) →
   `18bc6fe` Workspaces (0.5.0) → `dceec82` (doc fixup) → `b6e346a` Modes
@@ -36,11 +35,63 @@ below.
   `e7db209` Fix tutorial loop + Theme wheel overflow (1.3.3) → `d74d782`
   (doc fixup) → `150de8a` Fix Theme wheel resize-while-open case (1.3.4)
   → `b21c876` Fix real root cause via portal (1.3.5) → `0371bea` (doc
-  fixup) → `5f1e678` Fix Theme wheel hidden behind active tab (1.3.6,
-  2026-08-09).
+  fixup) → `5f1e678` Fix Theme wheel hidden behind active tab (1.3.6) →
+  `4a0ccfc` (doc fixup) → **Ask configured + real sounds (1.4.0,
+  2026-08-10, this session's commit)**.
+- `package.json` version and `CHANGELOG.md`'s top entry both say `1.4.0`.
+
+## What this session built, most recent first: 1.4.0
+
+The user sent one large bundled request: "backgroudn still a bit bland
+allow custom background iamges and add browser sounds and optimize the
+differnet modes more and my chatbot ask api is still not working just add
+yuu v1.1 and save me the hassle." Worked through it in priority order:
+
+1. **Ask/AI, finally closed.** The user has a self-hosted OpenAI-
+   compatible gateway (`api.gariyuuu.com`, universal key from memory) —
+   verified it live with `curl` (model is exactly `Yuu no Sekai`, not
+   "v1.1" — that model id doesn't exist on the server, used the real one
+   instead of guessing). Configured it three ways to be thorough: directly
+   via `window.kairo.ai.setConfig`, then again through the actual Save
+   button in the real settings form, then sent a real message through the
+   real chat input and got a real streamed reply ("HELLO FROM YUU") —
+   closing a bug report that had survived several earlier sessions'
+   investigation attempts. The code was never broken; there was simply
+   never a working credential to test it with before. Config is saved on
+   the real profile (`ai_config` table, key in the real macOS Keychain via
+   `safeStorage`). Also added a scoped `reasoning: { enabled: false }`
+   flag for this specific gateway only (its default "thinking" mode added
+   ~12.6s of latency to a trivial question) — gated to the
+   `api.gariyuuu.com` hostname so it can't affect a real OpenAI endpoint.
+2. **Custom background images.** Already a real, working feature
+   (`ThemeEditPopover` → Background → Image) — re-verified end-to-end via
+   CDP after today's earlier containing-block/portal fixes, no code
+   change needed. The user likely just hadn't found it.
+3. **Real UI sounds, new feature.** Synthesized via the Web Audio API in
+   `renderer/src/app/sounds.ts` — no bundled/fabricated audio files.
+   Tab open (rising blip), tab close (falling blip), AI reply complete
+   (soft chime), mode switch (three-note swell). New `soundsEnabled`
+   setting (default on), toggle in the Appearance popover. Tab sounds
+   hook into a single diff of the real tab count inside `useTabsStore`,
+   catching every path that changes it (buttons, Cmd+T/Cmd+W menu
+   accelerators, context menus) with one call site, and skip bulk changes
+   (session restore, "Close Others") so those don't spam blips.
+4. **"Optimize modes more."** Genuinely too open-ended to act on without
+   guessing further — gave mode switching its own distinct sound as one
+   concrete, scoped piece of it, and left the rest explicitly flagged for
+   the user to clarify rather than assumed.
+
+- `pnpm typecheck`/`lint`/`test` (18/18)/`build` all pass.
+- Verified via CDP: real tab-count deltas correctly trigger open/close
+  sounds (and correctly don't fire on multi-tab bulk changes), the
+  `soundsEnabled` toggle persists and is respected, mode switching
+  produces no errors with sounds on or off. Audible sound *quality*
+  itself couldn't be verified in this sandboxed environment — confirmed
+  the mechanism is correct and error-free, not confirmed by ear.
+- Rebuilt via `pnpm dist:mac` and reinstalled to `/Applications/Kairo.app`.
 - `package.json` version and `CHANGELOG.md`'s top entry both say `1.3.6`.
 
-## What this session built, most recent first: 1.3.6 fix
+## What this session built (continued): 1.3.6 fix
 
 Immediately after 1.3.5 shipped, the user reported: "themes dont work
 again the tab is greyed out and i need to move the widnow to hte right
