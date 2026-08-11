@@ -425,6 +425,14 @@ mis-describe:
 | Six real generated PNG wallpapers, selectable without uploading your own | Verified | `shared/types/builtinBackgrounds.ts` — base64-embedded, generated via Python/Pillow (blurred color-blob gradients), preset grid added to `ThemeEditPopover.tsx`'s Image background section |
 | Reuses the existing custom-image storage/rendering path | Verified | Picking a preset calls the same `commitBackground({ type: 'image', imageDataUrl })` a manual upload uses — confirmed via CDP that the theme's stored `background.imageDataUrl` becomes real PNG data (272KB) after clicking a preset, and that activating it applies the real `backdrop-filter: blur(20px)` |
 
+## 1.4.2 — Fix Shields per-request performance bug — DONE, verified via CDP
+
+| Feature | Status | Where |
+|---|---|---|
+| Custom blocked domain list no longer re-queried from SQLite on every sub-resource request | Verified | `main/storage/customBlocklist.ts` — in-memory cache, populated lazily and invalidated only on real `addCustomBlockedDomain`/`removeCustomBlockedDomain` calls; confirmed both directions still update immediately via CDP |
+| Real resource-heavy page loads confirmed fast | Verified | A real Wikipedia article (23+ real sub-resource requests, genuine title/content confirmed via CDP, not an error page) loaded in 147ms with the fix in place |
+| Session test-artifact cleanup | Done, one-time | 4 stray tabs, 1 test AI conversation, 2 test history entries removed from the real profile — each confirmed by exact content/timing match before deletion, real user data left untouched |
+
 ## Beyond 1.3.0
 
 Every phase in ROADMAP.md's original list is complete, and 1.1.0/1.2.0/

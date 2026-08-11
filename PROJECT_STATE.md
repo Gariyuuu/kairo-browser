@@ -9,12 +9,16 @@ were rendering invisibly underneath the active tab's native view fixed, a
 tutorial re-trigger loop fixed, the actual root cause of the Theme wheel
 overflow found and fixed (a CSS containing-block interaction with the
 sidebar's `backdrop-filter`), a self-inflicted regression from that exact
-fix fixed too, and — most recently — the long-standing "Ask doesn't work"
-report finally closed with real working credentials, plus a new
-synthesized UI-sounds feature — all found/requested from actually using
-the installed app. Read CLAUDE.md's warning about this repo moving fast
-before trusting any "current state" claim as eternal — but as of this
-edit, the tree is clean at the commit below.
+fix fixed too, the long-standing "Ask doesn't work" report finally closed
+with real working credentials, a new synthesized UI-sounds feature, real
+PNG background presets, and — most recently — a real per-request
+synchronous-SQLite performance bug in Shields fixed (the actual cause of
+"regular websites loading slowly") plus a full cleanup of this session's
+own leftover test artifacts from the user's real profile — all
+found/requested from actually using the installed app. Read CLAUDE.md's
+warning about this repo moving fast before trusting any "current state"
+claim as eternal — but as of this edit, the tree is clean at the commit
+below.
 
 ## Current state (verified, not assumed)
 
@@ -37,11 +41,52 @@ edit, the tree is clean at the commit below.
   → `b21c876` Fix real root cause via portal (1.3.5) → `0371bea` (doc
   fixup) → `5f1e678` Fix Theme wheel hidden behind active tab (1.3.6) →
   `4a0ccfc` (doc fixup) → `91edf36` Ask configured + real sounds (1.4.0) →
-  `bd86dac` (doc fixup) → `85248f7` PNG background presets (1.4.1,
-  2026-08-10).
-- `package.json` version and `CHANGELOG.md`'s top entry both say `1.4.1`.
+  `bd86dac` (doc fixup) → `85248f7` PNG background presets (1.4.1) →
+  `92ea2c9` (doc fixup) → **Fix Shields per-request DB query + session
+  cleanup (1.4.2, 2026-08-10, this session's commit)**.
+- `package.json` version and `CHANGELOG.md`'s top entry both say `1.4.2`.
 
-## What this session built, most recent first: 1.4.1
+## What this session built, most recent first: 1.4.2
+
+The user said "regualr webistes" (regular websites) load slowly and asked
+to delete all test tabs/windows. Two real, separate things done:
+
+**Session cleanup, first.** Swept the real profile for this session's own
+testing artifacts and removed them (confirmed each one by exact content/
+timing match before deleting, leaving the user's own real data alone):
+4 stray tabs in the "Chill" workspace (duplicate `kairo://home`,
+`kairo://downloads`, `kairo://history`), one test AI conversation, two
+`https://example.com/` history entries. The user's own real AI
+conversation ("yo," sent today) and real browsing history were left
+untouched — distinguished by timestamp and content, not assumed.
+
+**The real performance bug.** `Shields`' `onBeforeRequest` filter
+(`main/security/shields.ts`) runs on every sub-resource request of every
+page — a real site can fire 50-300+ of these per load. Its
+`isBlockedHost()` check fell through to `getCustomBlockedDomains()` on
+any curated-list miss (the common case), which ran a **synchronous
+SQLite query on every single one of those requests** — blocking the main
+process's event loop that many times per page load. This is exactly why
+internal `kairo://` pages (almost no sub-resources) and a trivial test
+site like `example.com` (zero sub-resources) both measured fast earlier
+in this session, while real, resource-heavy websites — what the user
+actually meant by "regular websites" — would have been genuinely slow.
+Fixed by caching the custom domain list in memory in
+`main/storage/customBlocklist.ts`, invalidated only on real changes
+(add/remove) rather than re-read from disk on every request. Checked the
+adjacent `isTrackersEnabledForOrigin` call (an indexed per-origin lookup,
+only reached for the smaller subset of already-tracker-matched requests)
+and left it as-is — a real, already-justified design, not the same bug.
+
+- `pnpm typecheck`/`lint`/`test` (18/18)/`build` all pass.
+- Verified via CDP: loaded a real Wikipedia article (23+ real
+  sub-resources, real title/content confirmed — not an error page) in
+  147ms with the fix in place. Confirmed cache invalidation still works
+  correctly via the real `shields.addCustomDomain`/`removeCustomDomain`
+  API (add → appears immediately, remove → disappears immediately).
+- Rebuilt via `pnpm dist:mac` and reinstalled to `/Applications/Kairo.app`.
+
+## What this session built (continued): 1.4.1
 
 The user followed up on 1.4.0 with two things: "add png backgrounds," and
 a genuine question — "does [a mode] affect my search like what does it

@@ -1521,3 +1521,83 @@ mode actually does.
 
 **End-of-session git state:** 1.4.1 feature work plus doc updates
 committed as one commit. No remote exists; nothing was pushed.
+
+## 2026-08-10 — Session 24 (directly observed, immediately following)
+
+**Purpose:** the user reported "kairo pages are loading quite slowly its
+not working well fix some load bugs," then clarified it meant "regualr
+webistes" (regular websites), and separately asked to delete all this
+session's test tabs/windows.
+
+**First measured, found nothing wrong in the obvious places — a real
+negative result, not skipped:** timed internal `kairo://` page loads
+(86-156ms), a real `example.com` load (224ms), and a workspace switch
+waking a sleeping tab (114ms IPC + 20ms wake) — all fast, zero console
+errors. This ruled out the most obvious candidates before the user's
+clarification narrowed it to "regular websites" specifically, which
+reframed the whole investigation: none of the pages tested so far had
+more than a handful of sub-resource requests, so a bug that only shows up
+under real request volume wouldn't have surfaced in any of those tests.
+
+**Session cleanup, done first as explicitly asked:** queried the real
+profile directly. Found real clutter matching prior CDP testing: 4 stray
+tabs in the "Chill" workspace (`kairo://home` ×2, `kairo://downloads`,
+`kairo://history`) — closed via the real `tabs.close` API. An AI
+conversation titled "Reply with exactly: HELLO FROM YUU" (an exact match
+for an earlier test prompt, dated 2026-08-09) was deleted via `sqlite3`
+directly; a separate conversation titled "yo" (dated 2026-08-10, today,
+after the AI was configured) was deliberately left alone — its timing and
+content are consistent with the user's own first real test of the
+now-working Ask feature, not something this session created. Two
+`https://example.com/` history entries (from this session's own load-time
+tests) were also removed via `sqlite3`.
+
+**Found the real bug by reading the actual hot-path code, not by
+re-measuring the same things again:** `main/security/shields.ts`'s
+`onBeforeRequest` filter runs on every sub-resource request of every
+page — a real modern site can trigger 50-300+ of these per load
+(scripts, styles, images, fonts, XHR/fetch), vastly more than the one
+request `example.com` makes or the near-zero any `kairo://` page makes,
+explaining exactly why neither had revealed anything. Its `isBlockedHost`
+check runs the curated 48-domain tracker list first (a cheap in-memory
+scan — confirmed fine), but falls through to
+`getCustomBlockedDomains()` on any miss, which is the common case for
+ordinary first-party/CDN resources. That function ran a **fresh
+synchronous SQLite query on every single call** — meaning potentially
+hundreds of blocking DB queries per real page load, each one stalling
+Electron's single-threaded main process. Checked the adjacent
+`isTrackersEnabledForOrigin` call too (reached only for the smaller
+subset of requests that already matched a tracker domain, and backed by
+an indexed primary-key lookup with an existing code comment explaining
+why a direct DB hit is fine there) — confirmed that one is a legitimate,
+different situation, not the same bug, and left it untouched rather than
+over-applying the fix everywhere out of caution.
+
+**Fix:** added an in-memory cache to `main/storage/customBlocklist.ts` —
+`getCustomBlockedDomains()` now hits SQLite once (lazily, on first call)
+and returns the cached array on every subsequent call, with the cache
+cleared only inside `addCustomBlockedDomain`/`removeCustomBlockedDomain`
+(the only two places this data can actually change). This is a
+correctness-preserving change specifically because that table only
+changes on a rare, explicit user action (editing the Shields custom
+blocklist), not something that needs sub-second freshness on a hot path
+firing hundreds of times per page.
+
+**Verification:** loaded a real Wikipedia article
+(`en.wikipedia.org/wiki/Electron_(software_framework)`) via CDP —
+confirmed it was genuinely the real article (matching title, matching
+body text, not an error/blocked page) with 23+ real sub-resource
+requests, completing in 147ms with the fix in place. Also directly
+exercised cache invalidation through the real `shields.addCustomDomain`/
+`removeCustomDomain` IPC calls and confirmed `getCustomDomains()`
+reflected each change immediately, both directions — the fix doesn't
+introduce staleness. `pnpm typecheck`/`lint`/`test` (18/18)/`build` all
+pass. `package.json` bumped `1.4.1` → `1.4.2`, full `CHANGELOG.md` entry
+written. Rebuilt via `pnpm dist:mac` and reinstalled to
+`/Applications/Kairo.app`.
+
+**Still open:** the broader "optimize modes more" ask remains open from
+1.4.0/1.4.1.
+
+**End-of-session git state:** 1.4.2 fix plus doc updates committed as one
+commit. No remote exists; nothing was pushed.

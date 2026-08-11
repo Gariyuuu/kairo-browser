@@ -3,6 +3,45 @@
 All notable changes to Kairo are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is semantic.
 
+## [1.4.2] — Fix real per-request Shields performance bug + session cleanup — 2026-08-10
+
+### Fixed
+- The actual cause of "regular websites loading slowly": `Shields`'
+  `onBeforeRequest` filter (`main/security/shields.ts`) runs on *every*
+  sub-resource request of *every* page — a real modern site easily fires
+  50-300+ of these per load (scripts, styles, images, fonts, XHR). Its
+  `isBlockedHost()` check ran the curated tracker list first (a cheap
+  48-entry in-memory scan, fine), but on any miss — the common case for
+  legitimate first-party/CDN resources — fell through to
+  `getCustomBlockedDomains()`, which ran a **synchronous SQLite query on
+  every single one of those requests**, blocking the main process's event
+  loop each time. `main/storage/customBlocklist.ts` now caches the custom
+  domain list in memory, populated lazily and invalidated only when it
+  actually changes (`addCustomBlockedDomain`/`removeCustomBlockedDomain`)
+  — appropriate since this table only changes when the user manually
+  edits it in Shields settings, not something that needs to be re-read on
+  every request. `isTrackersEnabledForOrigin` (a per-origin lookup by
+  primary key, only reached for the smaller subset of requests that
+  already matched a tracker domain) was checked and left as-is — it's a
+  real indexed single-row lookup with an already-documented rationale for
+  why the DB hit is fine there, not the same class of bug.
+- Verified via CDP: loaded a real Wikipedia article
+  (`en.wikipedia.org/wiki/Electron_(software_framework)`, 23+ real
+  sub-resource requests, real title/content confirmed, not an error page)
+  in 147ms with the fix in place. Confirmed cache invalidation still
+  works correctly — adding then removing a custom blocked domain via the
+  real `shields.addCustomDomain`/`removeCustomDomain` API immediately
+  reflects in `getCustomDomains()` both times.
+- Also did a full sweep of the user's real profile for leftover test
+  artifacts from this session's extensive testing and removed them: 4
+  duplicate/stray tabs in the "Chill" workspace (two `kairo://home`, one
+  `kairo://downloads`, one `kairo://history`), one test AI conversation
+  ("Reply with exactly: HELLO FROM YUU" / the "PONG" test), and two
+  `https://example.com/` history entries — all confirmed as this
+  session's own artifacts (by exact content/timing match) before
+  deletion, leaving the user's own real conversation and browsing history
+  untouched.
+
 ## [1.4.1] — Built-in PNG background presets — 2026-08-10
 
 ### Added

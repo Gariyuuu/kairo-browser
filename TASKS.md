@@ -358,6 +358,23 @@ state; this file is the durable phase-tracking view.
   background. Also cleaned up a leftover blank test theme this session's
   own earlier testing had left in the user's real profile. See
   PROJECT_STATE.md and CHANGELOG.md.
+- **1.4.2 — Fix Shields per-request DB query + session cleanup — DONE.**
+  The user reported "regular websites" loading slowly and asked to delete
+  all test tabs. Cleaned up this session's own leftover artifacts from
+  the real profile (4 stray tabs, one test AI conversation, two test
+  history entries — each confirmed by exact content/timing match, real
+  user data left untouched). Then found the actual performance bug:
+  `Shields`' `onBeforeRequest` filter runs on every sub-resource request
+  of every page (50-300+ for a real site), and fell through to a
+  **synchronous SQLite query on every single one** whenever the curated
+  tracker list missed — the common case. This explains why internal
+  `kairo://` pages and a trivial `example.com` test both measured fast
+  earlier, while real resource-heavy sites (what the user actually meant)
+  would have been genuinely slow. Fixed by caching the custom blocked
+  domain list in memory, invalidated only on real add/remove. Verified
+  via CDP: a real Wikipedia article (23+ real sub-resources) loaded in
+  147ms with the fix, and cache invalidation still works correctly. See
+  PROJECT_STATE.md and CHANGELOG.md.
 
 ## Roadmap status
 
