@@ -42,8 +42,8 @@ below.
   fixup) → `5f1e678` Fix Theme wheel hidden behind active tab (1.3.6) →
   `4a0ccfc` (doc fixup) → `91edf36` Ask configured + real sounds (1.4.0) →
   `bd86dac` (doc fixup) → `85248f7` PNG background presets (1.4.1) →
-  `92ea2c9` (doc fixup) → **Fix Shields per-request DB query + session
-  cleanup (1.4.2, 2026-08-10, this session's commit)**.
+  `92ea2c9` (doc fixup) → `e0a5b9a` Fix Shields per-request DB query +
+  session cleanup (1.4.2, 2026-08-10).
 - `package.json` version and `CHANGELOG.md`'s top entry both say `1.4.2`.
 
 ## What this session built, most recent first: 1.4.2
