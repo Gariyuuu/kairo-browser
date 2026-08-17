@@ -7,6 +7,20 @@ See PROJECT_STATE.md for the live, timestamped snapshot of the uncommitted
 work described here — that file is the source of truth for exact current
 state; this file is the durable phase-tracking view.
 
+## Current task
+
+**T-001 — idle, no active task queued.** [Verified 2026-08-17] All
+ROADMAP.md phases (0.1.0 through 1.4.2) are complete and committed. The
+most recent commit, `515045c` (2026-08-13, "regenerate app icon and add
+icon generation script"), is a build-asset change (new `build/
+generate_icon.py`, refreshed `.icns`/`icon_source.png`) — not a feature,
+no version bump, and it postdates the last full documentation pass
+(2026-08-10) so it wasn't previously recorded here or in CHANGELOG.md.
+There is no in-progress work and the tree is clean. Next session should
+ask the repo owner what they want next rather than inventing scope — see
+"Also outstanding" below and PROJECT_STATE.md's "What's NOT done" for the
+honest list of known gaps.
+
 ## Completed (committed)
 
 - **Phase 1 — Genesis (0.1.0, commit `c70c949`) — DONE.** Real browser MVP:
@@ -411,8 +425,12 @@ PROJECT_STATE.md's "What's NOT done" for the consolidated list.
   partially addressed — mode switching got a distinct sound, but the rest
   of what "optimize" means is still unclear and was explicitly not
   guessed at further. Ask the user what specifically they want here.
-- No remote/CI exists for this repo at all — none should be created
-  without the repo owner's explicit say-so.
+- [Outdated, corrected 2026-08-17] Earlier notes here and elsewhere said
+  no git remote existed. `git remote -v` now shows `origin` set to
+  `https://github.com/Gariyuuu/kairo-browser.git`, and `origin/main` is
+  at the same commit as local `main` (`515045c`) — the repo has since
+  been pushed. No CI/Actions workflow exists (`.github/workflows/` is
+  absent).
 - Screen-reader/contrast coverage is real but partial (1.2.0 covered the
   AI chat panel and its settings form specifically) — Sidebar, TabBar,
   ProjectOrbitPage, and others haven't been run through the same

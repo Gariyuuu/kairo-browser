@@ -32,18 +32,29 @@ claim in these docs, including this one.
 A personal, single-user Electron browser. See README.md for the one-line
 pitch, ARCHITECTURE.md for the real design, CLAUDE.md for hard rules.
 
+## Current task
+
+**T-001 — idle, no active task queued.** [Verified 2026-08-17] All
+ROADMAP.md phases are complete and committed; the tree is clean. See
+TASKS.md's "Current task" section for detail, including one undocumented
+commit (`515045c`, icon regeneration) found during this pass.
+
 ## What's committed vs. not
 
 Phases 1-6 (`c70c949` Genesis, `dd37769` Facet, `f9adf2b` Home, `0220f63`
 Orbit, plus a documentation commit `e11b78c`, then Workspaces, then Modes)
 are done, verified, and committed. See PROJECT_STATE.md for exactly what
-each phase's verification covered. **No git remote is configured and none
-should be created without the repo owner's explicit say-so** — this has
-never been pushed anywhere.
+each phase's verification covered. **[Outdated, corrected 2026-08-17]**
+Earlier versions of this file said no git remote existed and nothing had
+been pushed. That's no longer accurate: `origin` is now set to
+`https://github.com/Gariyuuu/kairo-browser.git` and `origin/main` matches
+local `main` at `515045c` — the repo has been pushed. Still don't force-push,
+rewrite history, or change the remote without the repo owner's explicit
+say-so.
 
 ## What NOT to do without explicit confirmation
 
-- Don't create a git remote or push.
+- Don't force-push, rewrite history, or change the configured remote.
 - Don't weaken `contextIsolation`/`nodeIntegration`/`sandbox`, remove the
   `location.protocol === 'kairo:'` gate in `preload/tab.ts`, or skip
   `isValidProjectPath` validation on a new project action — see CLAUDE.md
@@ -74,8 +85,10 @@ Before doing anything else:
    requirement of how this project is run, not optional documentation
    hygiene.
 
-Do not create a git remote, do not push, and do not commit anything you
-haven't personally verified typechecks/builds (or, if you're intentionally
-leaving it broken/in-progress, say so explicitly in PROJECT_STATE.md rather
-than committing it silently).
+Do not force-push, rewrite history, or change the configured git remote,
+and do not commit anything you haven't personally verified typechecks/
+builds (or, if you're intentionally leaving it broken/in-progress, say so
+explicitly in PROJECT_STATE.md rather than committing it silently). A
+regular `git push` to the existing `origin` is fine if the repo owner
+asks for one, but don't push on your own initiative.
 ```

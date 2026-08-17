@@ -11,11 +11,20 @@ React chrome) with a project-aware home surface ("Project Orbit") that reads
 `~/Projects`. Not shipped, not multi-user, no account system. See
 ARCHITECTURE.md for the full design.
 
+## Current task
+
+**T-001 — idle, no active task queued.** [Verified 2026-08-17] See
+TASKS.md's "Current task" section.
+
 ## Repo facts that are easy to get wrong
 
-- **No remote is configured.** `git remote -v` is empty. Do not create one
-  yourself — that is the user's call. Never push (there's nothing to push to
-  anyway).
+- **A remote now exists.** [Outdated claim corrected 2026-08-17] Earlier
+  docs in this repo said no remote was configured and nothing had been
+  pushed — that's no longer true. `git remote -v` shows `origin` →
+  `https://github.com/Gariyuuu/kairo-browser.git`, and `origin/main`
+  matches local `main` (verified via `git log --oneline origin/main`).
+  Still don't push force, rewrite history, or change the remote without
+  the repo owner's explicit say-so.
 - **This is a single developer's live working tree**, not a clean CI
   checkout. Expect uncommitted changes at session start. Run `git status`
   and `git diff --stat` before doing anything, every session — do not trust

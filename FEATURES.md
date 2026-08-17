@@ -450,4 +450,5 @@ single provider adapter), and the user's still-unresolved "add button"/
 "can't add my model" bug report, which could not be reproduced as of
 1.3.0 — see PROJECT_STATE.md's "What's NOT done" for the consolidated
 list, and TASKS.md for "Also outstanding" gaps that were never
-phase-scoped (no git remote, no real Windows/Linux support).
+phase-scoped (no real Windows/Linux support; a git remote now exists —
+see TASKS.md, corrected 2026-08-17).

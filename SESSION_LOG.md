@@ -1601,3 +1601,33 @@ written. Rebuilt via `pnpm dist:mac` and reinstalled to
 
 **End-of-session git state:** 1.4.2 fix plus doc updates committed as one
 commit. No remote exists; nothing was pushed.
+
+## 2026-08-17 — Documentation-only onboard/audit pass (no application code touched)
+
+Batch repo-memory sweep across several portfolio repos; this entry covers
+only what changed in this repo's docs, not new feature work. Verified
+current state against the actual repo rather than trusting the last
+snapshot (per this project's own stated rule):
+
+- `git log` shows one commit since the last documentation pass:
+  `515045c` (2026-08-13, "regenerate app icon and add icon generation
+  script" — new `build/generate_icon.py`, refreshed `.icns`/
+  `icon_source.png`; not a feature, no version bump). Recorded in
+  TASKS.md's new "Current task" (`T-001`, idle) section since it had
+  never been documented.
+- **Corrected a stale claim repeated across CLAUDE.md, HANDOFF.md,
+  PROJECT_STATE.md, TASKS.md, and FEATURES.md:** those files said no git
+  remote was configured and the repo had never been pushed. That is no
+  longer true — `git remote -v` shows `origin` →
+  `https://github.com/Gariyuuu/kairo-browser.git`, and
+  `git log --oneline origin/main` matches local `main` exactly at
+  `515045c`. The repo has been pushed (by the account owner, outside any
+  documented session — not something this pass did). Left every prior
+  `SESSION_LOG.md` entry above this one unedited, since each was accurate
+  for the moment it was written; only forward-looking docs were
+  corrected.
+- Added a stable current-task ID (`T-001`) to TASKS.md and cross-
+  referenced it from CLAUDE.md, PROJECT_STATE.md, and HANDOFF.md, since
+  none existed before this pass.
+- No application code, dependencies, or behavior changed. Tree was clean
+  before and after except for the memory-file edits themselves.

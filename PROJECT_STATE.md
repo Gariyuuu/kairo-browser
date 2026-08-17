@@ -1,6 +1,11 @@
 # Kairo — Project State
 
-**Last verified:** 2026-08-10. Kairo is now installed as a real app at
+**Current task:** T-001 — idle, no active task queued. See TASKS.md's
+"Current task" section.
+
+**Last verified:** 2026-08-10 (doc content); re-checked against actual
+git/remote state 2026-08-17 — see the correction note near the end of
+this file. Kairo is now installed as a real app at
 `/Applications/Kairo.app` (not just run via `pnpm dev`), with a
 first-launch onboarding tour, more visible Prism backgrounds, a real
 main-process-blocking Project Orbit bug fixed, a real dark-theme
@@ -1157,9 +1162,11 @@ structural variants exist to back them); Shields' tracker blocklist is
 still a small curated list plus user additions, not a filter-list
 subscription system; Pulse has no historical/graphed memory over time;
 Ask has only one concrete provider adapter (OpenAI-compatible, a
-deliberate user-directed choice) and no per-conversation renaming. No git
-remote is configured and none should be created without the repo owner's
-explicit say-so. No real Windows/Linux support — the `titleBarStyle`
+deliberate user-directed choice) and no per-conversation renaming.
+[Outdated, corrected 2026-08-17] This section previously said no git
+remote was configured — that's no longer true; `origin` now points to
+`https://github.com/Gariyuuu/kairo-browser.git` and is up to date with
+local `main` at `515045c`. No real Windows/Linux support — the `titleBarStyle`
 crash risk is guarded, but the custom chrome itself (no native window
 controls) has never been built or tested for those platforms.
 
